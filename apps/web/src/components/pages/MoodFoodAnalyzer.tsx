@@ -7,6 +7,7 @@ import { Loader2, LockKeyhole, LogIn, Salad, TreePine } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useCulture } from "@/context/CultureContext";
 import { TreeStats } from "@/lib/treeProgress";
+import { useActivitySubmission } from "@/lib/useActivitySubmission";
 import { AnimatedSection } from "@/components/PageMotion";
 
 export interface FoodAnalysisData {
@@ -335,7 +336,8 @@ function AuthGateScreen({ checking }: { checking: boolean }) {
 export default function MoodFoodAnalyzer() {
   const { culture, setCulture } = useCulture();
   const router = useRouter();
-  const { user: authUser, isLoading: authLoading } = useAuth();
+  const { user: authUser, isLoading: authLoading, setTreeStats: syncTreeStats } = useAuth();
+  const submission = useActivitySubmission();
 
   useEffect(() => {
     if (!authLoading && !authUser) {
@@ -365,6 +367,7 @@ export default function MoodFoodAnalyzer() {
 
   // Loading & submission state
   const [loading, setLoading] = useState<boolean>(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [isLoadingDb, setIsLoadingDb] = useState<boolean>(true);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [guardrailNotice, setGuardrailNotice] = useState<{
@@ -546,20 +549,19 @@ export default function MoodFoodAnalyzer() {
       return;
     }
 
+    const request = submission.begin({
+      mood: selectedMood, symptoms: selectedSymptoms, file: fileData, notes, culture,
+    });
+    if (!request) return;
+    let saved = false;
     setLoading(true);
+    setSaveFailed(false);
     setGuardrailNotice(null);
 
     try {
       const res = await fetch("/api/mood-food", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mood: selectedMood,
-          symptoms: selectedSymptoms,
-          file: fileData,
-          notes,
-          culture,
-        }),
+        ...request,
       });
 
       const data = await res.json();
@@ -594,6 +596,7 @@ export default function MoodFoodAnalyzer() {
 
       if (data.treeStats) {
         setTreeStats(data.treeStats);
+        syncTreeStats(data.treeStats);
       }
 
       if (data.savedRecord) {
@@ -604,9 +607,9 @@ export default function MoodFoodAnalyzer() {
         setActiveRecordId(data.savedRecord.id);
       }
 
-      showToast(
-        "Analisis tersimpan ke database! +40 XP Nutrisi Emosi ditambahkan ke Pohon Harapan 🌱",
-      );
+      saved = true;
+      const xp = data.creditedXp ?? data.xpAwarded;
+      showToast(xp ? `Analisis tersimpan. +${xp} XP untuk Pohon Harapan.` : "Analisis tersimpan.");
 
       // Scroll smoothly to step 3 results
       const resultsEl = document.getElementById("analysis-results");
@@ -615,8 +618,10 @@ export default function MoodFoodAnalyzer() {
       }
     } catch (err) {
       console.error("Analysis error:", err);
-      showToast("Analisis selesai dan dicatat ke log lokal.");
+      setSaveFailed(true);
+      showToast("Penyimpanan analisis belum terkonfirmasi. Coba simpan lagi.");
     } finally {
+      submission.finish(saved);
       setLoading(false);
     }
   };
@@ -660,7 +665,7 @@ export default function MoodFoodAnalyzer() {
     <div className="w-full bg-canvas text-[#191c1e] antialiased selection:bg-[#006c48] selection:text-white min-h-screen-safe flex flex-col justify-between">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 flex items-center gap-3 px-4 py-3.5 rounded-xl bg-emphasis text-white shadow-xl animate-fade-in border border-emerald-500/30">
+        <div role="status" className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 flex items-center gap-3 px-4 py-3.5 rounded-xl bg-emphasis text-white shadow-xl animate-fade-in border border-emerald-500/30">
           <span className="material-symbols-outlined text-[#92f7c3] text-[22px] shrink-0">
             check_circle
           </span>
@@ -1200,8 +1205,8 @@ export default function MoodFoodAnalyzer() {
                     >
                       <span>
                         {loading
-                          ? "Menganalisis & Menyimpan ke Database..."
-                          : "Analisis Makanan & Emosi Sekarang"}
+                          ? "Menganalisis dan menyimpan…"
+                          : saveFailed ? "Coba simpan lagi" : "Analisis Makanan & Emosi Sekarang"}
                       </span>
                       <span
                         className={`material-symbols-outlined text-[22px] transition-transform shrink-0 ${

@@ -764,7 +764,7 @@ export default function GameHealing() {
                   Main Lagi
                 </button>
                 <Link
-                  href="/dashboard"
+                  href="/dashboard#pohon-harapan"
                   className={`${button} w-full sm:w-auto border border-line text-fg-brand`}
                 >
                   Lihat Pohon Harapan

@@ -96,7 +96,10 @@ Halaman pusat kendali pengguna yang terbagi menjadi 4 area utama:
    - **AI Mental Support Companion (ChatBot)**: Membuka ruang percakapan dengan asisten pendamping mental berbasis AI (`/ai-companion`).
    - **Mood + Food AI Analyzer**: Membuka fitur analisis emosi dan nutrisi dari foto makanan (`/mood-food`).
 2. **Panel Progress Resiliensi & Pohon Harapan (*Hope Tree*)**:
-   - Menampilkan visualisasi interaktif **Hope Tree** (Pohon Harapan) yang merepresentasikan tingkat ketangguhan pengguna beserta bilah persentase resiliensi.
+   - Pilih Sakura, Mangga, Maple, Tabebuya, atau Pinus. Ajakan memilih muncul di atas dashboard untuk profil yang belum punya pohon. Klik **Nanti** untuk menutup ajakan di browser yang sedang digunakan. Pilihan pohon tersimpan di profil dan bisa diganti dengan membawa XP yang sudah terkumpul.
+   - Pohon tumbuh dari Benih, Tunas, Bibit, Pohon Muda, hingga Pohon Dewasa. Pohon menampilkan animasi pertumbuhan saat kamu naik tahap dan membuka panelnya. Mode pengurangan gerakan langsung menampilkan tahap baru.
+   - Aktivitas yang berhasil disimpan memperbarui progres XP. Jurnal memberi 50 XP, Mood Food 40 XP, dan menyiram pohon 20 XP sekali sehari. Latihan napas dan permainan mengikuti batas XP masing-masing.
+   - **Riwayat XP** di panel pohon menampilkan nama, tanggal, dan XP dari tiga aktivitas terakhir yang menambah poin pada profil yang sedang digunakan.
 3. **Target Harian (*Daily Goals*)**:
    - Daftar aktivitas pemulihan harian yang memberikan poin pengalaman (*XP*):
      - **Jurnal Hikmah (`+50 XP Refleksi`)**: Klik judulnya untuk membuka `/jurnal`.
@@ -128,17 +131,16 @@ Halaman pusat kendali pengguna yang terbagi menjadi 4 area utama:
 ### 2.5. Tele-Screening & Triage (`/tele-screening`)
 - **Fungsi Utama**: Skrining mandiri kondisi emosional menggunakan instrumen **DASS-21 (*Depression, Anxiety, and Stress Scale - 21 Items*)** untuk mendeteksi tingkat depresi, kecemasan, dan stres secara dini.
 - **Langkah Penggunaan**:
-  1. Baca setiap pernyataan yang muncul di layar (total **21 pertanyaan**).
+  1. Baca satu pernyataan per layar dan jawab berdasarkan pengalamanmu selama sepekan terakhir (total **21 pertanyaan**).
   2. Pilih salah satu dari 4 skala frekuensi yang paling menggambarkan kondisi Anda:
      - `Tidak pernah` (Skor 0)
      - `Kadang-kadang` (Skor 1)
-     - `Sering` (Skor 2)
-     - `Hampir selalu` (Skor 3)
+     - `Cukup sering` (Skor 2)
+     - `Sering sekali / hampir selalu` (Skor 3)
   3. Pantau kemajuan pengisian melalui bilah progres (*progress bar*) di bagian atas kartu.
-  4. Setelah pertanyaan ke-21 dijawab, sistem otomatis menghitung skor dan menampilkan **Hasil Tele-Screening**:
-     - Kategori warna untuk **Depression**, **Anxiety**, dan **Stress** (*Normal*, *Mild*, *Moderate*, *Severe*, hingga *Extremely Severe*).
-     - Pesan motivasi dan rekomendasi tindak lanjut (termasuk imbauan berkonsultasi dengan tenaga profesional bila terdeteksi tingkat *Severe* / *Extremely Severe*).
-  5. Klik **`Selesai & Kembali ke Dashboard`** untuk kembali ke halaman utama dashboard.
+     - Jika memilih **Dashboard** setelah mulai menjawab, pilih **Lanjut mengisi** untuk mempertahankan jawaban atau **Keluar** untuk membuangnya.
+  4. Setelah 21 pertanyaan dijawab, pilih **Lihat hasil** untuk melihat ringkasan depresi, kecemasan, dan stres serta langkah tindak lanjut. Pengguna yang masuk mendapat **100 XP sekali** saat skrining lengkap pertama tersimpan. Jika penyimpanan belum terkonfirmasi, pilih **Coba simpan lagi**.
+  5. Klik **Kembali ke Dashboard** untuk melihat Pohon Harapan.
 
 ---
 

@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
-import { calculateTreeStats, TreeStats } from "@/lib/treeProgress";
+import { calculateTreeStats, isTreeSpecies, MOOD_FOOD_JOURNAL_PREFIX, TreeStats } from "@/lib/treeProgress";
 
 export const SESSION_COOKIE_NAME = "permata_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -293,76 +293,53 @@ export async function getUserTreeStats(
   userId: string,
   childId: string
 ): Promise<TreeStats> {
-  const sql = getDb();
-
-  const [
-    entriesCountRes,
-    waterCountRes,
-    breatheCountRes,
-    screeningCountRes,
-    moodFoodCountRes,
-    wateredTodayRes,
-    gameXpRes,
-  ] = await Promise.all([
-    sql`
-      SELECT COUNT(*)::int AS count
+  const [stats] = await getDb()<{
+    journalCount: number;
+    journalXpCount: number;
+    waterCount: number;
+    breatheCount: number;
+    screeningCount: number;
+    screeningXpCount: number;
+    moodFoodCount: number;
+    wateredToday: boolean;
+    gameXp: number;
+    species: unknown;
+    snapshotAt: number;
+  }>`
+    WITH journal AS (
+      SELECT COUNT(*)::int AS "journalCount",
+        COUNT(*) FILTER (WHERE "id" NOT LIKE ${`${MOOD_FOOD_JOURNAL_PREFIX}%`})::int AS "journalXpCount"
       FROM "RecoveryJournalEntry"
-      WHERE "childId" = ${childId}
-        AND "deletedAt" IS NULL;
-    `,
-    sql`
-      SELECT COUNT(*)::int AS count
+      WHERE "childId" = ${childId} AND "deletedAt" IS NULL
+    ), activities AS (
+      SELECT
+        COUNT(*) FILTER (WHERE "action" = 'WATER_HOPE_TREE')::int AS "waterCount",
+        COUNT(*) FILTER (WHERE "action" = 'BREATHING_EXERCISE')::int AS "breatheCount",
+        COUNT(*) FILTER (WHERE "action" = 'TELESCREENING_DASS21')::int AS "screeningCount",
+        COUNT(*) FILTER (
+          WHERE "action" = 'TELESCREENING_DASS21' AND "metadata"->>'xp' IS DISTINCT FROM '0'
+        )::int AS "screeningXpCount",
+        COUNT(*) FILTER (WHERE "action" = 'MOOD_FOOD_ANALYSIS')::int AS "moodFoodCount",
+        COUNT(*) FILTER (WHERE "action" = 'WATER_HOPE_TREE' AND "createdAt" >= CURRENT_DATE) > 0 AS "wateredToday"
       FROM "AuditLog"
-      WHERE "actorId" = ${userId}
-        AND "resourceId" = ${childId}
-        AND "action" = 'WATER_HOPE_TREE';
-    `,
-    sql`
-      SELECT COUNT(*)::int AS count
-      FROM "AuditLog"
-      WHERE "actorId" = ${userId}
-        AND "resourceId" = ${childId}
-        AND "action" = 'BREATHING_EXERCISE';
-    `,
-    sql`
-      SELECT COUNT(*)::int AS count
-      FROM "AuditLog"
-      WHERE "actorId" = ${userId}
-        AND "resourceId" = ${childId}
-        AND "action" = 'TELESCREENING_DASS21';
-    `,
-    sql`
-      SELECT COUNT(*)::int AS count
-      FROM "AuditLog"
-      WHERE "actorId" = ${userId}
-        AND "resourceId" = ${childId}
-        AND "action" = 'MOOD_FOOD_ANALYSIS';
-    `,
-    sql`
-      SELECT COUNT(*)::int AS count
-      FROM "AuditLog"
-      WHERE "actorId" = ${userId}
-        AND "resourceId" = ${childId}
-        AND "action" = 'WATER_HOPE_TREE'
-        AND "createdAt" >= CURRENT_DATE;
-    `,
-    sql`
-      SELECT COALESCE(SUM(r."xp"), 0)::int AS xp
+      WHERE "actorId" = ${userId} AND "resourceId" = ${childId}
+        AND "action" IN ('WATER_HOPE_TREE', 'BREATHING_EXERCISE', 'TELESCREENING_DASS21', 'MOOD_FOOD_ANALYSIS')
+    ), game AS (
+      SELECT COALESCE(SUM(r."xp"), 0)::int AS "gameXp"
       FROM "GameDailyReward" r
       JOIN "GameAttempt" a ON a."id" = r."attemptId"
-      WHERE r."userId" = ${userId} AND a."childId" = ${childId};
-    `,
-  ]);
+      WHERE r."userId" = ${userId} AND a."childId" = ${childId}
+    )
+    SELECT journal.*, activities.*, game.*, EXTRACT(EPOCH FROM statement_timestamp())::double precision AS "snapshotAt", (
+      SELECT to_jsonb(profile)->>'hopeTreeSpecies'
+      FROM "ChildProfile" profile WHERE "id" = ${childId}
+    ) AS species
+    FROM journal CROSS JOIN activities CROSS JOIN game;
+  `;
 
   return calculateTreeStats({
-    gameXp: (gameXpRes[0] as { xp: number } | undefined)?.xp || 0,
-    journalCount: (entriesCountRes[0] as { count: number } | undefined)?.count || 0,
-    waterCount: (waterCountRes[0] as { count: number } | undefined)?.count || 0,
-    breatheCount: (breatheCountRes[0] as { count: number } | undefined)?.count || 0,
-    screeningCount: (screeningCountRes[0] as { count: number } | undefined)?.count || 0,
-    moodFoodCount: (moodFoodCountRes[0] as { count: number } | undefined)?.count || 0,
-    wateredToday:
-      ((wateredTodayRes[0] as { count: number } | undefined)?.count || 0) > 0,
+    ...stats,
+    species: isTreeSpecies(stats.species) ? stats.species : null,
   });
 }
 

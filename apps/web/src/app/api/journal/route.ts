@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { activityRecordId } from "@/lib/activitySubmission";
+import { isSameOriginRequest } from "@/lib/requestOrigin";
+import { JOURNAL_XP } from "@/lib/treeProgress";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { getSessionUser, getUserTreeStats } from "@/lib/auth";
 import {
@@ -102,6 +105,33 @@ function calculateStreak(dates: Date[]): number {
 }
 
 // GET: Fetch journal entries & statistics from Neon PostgreSQL for authenticated user
+function mapJournalEntry(row: DBJournalRow) {
+  const date = new Date(row.createdAt).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const tags = row.tags ?? [];
+  const readTag = (prefix: string) =>
+    tags.find((tag) => tag.startsWith(prefix))?.slice(prefix.length).trim();
+  const culture = row.activityType || "aceh";
+  const fallback = getFallbackInsight(culture, row.mood ?? 3);
+  return {
+    id: row.id,
+    date,
+    createdAt: row.createdAt,
+    content: row.content || "",
+    mood: row.mood ?? 3,
+    privacy: row.privacy,
+    culture,
+    tag: tags[0] || fallback.tag,
+    tags,
+    aiInsight: readTag("insight:") || fallback.empathy,
+    proverb: readTag("proverb:") || fallback.proverb,
+    proverbMeaning: readTag("meaning:") || fallback.meaning,
+  };
+}
+
 export async function GET() {
   try {
     const session = await getSessionUser();
@@ -138,55 +168,7 @@ export async function GET() {
       ORDER BY "createdAt" DESC;
     `) as DBJournalRow[];
 
-    // Parse and map rows to frontend structure
-    const entries = rows.map((row) => {
-      const createdDate = new Date(row.createdAt);
-      const formattedDate = createdDate.toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-
-      const tags = Array.isArray(row.tags) ? row.tags : [];
-      let aiInsight = "";
-      let proverb = "";
-      let proverbMeaning = "";
-
-      // Extract insight from tags if formatted as 'insight:...'
-      const insightTag = tags.find((t) => t.startsWith("insight:"));
-      if (insightTag) {
-        aiInsight = insightTag.replace("insight:", "").trim();
-      }
-
-      // Extract proverb if tagged
-      const proverbTag = tags.find((t) => t.startsWith("proverb:"));
-      if (proverbTag) {
-        proverb = proverbTag.replace("proverb:", "").trim();
-      }
-
-      const meaningTag = tags.find((t) => t.startsWith("meaning:"));
-      if (meaningTag) {
-        proverbMeaning = meaningTag.replace("meaning:", "").trim();
-      }
-
-      const culture = row.activityType || "aceh";
-      const fallback = getFallbackInsight(culture, row.mood || 3);
-
-      return {
-        id: row.id,
-        date: formattedDate,
-        createdAt: row.createdAt,
-        content: row.content || "",
-        mood: row.mood || 3,
-        privacy: row.privacy,
-        culture,
-        tag: tags[0] || fallback.tag,
-        tags,
-        aiInsight: aiInsight || fallback.empathy,
-        proverb: proverb || fallback.proverb,
-        proverbMeaning: proverbMeaning || fallback.meaning,
-      };
-    });
+    const entries = rows.map(mapJournalEntry);
 
     const treeStats = await getUserTreeStats(session.userId, session.childId);
 
@@ -220,6 +202,9 @@ export async function GET() {
 
 // POST: Save new journal entry to Neon PostgreSQL and generate AI Cultural Hikmah
 export async function POST(req: NextRequest) {
+  if (!isSameOriginRequest(req)) {
+    return NextResponse.json({ success: false }, { status: 403 });
+  }
   try {
     const session = await getSessionUser();
     if (!session) {
@@ -250,6 +235,32 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const { userId, childId } = session;
+    const entryId = activityRecordId("rje", userId, childId, req.headers.get("Idempotency-Key"));
+    if (!entryId) {
+      return NextResponse.json({ success: false, error: "ID pengiriman tidak valid." }, { status: 400 });
+    }
+
+    const sql = getDb();
+    const findEntry = async () => (await sql<DBJournalRow>`
+      SELECT * FROM "RecoveryJournalEntry"
+      WHERE id = ${entryId} AND "childId" = ${childId} AND "deletedAt" IS NULL;
+    `)[0];
+    const respondWithEntry = async (row: DBJournalRow, awardedXp: number) => {
+      const entry = mapJournalEntry(row);
+      const treeStats = await getUserTreeStats(userId, childId);
+      return NextResponse.json({
+        success: true,
+        awardedXp,
+        creditedXp: JOURNAL_XP,
+        entry,
+        insight: { tag: entry.tag, empathy: entry.aiInsight, proverb: entry.proverb, meaning: entry.proverbMeaning },
+        stats: { totalEntries: treeStats.journalCount, treeXp: treeStats.totalXp, treeStats },
+      });
+    };
+    const previous = await findEntry();
+    if (previous) return await respondWithEntry(previous, 0);
+
     const preflight = preflightGuardrail(content, "journal");
     if (preflight?.status === "crisis") {
       return NextResponse.json(
@@ -274,8 +285,6 @@ export async function POST(req: NextRequest) {
         { status: 422 },
       );
     }
-
-    const sql = getDb();
 
     // 1. Generate Cultural AI Insight
     let insight = getFallbackInsight(culture, mood);
@@ -375,7 +384,6 @@ Hasilkan respons dalam JSON sesuai instruksi.`;
     }
 
     // 2. Prepare database tags
-    const entryId = `rje-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     const dbTags: string[] = [
       insight.tag,
       ...(Array.isArray(tags) ? tags : []),
@@ -388,22 +396,13 @@ Hasilkan respons dalam JSON sesuai instruksi.`;
     const dbPrivacy = privacy === "CARE_CIRCLE" ? "CARE_CIRCLE" : "PRIVATE";
 
     // 3. Insert into Neon PostgreSQL table RecoveryJournalEntry
-    const inserted = (await sql`
+    const [created] = await sql<DBJournalRow>`
       INSERT INTO "RecoveryJournalEntry" (
-        "id",
-        "childId",
-        "title",
-        "content",
-        "mood",
-        "privacy",
-        "activityType",
-        "tags",
-        "createdAt",
-        "updatedAt"
+        "id", "childId", "title", "content", "mood", "privacy", "activityType", "tags", "createdAt", "updatedAt"
       )
       VALUES (
         ${entryId},
-        ${session.childId},
+        ${childId},
         ${`Refleksi ${culture === "kalimantan" ? "Handep Betang" : "Meuseuraya"}`},
         ${content.trim()},
         ${mood},
@@ -413,61 +412,21 @@ Hasilkan respons dalam JSON sesuai instruksi.`;
         NOW(),
         NOW()
       )
-      RETURNING 
-        id, 
-        "childId", 
-        title, 
-        content, 
-        mood, 
-        privacy, 
-        "activityType", 
-        tags, 
-        "createdAt", 
-        "updatedAt";
-    `) as DBJournalRow[];
+      ON CONFLICT ("id") DO NOTHING
+      RETURNING *;
+    `;
 
-    const createdRow = inserted[0];
-    const createdDate = new Date(createdRow.createdAt);
-    const formattedDate = createdDate.toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-
-    // 4. Query total entries and user-scoped tree progress
-    const treeStats = await getUserTreeStats(session.userId, session.childId);
-
-    return NextResponse.json({
-      success: true,
-      message: "Refleksi berhasil disimpan ke database",
-      entry: {
-        id: createdRow.id,
-        date: formattedDate,
-        createdAt: createdRow.createdAt,
-        content: createdRow.content,
-        mood: createdRow.mood,
-        privacy: createdRow.privacy,
-        culture: createdRow.activityType || culture,
-        tag: insight.tag,
-        tags: createdRow.tags,
-        aiInsight: insight.empathy,
-        proverb: insight.proverb,
-        proverbMeaning: insight.meaning,
-      },
-      insight,
-      stats: {
-        totalEntries: treeStats.journalCount,
-        treeXp: treeStats.totalXp,
-        treeStats,
-      },
-    });
+    const row = created ?? await findEntry();
+    if (!row) {
+      return NextResponse.json({ success: false, error: "Catatan ini sudah dihapus." }, { status: 409 });
+    }
+    return await respondWithEntry(row, created ? JOURNAL_XP : 0);
   } catch (error) {
     console.error("POST /api/journal error:", error);
     return NextResponse.json(
       {
         success: false,
-        error: "Gagal menyimpan catatan jurnal ke database",
-        details: error instanceof Error ? error.message : String(error),
+        error: "Penyimpanan refleksi belum terkonfirmasi. Coba simpan lagi.",
       },
       { status: 500 },
     );

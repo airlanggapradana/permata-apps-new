@@ -29,7 +29,7 @@ export default function OfflineRuntime({
     registerSurvivalServiceWorker();
   }, []);
 
-  if (isOnline || currentPath === "/offline-survival") {
+  if (isOnline || currentPath === "/offline-survival" || currentPath === "/tele-screening") {
     return null;
   }
 

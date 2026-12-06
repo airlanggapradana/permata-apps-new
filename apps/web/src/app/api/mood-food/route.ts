@@ -1,6 +1,9 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { activityRecordId } from "@/lib/activitySubmission";
+import { isSameOriginRequest } from "@/lib/requestOrigin";
+import { MOOD_FOOD_JOURNAL_PREFIX, MOOD_FOOD_XP } from "@/lib/treeProgress";
 import { getSessionUser, getUserTreeStats } from "@/lib/auth";
 import {
   buildMoodFoodSystemInstruction,
@@ -283,6 +286,9 @@ export async function GET() {
 
 // POST: Process new food image, analyze with Gemini AI, and persist to PostgreSQL
 export async function POST(req: NextRequest) {
+  if (!isSameOriginRequest(req)) {
+    return NextResponse.json({ success: false }, { status: 403 });
+  }
   try {
     const session = await getSessionUser();
     if (!session) {
@@ -305,6 +311,49 @@ export async function POST(req: NextRequest) {
       notes = "",
       culture = "aceh",
     } = body;
+
+    const { userId, childId } = session;
+    const logId = activityRecordId("audit-moodfood", userId, childId, req.headers.get("Idempotency-Key"));
+    if (!logId) {
+      return NextResponse.json({ success: false, error: "ID pengiriman tidak valid." }, { status: 400 });
+    }
+    const sql = getDb();
+    type SavedMetadata = {
+      mood: string;
+      moodScore: number;
+      symptoms: string[];
+      notes: string;
+      culture: string;
+      previewUrl: string;
+      foodName: string;
+      fileMeta: string;
+      gutBrainScore: number;
+      analysis: ReturnType<typeof getFallbackFoodAnalysis>;
+      reply: string;
+      timestamp: string;
+      xp: number;
+    };
+    type SavedAnalysis = { id: string; metadata: SavedMetadata; createdAt: string | Date };
+    const findSaved = async () => (await sql<SavedAnalysis>`
+      SELECT id, metadata, "createdAt" FROM "AuditLog"
+      WHERE id = ${logId} AND "actorId" = ${userId} AND "resourceId" = ${childId}
+        AND "action" = 'MOOD_FOOD_ANALYSIS';
+    `)[0];
+    const respondWithAnalysis = async (record: SavedAnalysis, xpAwarded: number) => {
+      const { reply, analysis, ...details } = record.metadata;
+      return NextResponse.json({
+        success: true,
+        reply,
+        analysis,
+        savedRecord: { ...details, analysis, id: record.id, createdAt: record.createdAt, gutBrainStatus: analysis.gutBrainStatus },
+        treeStats: await getUserTreeStats(userId, childId),
+        xpAwarded,
+        creditedXp: record.metadata.xp,
+      });
+    };
+
+    const previous = await findSaved();
+    if (previous) return await respondWithAnalysis(previous, 0);
 
     if (typeof notes === "string" && notes.trim()) {
       const preflight = preflightGuardrail(notes, "mood-food");
@@ -439,124 +488,54 @@ Periksa foto dan catatan sesuai instruksi sistem, lalu keluarkan respons JSON mu
       }
     }
 
-    // Award +40 XP & Persist to PostgreSQL Database scoped to authenticated user
-    let treeStats = null;
-    let savedRecord = null;
-    try {
-      const sql = getDb();
-
-      const logId = `audit-moodfood-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-      const previewUrl = file?.base64
-        ? `data:${file.mimeType || "image/jpeg"};base64,${file.base64}`
-        : DEFAULT_FOOD_IMAGE;
-
-      const metadata = {
-        xp: 40,
-        mood,
-        moodScore: mood === "sedih" ? 2 : mood === "marah" ? 1 : 5,
-        symptoms,
-        notes,
-        culture,
-        previewUrl,
-        foodName: finalAnalysis.detectedFood,
-        fileMeta: file?.fileSize || finalAnalysis.fileMeta,
-        gutBrainScore: finalAnalysis.gutBrainScore,
-        analysis: finalAnalysis,
-        timestamp: new Date().toISOString(),
-      };
-
-      // 1. Insert into AuditLog
-      await sql`
-        INSERT INTO "AuditLog" (
-          "id",
-          "actorId",
-          "userId",
-          "action",
-          "resourceType",
-          "resourceId",
-          "metadata",
-          "createdAt"
-        )
-        VALUES (
-          ${logId},
-          ${session.userId},
-          ${session.userId},
-          'MOOD_FOOD_ANALYSIS',
-          'FoodEmotionRecord',
-          ${session.childId},
-          ${JSON.stringify(metadata)},
-          NOW()
-        );
-      `;
-
-      // 2. Insert into EmotionCheckIn
-      const checkInId = `checkin-moodfood-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-      await sql`
-        INSERT INTO "EmotionCheckIn" ("id", "childId", "emotion", "intensity", "context", "checkedInAt")
-        VALUES (
-          ${checkInId},
-          ${session.childId},
-          ${mood},
-          ${mood === "sedih" ? 2 : mood === "marah" ? 1 : 5},
-          ${'Mood Food: ' + finalAnalysis.detectedFood},
-          NOW()
-        )
-        ON CONFLICT DO NOTHING;
-      `;
-
-      // 3. Insert into RecoveryJournalEntry
-      const journalId = `journal-moodfood-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-      await sql`
-        INSERT INTO "RecoveryJournalEntry" (
-          "id", "childId", "title", "content", "mood", "privacy", "activityType", "tags", "createdAt", "updatedAt"
-        )
-        VALUES (
-          ${journalId},
-          ${session.childId},
-          ${'Nutrisi Emosi: ' + finalAnalysis.detectedFood},
-          ${finalAnalysis.headline + '\n\n' + finalAnalysis.explanation + '\n\nKomposisi: ' + finalAnalysis.components + (notes ? '\n\nCatatan: ' + notes : '')},
-          ${mood === "sedih" ? 2 : mood === "marah" ? 1 : 5},
-          'PRIVATE',
-          'MOOD_FOOD',
-          ${['mood-food', mood, ...(Array.isArray(symptoms) ? symptoms : [])]},
-          NOW(),
-          NOW()
-        )
-        ON CONFLICT DO NOTHING;
-      `;
-
-      treeStats = await getUserTreeStats(session.userId, session.childId);
-
-      savedRecord = {
-        id: logId,
-        createdAt: new Date().toISOString(),
-        mood,
-        symptoms,
-        notes,
-        culture,
-        foodName: finalAnalysis.detectedFood,
-        previewUrl,
-        fileMeta: file?.fileSize || finalAnalysis.fileMeta,
-        gutBrainScore: finalAnalysis.gutBrainScore,
-        gutBrainStatus: finalAnalysis.gutBrainStatus,
-        analysis: finalAnalysis,
-      };
-    } catch (dbError) {
-      console.warn("Could not save mood food log to PostgreSQL:", dbError);
-    }
-
-    return NextResponse.json({
-      success: true,
-      reply: replyText,
+    const moodScore = mood === "sedih" ? 2 : mood === "marah" ? 1 : 5;
+    const metadata: SavedMetadata = {
+      xp: MOOD_FOOD_XP,
+      mood,
+      moodScore,
+      symptoms,
+      notes,
+      culture,
+      previewUrl: file?.base64 ? `data:${file.mimeType || "image/jpeg"};base64,${file.base64}` : DEFAULT_FOOD_IMAGE,
+      foodName: finalAnalysis.detectedFood,
+      fileMeta: file?.fileSize || finalAnalysis.fileMeta,
+      gutBrainScore: finalAnalysis.gutBrainScore,
       analysis: finalAnalysis,
-      savedRecord,
-      treeStats,
-      xpAwarded: 40,
-    });
+      reply: replyText,
+      timestamp: new Date().toISOString(),
+    };
+
+    // The reward and companion records are committed in one statement.
+    const [created] = await sql<SavedAnalysis>`
+      WITH saved AS (
+        INSERT INTO "AuditLog" ("id", "actorId", "userId", "action", "resourceType", "resourceId", "metadata", "createdAt")
+        VALUES (${logId}, ${userId}, ${userId}, 'MOOD_FOOD_ANALYSIS', 'FoodEmotionRecord', ${childId}, ${JSON.stringify(metadata)}::jsonb, NOW())
+        ON CONFLICT ("id") DO NOTHING
+        RETURNING "id", "metadata", "createdAt"
+      ), check_in AS (
+        INSERT INTO "EmotionCheckIn" ("id", "childId", "emotion", "intensity", "context", "checkedInAt")
+        SELECT ${`checkin-${logId}`}, ${childId}, ${mood}, ${moodScore},
+          ${"Mood Food: " + finalAnalysis.detectedFood}, NOW()
+        FROM saved
+      ), journal AS (
+        INSERT INTO "RecoveryJournalEntry" ("id", "childId", "title", "content", "mood", "privacy", "activityType", "tags", "createdAt", "updatedAt")
+        SELECT ${`${MOOD_FOOD_JOURNAL_PREFIX}${logId}`}, ${childId},
+          ${"Nutrisi Emosi: " + finalAnalysis.detectedFood},
+          ${[finalAnalysis.headline, finalAnalysis.explanation, "Komposisi: " + finalAnalysis.components, notes && "Catatan: " + notes].filter(Boolean).join("\n\n")},
+          ${moodScore}, 'PRIVATE', 'MOOD_FOOD',
+          ${["mood-food", mood, ...(Array.isArray(symptoms) ? symptoms : [])]}::text[], NOW(), NOW()
+        FROM saved
+      )
+      SELECT "id", "metadata", "createdAt" FROM saved;
+    `;
+
+    const record = created ?? await findSaved();
+    if (!record) throw new Error("Mood Food record missing after save");
+    return await respondWithAnalysis(record, created ? MOOD_FOOD_XP : 0);
   } catch (error) {
     console.error("MOOD FOOD ROUTE ERROR:", error);
     return NextResponse.json(
-      { success: false, reply: "Terjadi kesalahan saat memproses analisis makanan.", error: String(error) },
+      { success: false, reply: "Penyimpanan analisis belum terkonfirmasi. Coba simpan lagi." },
       { status: 500 }
     );
   }

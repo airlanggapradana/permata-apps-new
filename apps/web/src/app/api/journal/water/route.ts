@@ -1,10 +1,17 @@
-import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { randomUUID } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { getPgPool } from "@/lib/db";
 import { getSessionUser, getUserTreeStats } from "@/lib/auth";
+import { isSameOriginRequest } from "@/lib/requestOrigin";
+import { WATER_XP } from "@/lib/treeProgress";
 
 export const dynamic = "force-dynamic";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ success: false }, { status: 403 });
+  }
+
   try {
     const session = await getSessionUser();
     if (!session) {
@@ -12,67 +19,49 @@ export async function POST() {
         {
           success: false,
           requiresAuth: true,
-          error: "Silakan masuk ke akun Anda untuk menyiram Pohon Harapan pribadi.",
+          error:
+            "Silakan masuk ke akun Anda untuk menyiram Pohon Harapan pribadi.",
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
-    const sql = getDb();
-
-    // Check if already watered today for this specific user/child
-    const wateredTodayRes = (await sql`
-      SELECT COUNT(*)::int AS count 
-      FROM "AuditLog" 
-      WHERE "actorId" = ${session.userId}
-        AND "resourceId" = ${session.childId}
-        AND "action" = 'WATER_HOPE_TREE' 
-        AND "createdAt" >= CURRENT_DATE;
-    `) as { count: number }[];
-    const alreadyWateredToday = (wateredTodayRes[0]?.count || 0) > 0;
-
-    if (alreadyWateredToday) {
-      const treeStats = await getUserTreeStats(session.userId, session.childId);
-
-      return NextResponse.json({
-        success: true,
-        alreadyWatered: true,
-        message: "Pohon Harapan sudah disiram hari ini! Kembali lagi esok hari.",
-        treeStats,
-        treeXp: treeStats.totalXp,
-      });
+    const { userId, childId } = session;
+    const client = await getPgPool().connect();
+    let awardedXp = 0;
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+        [JSON.stringify(["water", userId, childId])],
+      );
+      const result = await client.query(
+        `INSERT INTO "AuditLog" ("id", "actorId", "userId", "action", "resourceType", "resourceId", "metadata", "createdAt")
+         SELECT $1, $2, $2, 'WATER_HOPE_TREE', 'HopeTree', $3, $4::jsonb, NOW()
+         WHERE NOT EXISTS (
+           SELECT 1 FROM "AuditLog"
+           WHERE "actorId" = $2 AND "resourceId" = $3
+             AND "action" = 'WATER_HOPE_TREE' AND "createdAt" >= CURRENT_DATE
+         )`,
+        [randomUUID(), userId, childId, JSON.stringify({ xp: WATER_XP })],
+      );
+      await client.query("COMMIT");
+      if (result.rowCount) awardedXp = WATER_XP;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
     }
 
-    // Log the water action in AuditLog table scoped to user & child
-    const logId = `audit-water-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    await sql`
-      INSERT INTO "AuditLog" (
-        "id",
-        "actorId",
-        "userId",
-        "action",
-        "resourceType",
-        "resourceId",
-        "metadata",
-        "createdAt"
-      )
-      VALUES (
-        ${logId},
-        ${session.userId},
-        ${session.userId},
-        'WATER_HOPE_TREE',
-        'HopeTree',
-        ${session.childId},
-        ${JSON.stringify({ xp: 20, reason: "Daily hope tree hydration" })},
-        NOW()
-      );
-    `;
-
-    const treeStats = await getUserTreeStats(session.userId, session.childId);
-
+    const treeStats = await getUserTreeStats(userId, childId);
     return NextResponse.json({
       success: true,
-      message: "Pohon Harapan disiram! +20 XP kesuburan jiwa.",
+      awardedXp,
+      alreadyWatered: awardedXp === 0,
+      message: awardedXp
+        ? `Pohon Harapan disiram. +${awardedXp} XP untuk Pohon Harapan.`
+        : "Pohon Harapan sudah disiram hari ini.",
       treeStats,
       treeXp: treeStats.totalXp,
       waterCount: treeStats.waterCount,
@@ -82,10 +71,9 @@ export async function POST() {
     return NextResponse.json(
       {
         success: false,
-        error: "Gagal mencatat penyiraman pohon di database",
-        details: error instanceof Error ? error.message : String(error),
+        error: "Penyiraman belum terkonfirmasi. Coba siram lagi.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

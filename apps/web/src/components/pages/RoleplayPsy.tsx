@@ -945,7 +945,7 @@ export default function RoleplayPsy() {
                   <Wind size={18} aria-hidden="true" />
                   Latihan Napas Tenang
                 </Link>
-                <Link href="/dashboard" className={secondary}>
+                <Link href="/dashboard#pohon-harapan" className={secondary}>
                   <Leaf size={18} aria-hidden="true" />
                   Lihat Pohon Harapan
                 </Link>

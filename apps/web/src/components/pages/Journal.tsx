@@ -4,7 +4,8 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useCulture } from "@/context/CultureContext";
 import { useAuth } from "@/context/AuthContext";
-import { TreeStats, calculateTreeStats } from "@/lib/treeProgress";
+import { JOURNAL_XP, TreeStats, calculateTreeStats } from "@/lib/treeProgress";
+import { useActivitySubmission } from "@/lib/useActivitySubmission";
 import { AnimatedSection } from "@/components/PageMotion";
 
 export interface SavedJournalEntry {
@@ -21,20 +22,23 @@ export interface SavedJournalEntry {
 
 export default function Journal() {
   const { culture, setCulture } = useCulture();
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, setTreeStats: syncTreeStats } = useAuth();
+  const submission = useActivitySubmission();
 
   // Form states matching desain_jurnal_hikmah.html
   const [msg, setMsg] = useState("");
   const [mood, setMood] = useState(3);
   const [shareCareCircle, setShareCareCircle] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [voiceRecorded, setVoiceRecorded] = useState(false);
 
   // Hope tree micro-actions
   const [treeWatered, setTreeWatered] = useState(false);
+  const [watering, setWatering] = useState(false);
   const [breathingStatus, setBreathingStatus] = useState<
-    "idle" | "breathing" | "done"
+    "idle" | "breathing" | "saving" | "done" | "retry"
   >("idle");
 
   // Selected entry modal view
@@ -273,72 +277,69 @@ export default function Journal() {
 
   // Water Tree action (saved in database)
   const handleWaterTree = async () => {
-    if (treeWatered) return;
-    setTreeWatered(true);
+    if (treeWatered || watering) return;
+    setWatering(true);
 
     try {
       const res = await fetch("/api/journal/water", { method: "POST" });
-      const rawText = await res.text();
-      const data = JSON.parse(rawText);
-      if (data.success) {
-        if (data.treeStats) {
-          setTreeStats(data.treeStats);
-          setTreeXp(data.treeStats.totalXp);
-        } else if (typeof data.treeXp === "number") {
-          setTreeXp(data.treeXp);
-        }
-        showToast(
-          data.message || "Pohon Harapan disiram! +20 XP kesuburan jiwa.",
-        );
-      }
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.treeStats) throw new Error("Watering could not be saved");
+      setTreeWatered(true);
+      setTreeStats(data.treeStats);
+      syncTreeStats(data.treeStats);
+      setTreeXp(data.treeStats.totalXp);
+      showToast(data.message);
     } catch {
-      showToast("Pohon Harapan disiram! +20 XP kesuburan jiwa.");
+      showToast("Penyiraman belum terkonfirmasi. Coba siram lagi.");
+    } finally {
+      setWatering(false);
     }
   };
 
-  // Breathing simulation (saved in database with +15 XP)
-  const handleStartBreathing = () => {
-    if (breathingStatus === "breathing") return;
-    setBreathingStatus("breathing");
-    showToast(
-      "Tarik napas perlahan... 4 detik... Tahan... Hembuskan perlahan...",
-    );
-    setTimeout(async () => {
+  const handleStartBreathing = async () => {
+    if (breathingStatus === "breathing" || breathingStatus === "saving") return;
+    if (breathingStatus !== "retry") {
+      setBreathingStatus("breathing");
+      showToast("Tarik napas perlahan... 4 detik... Tahan... Hembuskan perlahan...");
+      await new Promise((resolve) => window.setTimeout(resolve, 4000));
+    }
+
+    setBreathingStatus("saving");
+    try {
+      const res = await fetch("/api/journal/breathe", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.treeStats) throw new Error("Breathing could not be saved");
+      setTreeStats(data.treeStats);
+      syncTreeStats(data.treeStats);
+      setTreeXp(data.treeStats.totalXp);
       setBreathingStatus("done");
-      try {
-        const res = await fetch("/api/journal/breathe", { method: "POST" });
-        const rawText = await res.text();
-        const data = JSON.parse(rawText);
-        if (data.success && data.treeStats) {
-          setTreeStats(data.treeStats);
-          setTreeXp(data.treeStats.totalXp);
-          showToast(data.message || "Latihan napas selesai! +15 XP ketenangan batin.");
-        } else {
-          showToast("Latihan napas selesai! Hatimu kini lebih teduh.");
-        }
-      } catch {
-        showToast("Latihan napas selesai! Hatimu kini lebih teduh.");
-      }
-    }, 4000);
+      showToast(data.message);
+    } catch {
+      setBreathingStatus("retry");
+      showToast("Latihan selesai. Coba simpan lagi untuk mencatat progresmu.");
+    }
   };
 
   // Submit and AI Analysis (connected to real database and Gemini AI)
   const handleSaveAndAnalyze = async () => {
     if (!msg.trim()) return;
+    const request = submission.begin({
+      content: msg,
+      mood,
+      culture,
+      privacy: shareCareCircle ? "CARE_CIRCLE" : "PRIVATE",
+    });
+    if (!request) return;
+    let saved = false;
 
     setIsAnalyzing(true);
+    setSaveFailed(false);
     setGuardrailNotice(null);
 
     try {
       const res = await fetch("/api/journal", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          content: msg,
-          mood,
-          culture,
-          privacy: shareCareCircle ? "CARE_CIRCLE" : "PRIVATE",
-        }),
+        ...request,
       });
 
       const rawText = await res.text();
@@ -349,6 +350,8 @@ export default function Journal() {
         crisis?: { immediateResponse?: string };
         error?: string;
         details?: string;
+        awardedXp?: number;
+        creditedXp?: number;
         insight?: { empathy: string; proverb?: string; meaning?: string };
         entry?: SavedJournalEntry;
         stats?: { treeXp?: number; treeStats?: TreeStats };
@@ -410,20 +413,22 @@ export default function Journal() {
       // Update real XP & treeStats
       if (data.stats?.treeStats) {
         setTreeStats(data.stats.treeStats);
+        syncTreeStats(data.stats.treeStats);
         setTreeXp(data.stats.treeStats.totalXp);
       } else if (data.stats?.treeXp) {
         setTreeXp(data.stats.treeXp);
       }
 
-      showToast(
-        culture === "kalimantan"
-          ? "Refleksi tersimpan di database PostgreSQL & Makna Handep Betang diperbarui! (+50 XP)"
-          : "Refleksi tersimpan di database PostgreSQL & Makna Meuseuraya diperbarui! (+50 XP)",
-      );
+      saved = true;
+      setMsg((previous) => previous === msg ? "" : previous);
+      const xp = data.creditedXp ?? data.awardedXp;
+      showToast(xp ? `Refleksi tersimpan. +${xp} XP untuk Pohon Harapan.` : "Refleksi tersimpan.");
     } catch (err) {
       console.error("Save reflection error:", err);
-      showToast("Gagal menyimpan ke database. Silakan coba kembali.");
+      setSaveFailed(true);
+      showToast("Penyimpanan refleksi belum terkonfirmasi. Coba simpan lagi.");
     } finally {
+      submission.finish(saved);
       setIsAnalyzing(false);
     }
   };
@@ -440,6 +445,7 @@ export default function Journal() {
             : "translate-y-24 opacity-0 pointer-events-none"
         }`}
         id="toastNotification"
+        role="status"
       >
         <span className="material-symbols-outlined text-[#92f7c3] text-[22px] shrink-0">
           check_circle
@@ -778,7 +784,7 @@ export default function Journal() {
                             auto_awesome
                           </span>
                           <span>
-                            Simpan &amp; Analisis Makna Budaya (+50 XP)
+                            {saveFailed ? "Coba simpan lagi" : "Simpan & Analisis Makna Budaya"}
                           </span>
                         </>
                       )}
@@ -872,9 +878,14 @@ export default function Journal() {
                         <button
                           type="button"
                           onClick={handleStartBreathing}
+                          disabled={breathingStatus === "breathing" || breathingStatus === "saving"}
                           className="min-h-11 px-4 py-2 rounded-lg bg-action text-white font-label-sm text-label-sm font-semibold hover:bg-action-hover transition-colors shrink-0"
                         >
-                          {breathingStatus === "breathing"
+                          {breathingStatus === "saving"
+                            ? "Menyimpan…"
+                            : breathingStatus === "retry"
+                              ? "Coba simpan lagi"
+                              : breathingStatus === "breathing"
                             ? "Bernapas..."
                             : breathingStatus === "done"
                               ? "Selesai ✓"
@@ -901,7 +912,7 @@ export default function Journal() {
                         </div>
                         <button
                           type="button"
-                          disabled={treeWatered}
+                          disabled={treeWatered || watering}
                           onClick={handleWaterTree}
                           className={`min-h-11 px-4 py-2 rounded-lg font-label-sm text-label-sm font-semibold transition-opacity shrink-0 ${
                             treeWatered
@@ -909,7 +920,7 @@ export default function Journal() {
                               : "bg-action text-white hover:bg-action-hover"
                           }`}
                         >
-                          {treeWatered ? "Tersiram ✓" : "Klaim"}
+                          {treeWatered ? "Tersiram ✓" : watering ? "Menyimpan…" : "Siram pohon"}
                         </button>
                       </div>
                     </div>
@@ -1092,7 +1103,7 @@ export default function Journal() {
                     <div className="p-2 rounded-lg bg-[#f2f4f6] flex flex-col">
                       <span className="text-[10px] text-[#414844] font-medium">Refleksi</span>
                       <span className="text-xs font-bold text-[#006c48]">
-                        {activeTreeStats.journalCount}x (+{activeTreeStats.journalCount * 50} XP)
+                        {activeTreeStats.journalCount}x (+{activeTreeStats.journalXp ?? activeTreeStats.journalCount * JOURNAL_XP} XP)
                       </span>
                     </div>
                     <div className="p-2 rounded-lg bg-[#f2f4f6] flex flex-col">

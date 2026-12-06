@@ -1,94 +1,129 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { activityRecordId } from "@/lib/activitySubmission";
+import { getDb, getPgPool } from "@/lib/db";
 import { getSessionUser, getUserTreeStats } from "@/lib/auth";
+import { isSameOriginRequest } from "@/lib/requestOrigin";
+import { SCREENING_XP } from "@/lib/treeProgress";
+import { dassQuestions } from "@/data/dassQuestions";
+import { calculateDASS, interpretDASS } from "@/utils/dassScoring";
 
 export const dynamic = "force-dynamic";
 
-// POST: Save DASS-21 tele-screening assessment submission for authenticated user
 export async function POST(req: NextRequest) {
   try {
+    if (!isSameOriginRequest(req)) {
+      return NextResponse.json({ success: false }, { status: 403 });
+    }
+
     const session = await getSessionUser();
     if (!session) {
       return NextResponse.json(
-        {
-          success: false,
-          requiresAuth: true,
-          error:
-            "Silakan masuk ke akun Anda untuk menyimpan hasil skrining dan XP Pohon Harapan.",
-        },
-        { status: 401 }
+        { success: false, requiresAuth: true },
+        { status: 401 },
       );
     }
 
-    const body = await req.json();
-    const {
-      depression = 0,
-      anxiety = 0,
-      stress = 0,
-      depressionLevel = "Normal",
-      anxietyLevel = "Normal",
-      stressLevel = "Normal",
-      answers = [],
-      culture = "aceh",
-    } = body;
-
-    const sql = getDb();
-
-    const logId = `audit-screening-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    const metadata = {
-      xp: 100,
-      depression,
-      anxiety,
-      stress,
-      depressionLevel,
-      anxietyLevel,
-      stressLevel,
-      culture,
-      answers,
-      timestamp: new Date().toISOString(),
-    };
-
-    // Log the screening in AuditLog scoped to user & child
-    await sql`
-      INSERT INTO "AuditLog" (
-        "id",
-        "actorId",
-        "userId",
-        "action",
-        "resourceType",
-        "resourceId",
-        "metadata",
-        "createdAt"
+    const body = await req.json().catch(() => null);
+    const answers: unknown = body?.answers;
+    if (
+      !Array.isArray(answers) ||
+      answers.length !== dassQuestions.length ||
+      !answers.every(
+        (answer) => Number.isInteger(answer) && answer >= 0 && answer <= 3,
       )
-      VALUES (
-        ${logId},
-        ${session.userId},
-        ${session.userId},
-        'TELESCREENING_DASS21',
-        'AssessmentSubmission',
-        ${session.childId},
-        ${JSON.stringify(metadata)},
-        NOW()
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Jawab semua 21 pertanyaan sebelum menyimpan hasil.",
+        },
+        { status: 400 },
       );
-    `;
+    }
 
-    const treeStats = await getUserTreeStats(session.userId, session.childId);
+    const { userId, childId } = session;
+    const id = activityRecordId(
+      "screening",
+      userId,
+      childId,
+      req.headers.get("Idempotency-Key"),
+    );
+    if (!id) {
+      return NextResponse.json(
+        { success: false, error: "ID pengiriman tidak valid." },
+        { status: 400 },
+      );
+    }
 
+    const scores = calculateDASS(answers);
+    const { depressionLevel, anxietyLevel, stressLevel } =
+      interpretDASS(scores);
+    const culture = body.culture === "kalimantan" ? "kalimantan" : "aceh";
+    let xpAwarded = 0;
+    let creditedXp = 0;
+    const client = await getPgPool().connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+        [JSON.stringify(["screening", userId, childId])],
+      );
+      const { rows } = await client.query<{
+        alreadyRewarded: boolean;
+        priorXp: string | null;
+      }>(
+        `SELECT EXISTS (
+           SELECT 1 FROM "AuditLog"
+           WHERE "actorId" = $1 AND "resourceId" = $2
+             AND "action" = 'TELESCREENING_DASS21'
+             AND "metadata"->>'xp' IS DISTINCT FROM '0'
+         ) AS "alreadyRewarded", (
+           SELECT "metadata"->>'xp' FROM "AuditLog"
+           WHERE "actorId" = $1 AND "resourceId" = $2
+             AND "action" = 'TELESCREENING_DASS21' AND id = $3
+         ) AS "priorXp"`,
+        [userId, childId, id],
+      );
+      const xp = rows[0].alreadyRewarded ? 0 : SCREENING_XP;
+      const metadata = {
+        ...scores,
+        depressionLevel,
+        anxietyLevel,
+        stressLevel,
+        culture,
+        answers,
+        xp,
+      };
+      const result = await client.query(
+        `INSERT INTO "AuditLog" ("id", "actorId", "userId", "action", "resourceType", "resourceId", "metadata", "createdAt")
+         VALUES ($1, $2, $2, 'TELESCREENING_DASS21', 'AssessmentSubmission', $3, $4::jsonb, NOW())
+         ON CONFLICT ("id") DO NOTHING`,
+        [id, userId, childId, JSON.stringify(metadata)],
+      );
+      await client.query("COMMIT");
+      if (result.rowCount) xpAwarded = xp;
+      creditedXp = result.rowCount ? xp : Number(rows[0].priorXp ?? 0);
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+
+    const treeStats = await getUserTreeStats(userId, childId);
     return NextResponse.json({
       success: true,
-      message: "Hasil skrining DASS-21 berhasil dicatat! +100 XP Pohon Harapan diperoleh.",
-      xpAwarded: 100,
+      xpAwarded,
+      creditedXp,
       treeStats,
     });
-  } catch (error) {
-    console.error("POST /api/screening error:", error);
+  } catch {
     return NextResponse.json(
       {
         success: false,
-        error: "Gagal menyimpan hasil skrining ke database",
-        details: error instanceof Error ? error.message : String(error),
+        error: "Hasil belum dapat dikonfirmasi. Coba simpan lagi.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -104,7 +139,7 @@ export async function GET() {
           requiresAuth: true,
           error: "Silakan masuk ke akun Anda untuk melihat riwayat skrining.",
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -121,10 +156,13 @@ export async function GET() {
     `) as { id: string; metadata: unknown; createdAt: string | Date }[];
 
     if (!logs.length) {
-      return NextResponse.json({
-        success: true,
-        hasScreening: false,
-      });
+      return NextResponse.json(
+        {
+          success: true,
+          hasScreening: false,
+        },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
     }
 
     const latest = logs[0];
@@ -133,15 +171,18 @@ export async function GET() {
         ? JSON.parse(latest.metadata)
         : (latest.metadata as Record<string, unknown>);
 
-    return NextResponse.json({
-      success: true,
-      hasScreening: true,
-      screening: {
-        id: latest.id,
-        createdAt: latest.createdAt,
-        ...metadata,
+    return NextResponse.json(
+      {
+        success: true,
+        hasScreening: true,
+        screening: {
+          id: latest.id,
+          createdAt: latest.createdAt,
+          ...metadata,
+        },
       },
-    });
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
     console.error("GET /api/screening error:", error);
     return NextResponse.json(
@@ -149,7 +190,7 @@ export async function GET() {
         success: false,
         error: "Gagal mengambil riwayat skrining",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -236,6 +236,8 @@ pnpm db:seed
 pnpm rag:index
 ```
 
+Pilihan jenis Pohon Harapan tersimpan di profil anak. Jalankan `pnpm db:deploy` saat memperbarui database yang sudah ada agar kolom pilihan pohon tersedia. PostgreSQL perlu menyediakan ekstensi `pgvector` untuk menjalankan seluruh rangkaian migrasi.
+
 > [!TIP]
 > Gunakan `pnpm db:migrate` jika sedang membuat migrasi development secara bertahap. Untuk `pnpm rag:index`, perintah bersifat _idempotent_; bila tabel `pgvector` belum tersedia, fitur chat tetap berjalan dengan fallback aman tanpa konteks RAG.
 
@@ -294,6 +296,7 @@ pnpm --filter @permata/web test:minang
 pnpm --filter @permata/web test:bag-camera
 pnpm --filter @permata/web test:roleplay
 pnpm --filter @permata/web test:offline
+pnpm --filter @permata/web test:tree
 
 # Frontend: suite game termasuk integrasi dan integrasi roleplay
 # Membutuhkan frontend serta PostgreSQL lokal yang sudah berjalan
@@ -302,6 +305,8 @@ pnpm --filter @permata/web test:roleplay:integration
 ```
 
 Tes Siaga Minang mencakup jalur yang bisa ditamatkan, checkpoint, interaksi jembatan, percobaan ulang kuis, validasi versi sesi, dan batas hadiah harian. Tes kamera Tas Siaga memeriksa penghentian tracker saat pemrosesan masih aktif, pemanggilan penutupan berulang, dan kegagalan inisialisasi. Tes offline memastikan ilustrasi permainan tersedia setelah paket diunduh.
+
+Tes Pohon Harapan memeriksa ambang XP kelima tahap, kompatibilitas perhitungan XP lama, dan kunci pengiriman ulang yang terpisah per aktivitas, akun, dan profil.
 
 Tes integrasi web membaca konfigurasi dari `apps/web/.env.local`. Gunakan `PERMATA_TEST_BASE_URL` dan `PERMATA_TEST_DATABASE_URL` untuk mengganti alamat aplikasi dan database pengujian; keduanya harus menunjuk ke layanan lokal.
 

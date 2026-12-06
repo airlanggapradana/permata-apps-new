@@ -837,7 +837,7 @@ export default function GameQuake() {
                   Main Lagi
                 </button>
                 <Link
-                  href="/dashboard"
+                  href="/dashboard#pohon-harapan"
                   onPointerDown={() => audioRef.current?.pause()}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") audioRef.current?.pause();

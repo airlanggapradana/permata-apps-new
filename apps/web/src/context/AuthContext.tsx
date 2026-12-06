@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useReducer,
   useState,
 } from "react";
 import type { TreeStats } from "@/lib/treeProgress";
@@ -41,7 +42,47 @@ interface AuthContextValue {
     payload: RegisterPayload,
   ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => Promise<void>;
-  setTreeStats: React.Dispatch<React.SetStateAction<TreeStats | null>>;
+  treeGrowthFrom: number | null;
+  acknowledgeTreeGrowth: (level: number) => void;
+  setTreeStats: (stats: TreeStats) => void;
+}
+
+type TreeState = {
+  owner: string | null;
+  stats: TreeStats | null;
+  growthFrom: number | null;
+};
+type TreeAction =
+  | { type: "initialize"; owner: string | null; stats: TreeStats | null }
+  | { type: "update"; owner: string | null; stats: TreeStats }
+  | { type: "acknowledge"; level: number };
+
+function reduceTree(state: TreeState, action: TreeAction): TreeState {
+  switch (action.type) {
+    case "initialize":
+      return { owner: action.owner, stats: action.stats, growthFrom: null };
+    case "update": {
+      if (action.owner !== state.owner || !state.owner) return state;
+      if ((action.stats.snapshotAt ?? 0) < (state.stats?.snapshotAt ?? 0))
+        return state;
+      const before = state.stats?.level ?? action.stats.level;
+      const after = action.stats.level;
+      return {
+        ...state,
+        stats: action.stats,
+        growthFrom:
+          after > before
+            ? (state.growthFrom ?? before)
+            : after < before
+              ? null
+              : state.growthFrom,
+      };
+    }
+    case "acknowledge":
+      return state.stats?.level === action.level
+        ? { ...state, growthFrom: null }
+        : state;
+  }
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -53,12 +94,29 @@ const AuthContext = createContext<AuthContextValue>({
   login: async () => ({ ok: false }),
   register: async () => ({ ok: false }),
   logout: async () => {},
+  treeGrowthFrom: null,
+  acknowledgeTreeGrowth: () => {},
   setTreeStats: () => {},
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [treeStats, setTreeStats] = useState<TreeStats | null>(null);
+  const owner = user?.childId ?? null;
+  const [{ stats: treeStats, growthFrom: treeGrowthFrom }, dispatchTree] =
+    useReducer(reduceTree, { owner: null, stats: null, growthFrom: null });
+  const setTreeStats = useCallback(
+    (stats: TreeStats) => dispatchTree({ type: "update", owner, stats }),
+    [owner],
+  );
+  const initializeTree = useCallback(
+    (stats: TreeStats | null, owner: string | null = null) =>
+      dispatchTree({ type: "initialize", owner, stats }),
+    [],
+  );
+  const acknowledgeTreeGrowth = useCallback(
+    (level: number) => dispatchTree({ type: "acknowledge", level }),
+    [],
+  );
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isAuthUnavailable, setIsAuthUnavailable] = useState(false);
 
@@ -71,7 +129,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok) {
         setIsAuthUnavailable(res.status >= 500);
         setUser(null);
-        setTreeStats(null);
+        initializeTree(null);
         return;
       }
       const data = (await res.json()) as {
@@ -82,20 +140,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsAuthUnavailable(false);
       if (data.authenticated && data.user) {
         setUser(data.user);
-        setTreeStats(data.treeStats ?? null);
+        initializeTree(data.treeStats ?? null, data.user.childId);
       } else {
         setUser(null);
-        setTreeStats(null);
+        initializeTree(null);
       }
     } catch {
       // Safe fallback when offline or server unreachable
       setIsAuthUnavailable(true);
       setUser(null);
-      setTreeStats(null);
+      initializeTree(null);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [initializeTree]);
 
   useEffect(() => {
     let active = true;
@@ -109,69 +167,75 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refreshAuth]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = (await res.json()) as {
-        success?: boolean;
-        user?: AuthUser;
-        treeStats?: TreeStats;
-        error?: string;
-      };
-      if (!res.ok || !data.success || !data.user) {
+  const login = useCallback(
+    async (email: string, password: string) => {
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = (await res.json()) as {
+          success?: boolean;
+          user?: AuthUser;
+          treeStats?: TreeStats;
+          error?: string;
+        };
+        if (!res.ok || !data.success || !data.user) {
+          return {
+            ok: false,
+            error: data.error || "Email atau kata sandi tidak sesuai.",
+          };
+        }
+        setUser(data.user);
+        initializeTree(data.treeStats ?? null, data.user.childId);
+        setIsAuthUnavailable(false);
+        return { ok: true };
+      } catch {
         return {
           ok: false,
-          error: data.error || "Email atau kata sandi tidak sesuai.",
+          error:
+            "Tidak dapat terhubung ke server. Periksa koneksi internet Anda.",
         };
       }
-      setUser(data.user);
-      setTreeStats(data.treeStats ?? null);
-      setIsAuthUnavailable(false);
-      return { ok: true };
-    } catch {
-      return {
-        ok: false,
-        error:
-          "Tidak dapat terhubung ke server. Periksa koneksi internet Anda.",
-      };
-    }
-  }, []);
+    },
+    [initializeTree],
+  );
 
-  const register = useCallback(async (payload: RegisterPayload) => {
-    try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = (await res.json()) as {
-        success?: boolean;
-        user?: AuthUser;
-        treeStats?: TreeStats;
-        error?: string;
-      };
-      if (!res.ok || !data.success || !data.user) {
+  const register = useCallback(
+    async (payload: RegisterPayload) => {
+      try {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json()) as {
+          success?: boolean;
+          user?: AuthUser;
+          treeStats?: TreeStats;
+          error?: string;
+        };
+        if (!res.ok || !data.success || !data.user) {
+          return {
+            ok: false,
+            error: data.error || "Gagal mendaftarkan akun baru.",
+          };
+        }
+        setUser(data.user);
+        initializeTree(data.treeStats ?? null, data.user.childId);
+        setIsAuthUnavailable(false);
+        return { ok: true };
+      } catch {
         return {
           ok: false,
-          error: data.error || "Gagal mendaftarkan akun baru.",
+          error:
+            "Tidak dapat terhubung ke server. Periksa koneksi internet Anda.",
         };
       }
-      setUser(data.user);
-      setTreeStats(data.treeStats ?? null);
-      setIsAuthUnavailable(false);
-      return { ok: true };
-    } catch {
-      return {
-        ok: false,
-        error:
-          "Tidak dapat terhubung ke server. Periksa koneksi internet Anda.",
-      };
-    }
-  }, []);
+    },
+    [initializeTree],
+  );
 
   const logout = useCallback(async () => {
     try {
@@ -180,9 +244,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Clear local auth state regardless of network failure
     }
     setUser(null);
-    setTreeStats(null);
+    initializeTree(null);
     setIsAuthUnavailable(false);
-  }, []);
+  }, [initializeTree]);
 
   return (
     <AuthContext.Provider
@@ -195,6 +259,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         register,
         logout,
+        treeGrowthFrom,
+        acknowledgeTreeGrowth,
         setTreeStats,
       }}
     >

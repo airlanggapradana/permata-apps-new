@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { getRecentTreeRewards } from "@/lib/treeRewardHistory";
 import {
   ensureUserChildAndPassport,
   getSessionUser,
@@ -38,6 +39,7 @@ export async function GET() {
       breatheTodayRows,
       latestScreeningRows,
       treeStats,
+      recentTreeRewards,
     ] = await Promise.all([
       sql`
         SELECT "passportCode", "status"
@@ -92,6 +94,7 @@ export async function GET() {
         LIMIT 1;
       `,
       getUserTreeStats(session.userId, session.childId),
+      getRecentTreeRewards(session.userId, session.childId),
     ]);
 
     const passport = passportRows[0] as
@@ -152,6 +155,7 @@ export async function GET() {
 
     return NextResponse.json({
       success: true,
+      profile: { userId: session.userId, childId: session.childId },
       passportSummary: {
         passportCode: passport?.passportCode || "PRM-BARU",
         status: passport?.status || "ACTIVE",
@@ -170,7 +174,8 @@ export async function GET() {
       },
       screeningStatus: screeningLabel,
       treeStats,
-    });
+      recentTreeRewards,
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("GET /api/dashboard error:", error);
     return NextResponse.json(

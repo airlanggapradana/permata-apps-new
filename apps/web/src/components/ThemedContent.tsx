@@ -114,11 +114,12 @@ export default function ThemedContent({
   const startPageTransition = useCallback(
     (dest: string, hash: string) => {
       clearTransitionTimers();
+      const isScreening = dest === "/tele-screening" || targetPathRef.current === "/tele-screening";
       targetPathRef.current = dest;
 
       if (
         typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        (isScreening || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
       ) {
         setDisplayedPath(dest);
         setPendingHash(hash || null);
@@ -182,7 +183,7 @@ export default function ThemedContent({
 
   // Splash awal saat website pertama kali dibuka
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (initialPathRef.current === "/tele-screening" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const frameId = requestAnimationFrame(() => setTransitionPhase("idle"));
       return () => cancelAnimationFrame(frameId);
     }
@@ -368,7 +369,8 @@ export default function ThemedContent({
   const isAuthRoute =
     displayedPath === "/login" || displayedPath === "/register";
   const isGameRoute = displayedPath.startsWith("/game-");
-  const hasMobileBottomNav = !isAuthRoute && !isGameRoute;
+  const isScreeningRoute = displayedPath === "/tele-screening";
+  const hasMobileBottomNav = !isAuthRoute && !isGameRoute && !isScreeningRoute;
 
   return (
     <div
@@ -379,13 +381,15 @@ export default function ThemedContent({
           : ""
       }`}
     >
-      <PageTransitionOverlay
-        phase={transitionPhase}
-        kind={transitionKind}
-        transitionId={transitionId}
-      />
+      {!isScreeningRoute && (
+        <PageTransitionOverlay
+          phase={transitionPhase}
+          kind={transitionKind}
+          transitionId={transitionId}
+        />
+      )}
       {/* Halaman login & register punya header merek sendiri (layout split-screen). */}
-      {!isAuthRoute && <Navbar currentPath={displayedPath} />}
+      {!isAuthRoute && !isScreeningRoute && <Navbar currentPath={displayedPath} />}
       <OfflineRuntime currentPath={displayedPath} />
       <PageMotionProvider transitionPhase={transitionPhase}>
         {renderPage()}

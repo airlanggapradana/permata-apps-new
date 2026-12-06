@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import type { TransitionPhase } from "@/components/PageTransitionOverlay";
@@ -27,7 +27,7 @@ import {
   Phone,
   ShieldAlert,
   ShieldCheck,
-  TreePine,
+  Sprout,
   Users,
   WifiOff,
   Wind,
@@ -35,6 +35,9 @@ import {
 import { useCulture } from "@/context/CultureContext";
 import { useAuth } from "@/context/AuthContext";
 import { HopeTree } from "@/components/HopeTree";
+import HopeTreePicker from "@/components/HopeTreePicker";
+import { TREE_STAGES } from "@/lib/treeProgress";
+import type { TreeRewardEntry } from "@/lib/treeRewardHistory";
 import { readOfflineMeta, OfflineSyncMeta } from "@/lib/offlineCache";
 
 interface DashboardSummary {
@@ -63,6 +66,7 @@ interface DashboardSummary {
     breathedToday: boolean;
   };
   screeningStatus: string;
+  recentTreeRewards: TreeRewardEntry[];
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -75,6 +79,73 @@ const ROLE_LABELS: Record<string, string> = {
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]";
+
+const rewardDate = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" });
+
+function HopeTreeWelcome({ account, onPick }: { account: string; onPick: () => void }) {
+  const storageKey = `permata:hope-tree-welcome:${account}`;
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(storageKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  function dismiss() {
+    setDismissed(true);
+    try {
+      localStorage.setItem(storageKey, "1");
+    } catch {
+      // The panel can still be dismissed for the current visit.
+    }
+  }
+
+  if (dismissed) return null;
+
+  return (
+    <section aria-labelledby="tree-welcome-title" className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-tint p-4 sm:px-5">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-fg-brand">
+        <Sprout size={22} aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1 basis-56">
+        <h2 id="tree-welcome-title" className="font-semibold text-fg">Pilih Pohon Harapan pertamamu</h2>
+        <p className="mt-0.5 text-sm text-fg-muted">Pilih jenis yang kamu suka dan lihat pohonmu tumbuh saat XP bertambah.</p>
+      </div>
+      <div className="ml-auto flex flex-wrap gap-2">
+        <button type="button" onClick={dismiss} className={`min-h-11 rounded-lg px-3 text-sm font-semibold text-fg-brand hover:bg-surface ${focusRing}`}>
+          Nanti
+        </button>
+        <button type="button" onClick={onPick} className={`min-h-11 rounded-lg bg-action px-4 text-sm font-semibold text-white hover:bg-action-hover ${focusRing}`}>
+          Pilih Pohonmu
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function RecentTreeRewards({ rewards }: { rewards: TreeRewardEntry[] }) {
+  return (
+    <section aria-labelledby="tree-xp-history" className="space-y-2 border-t border-line pt-4 text-left">
+      <h3 id="tree-xp-history" className="text-sm font-semibold text-fg">Riwayat XP</h3>
+      {rewards.length ? (
+        <ul className="divide-y divide-line">
+          {rewards.map(({ label, xp, createdAt }, index) => (
+            <li key={`${createdAt}-${label}-${index}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+              <span className="min-w-0">
+                <span className="block font-medium text-fg">{label}</span>
+                <time dateTime={createdAt} className="block text-xs text-fg-muted">{rewardDate.format(new Date(createdAt))}</time>
+              </span>
+              <span className="shrink-0 rounded-full bg-tint px-2.5 py-1 text-xs font-semibold text-fg-brand tabular-nums">+{xp} XP</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs leading-relaxed text-fg-muted">Aktivitas yang menambah XP akan muncul di sini.</p>
+      )}
+    </section>
+  );
+}
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
@@ -109,16 +180,13 @@ function AnimatedCard({
   className?: string;
   children: React.ReactNode;
 }) {
-  if (reducedMotion) {
-    return <div className={className}>{children}</div>;
-  }
   return (
     <motion.div
       custom={index}
       variants={cardVariants}
       initial="hidden"
-      animate={ready ? "visible" : "hidden"}
-      className={className}
+      animate={ready || reducedMotion ? "visible" : "hidden"}
+      className={`${className} motion-reduce:opacity-100! motion-reduce:transform-none!`}
     >
       {children}
     </motion.div>
@@ -131,11 +199,17 @@ export default function Dashboard({
   transitionPhase?: TransitionPhase;
 }) {
   const { culture } = useCulture();
-  const { user, treeStats, isLoading: authLoading, setTreeStats } = useAuth();
+  const { user, treeStats, isLoading: authLoading, setTreeStats, treeGrowthFrom, acknowledgeTreeGrowth } = useAuth();
+  const [treePickerOpen, setTreePickerOpen] = useState(false);
   const prefersReducedMotion = Boolean(useReducedMotion());
   const ready = transitionPhase === "exiting" || transitionPhase === "idle";
 
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const summaryRequest = useRef<AbortController | null>(null);
+  const userId = user?.userId;
+  const childId = user?.childId;
+  const account = userId && childId ? `${userId}:${childId}` : null;
+  const [summaryResponse, setSummaryResponse] = useState<{ account: string; summary: DashboardSummary } | null>(null);
+  const summary = summaryResponse?.account === account ? summaryResponse?.summary : null;
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [offlineMeta, setOfflineMeta] = useState<OfflineSyncMeta | null>(null);
 
@@ -146,18 +220,30 @@ export default function Dashboard({
   const [meditationChecked, setMeditationChecked] = useState(false);
   const [goalFeedback, setGoalFeedback] = useState<string | null>(null);
 
-  const loadDashboardSummary = useCallback(async () => {
-    if (!user) return;
-    setLoadingSummary(true);
+  const loadDashboardSummary = useCallback(async (showLoading = true) => {
+    if (!account) return;
+    summaryRequest.current?.abort();
+    const controller = new AbortController();
+    summaryRequest.current = controller;
+    if (showLoading) setLoadingSummary(true);
     try {
-      const res = await fetch("/api/dashboard", { cache: "no-store" });
+      const res = await fetch("/api/dashboard", { cache: "no-store", signal: controller.signal });
       if (!res.ok) return;
       const data = await res.json();
-      if (data.success) {
-        setSummary({
-          passportSummary: data.passportSummary,
-          dailyStatus: data.dailyStatus,
-          screeningStatus: data.screeningStatus,
+      if (
+        data.success &&
+        !controller.signal.aborted &&
+        data.profile?.userId === userId &&
+        data.profile?.childId === childId
+      ) {
+        setSummaryResponse({
+          account,
+          summary: {
+            passportSummary: data.passportSummary,
+            dailyStatus: data.dailyStatus,
+            screeningStatus: data.screeningStatus,
+            recentTreeRewards: data.recentTreeRewards ?? [],
+          },
         });
         if (data.treeStats) {
           setTreeStats(data.treeStats);
@@ -169,9 +255,9 @@ export default function Dashboard({
     } catch {
       // Keep UI resilient if transient fetch error occurs
     } finally {
-      setLoadingSummary(false);
+      if (!controller.signal.aborted) setLoadingSummary(false);
     }
-  }, [user, setTreeStats]);
+  }, [account, childId, setTreeStats, userId]);
 
   useEffect(() => {
     let active = true;
@@ -190,13 +276,14 @@ export default function Dashboard({
         }
         void loadDashboardSummary();
       } else {
-        setSummary(null);
+        setSummaryResponse(null);
         setBreathingDoneToday(false);
         setMeditationChecked(false);
       }
     });
     return () => {
       active = false;
+      summaryRequest.current?.abort();
     };
   }, [user, loadDashboardSummary]);
 
@@ -212,11 +299,12 @@ export default function Dashboard({
           setTreeStats(data.treeStats);
         }
         setWaterMsg(data.message || "Pohon Harapan disiram.");
+        void loadDashboardSummary(false);
       } else {
         setWaterMsg(data.error || "Gagal menyiram Pohon Harapan.");
       }
     } catch {
-      setWaterMsg("Gagal terhubung ke server.");
+      setWaterMsg("Penyiraman belum terkonfirmasi. Ketuk Siram Pohon untuk mencoba lagi.");
     } finally {
       setWatering(false);
     }
@@ -235,6 +323,7 @@ export default function Dashboard({
           setTreeStats(data.treeStats);
         }
         setGoalFeedback(data.message || "Latihan napas hari ini sudah tercatat.");
+        void loadDashboardSummary(false);
       } else {
         setGoalFeedback(data.error || "Latihan belum tercatat. Coba lagi, ya.");
       }
@@ -396,7 +485,7 @@ export default function Dashboard({
 
   const activeLevel = treeStats?.level ?? 1;
   const activeXp = treeStats?.totalXp ?? 150;
-  const activePercent = treeStats?.progressPercent ?? 60;
+  const activePercent = activeLevel === TREE_STAGES.length ? 100 : treeStats?.progressPercent ?? 60;
   const remainingXp = treeStats
     ? Math.max(0, treeStats.targetXp - treeStats.totalXp)
     : 100;
@@ -417,11 +506,13 @@ export default function Dashboard({
       })
     : null;
 
-  const treeSize = Math.min(96 + activeLevel * 10, 136);
 
   return (
     <div className="w-full bg-canvas min-h-screen-safe">
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-12 py-5 sm:py-8 space-y-6 sm:space-y-8">
+        {account && treeStats && !treeStats.species && (
+          <HopeTreeWelcome key={account} account={account} onPick={() => setTreePickerOpen(true)} />
+        )}
         {/* ================= TOP GREETING & CULTURAL WISDOM BANNER ================= */}
         <AnimatedCard index={0} ready={ready} reducedMotion={prefersReducedMotion}>
           <section className="bg-surface border border-line rounded-xl p-4 sm:p-6 lg:p-8 shadow-xs relative overflow-hidden">
@@ -1246,7 +1337,7 @@ export default function Dashboard({
           <aside className="lg:col-span-4 space-y-6">
             {/* Widget 1: Hope Tree Progress Widget */}
             <AnimatedCard index={2} ready={ready} reducedMotion={prefersReducedMotion}>
-              <div className="bg-surface border border-line rounded-xl p-6 lg:p-7 shadow-sm text-center space-y-5">
+              <div id="pohon-harapan" className="scroll-mt-28 bg-surface border border-line rounded-xl p-6 lg:p-7 shadow-sm text-center space-y-5">
               <div className="space-y-1">
                 <span className="text-xs text-fg-subtle uppercase tracking-[0.06em] block font-semibold">
                   Progress Resiliensi
@@ -1256,49 +1347,34 @@ export default function Dashboard({
                 </h2>
               </div>
 
-              {/* Stylized Tree Emblem */}
-              <div className="py-2 flex items-center justify-center">
-                <div
-                  className="w-44 h-44 rounded-full bg-tint border border-[var(--brand-200)] flex items-center justify-center"
-                  aria-label={`Pohon Harapan Level ${activeLevel} dari 5`}
-                >
-                  <TreePine
-                    size={treeSize}
-                    strokeWidth={1.5}
-                    className="text-fg-brand transition-all duration-300"
-                    aria-hidden="true"
-                  />
-                </div>
-              </div>
-
-              {/* Stepper Dots Level */}
-              <div className="space-y-2">
-                <div
-                  className="flex items-center justify-center gap-2.5"
-                  role="presentation"
-                >
-                  {[...Array(5)].map((_, i) => (
-                    <span
-                      key={i}
-                      className={`rounded-full transition-colors ${
-                        i < activeLevel
-                          ? "w-3 h-3 bg-[var(--brand-500)]"
-                          : "w-2.5 h-2.5 bg-neutral-200"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <p className="text-sm font-semibold text-fg">
-                  Level {activeLevel} dari 5:{" "}
-                  {treeStats?.stageName || "Benih Tertanam"}
-                </p>
-              </div>
+              <HopeTree
+                level={activeLevel}
+                species={treeStats?.species}
+                growthFrom={treeGrowthFrom}
+                ready={ready}
+                onGrowthComplete={acknowledgeTreeGrowth}
+              />
+              <button
+                type="button"
+                disabled={!treeStats}
+                onClick={() => setTreePickerOpen(true)}
+                className={`min-h-11 rounded-md border border-line-strong px-4 text-sm font-semibold text-fg-brand hover:bg-tint disabled:opacity-50 ${focusRing}`}
+              >
+                {treeStats?.species ? "Ganti jenis pohon" : "Pilih Pohonmu"}
+              </button>
+              {treePickerOpen && (
+                <HopeTreePicker
+                  currentSpecies={treeStats?.species ?? null}
+                  onClose={() => setTreePickerOpen(false)}
+                  onSave={setTreeStats}
+                />
+              )}
 
               {/* Progress Bar */}
               <div className="space-y-1.5 text-left">
                 <div className="flex justify-between items-center text-xs">
                   <span className="text-fg font-semibold">
-                    {treeStats?.levelName || "Lv 1: Benih Asa"}
+                    Progres level
                   </span>
                   <span className="text-fg-brand font-semibold">
                     {activeXp} XP ({activePercent}%)
@@ -1306,16 +1382,14 @@ export default function Dashboard({
                 </div>
                 <div className="w-full h-2.5 bg-neutral-100 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-[var(--brand-500)] rounded-full transition-all duration-700"
+                    className="h-full bg-[var(--brand-500)] rounded-full motion-safe:transition-all motion-safe:duration-700"
                     style={{ width: `${ready ? activePercent : 0}%` }}
                   />
                 </div>
                 <p className="text-xs text-fg-muted text-center pt-1">
                   {activeLevel >= 5
                     ? "Level tertinggi telah tercapai."
-                    : `Tersisa ${remainingXp} XP menuju ${
-                        treeStats?.nextLevelName || "Lv 2: Tunas Muda"
-                      }`}
+                    : `Tersisa ${remainingXp} XP menuju ${TREE_STAGES[activeLevel]}`}
                 </p>
               </div>
 
@@ -1396,6 +1470,7 @@ export default function Dashboard({
                   {waterMsg}
                 </p>
               )}
+              {summary && <RecentTreeRewards rewards={summary.recentTreeRewards} />}
               </div>
             </AnimatedCard>
 
