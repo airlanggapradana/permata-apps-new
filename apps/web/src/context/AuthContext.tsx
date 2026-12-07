@@ -9,6 +9,13 @@ import React, {
   useState,
 } from "react";
 import type { TreeStats } from "@/lib/treeProgress";
+import {
+  canAccessRoute as checkRouteAccess,
+  hasPermission as checkPermission,
+  hasRole as checkRole,
+  type PermataPermissionCheck,
+  type RoleCode,
+} from "@/lib/rbac";
 
 export interface AuthUser {
   userId: string;
@@ -16,7 +23,12 @@ export interface AuthUser {
   fullName: string;
   childId: string;
   childName: string;
-  roles: string[];
+  roles: RoleCode[];
+  activeRole: RoleCode;
+  activeRoleLabel: string;
+  accessScope: string;
+  permissions: readonly string[];
+  allowedRoutes: string[];
   preferredLanguage: string;
 }
 
@@ -24,8 +36,29 @@ export interface RegisterPayload {
   fullName: string;
   email: string;
   password: string;
-  roleCode?: string;
+  roleCode?: RoleCode | string;
   childDisplayName?: string;
+}
+
+export interface LoginOptions {
+  roleCode?: RoleCode;
+  next?: string;
+}
+
+export interface LoginResult {
+  ok: boolean;
+  error?: string;
+  code?: string;
+  suggestedRole?: RoleCode;
+  allowedRoles?: RoleCode[];
+  redirectTo?: string;
+}
+
+export interface RegisterResult {
+  ok: boolean;
+  error?: string;
+  code?: string;
+  redirectTo?: string;
 }
 
 interface AuthContextValue {
@@ -37,11 +70,13 @@ interface AuthContextValue {
   login: (
     email: string,
     password: string,
-  ) => Promise<{ ok: boolean; error?: string }>;
-  register: (
-    payload: RegisterPayload,
-  ) => Promise<{ ok: boolean; error?: string }>;
+    options?: LoginOptions,
+  ) => Promise<LoginResult>;
+  register: (payload: RegisterPayload) => Promise<RegisterResult>;
   logout: () => Promise<void>;
+  hasRole: (requiredRoles: readonly RoleCode[]) => boolean;
+  hasPermission: (permission: PermataPermissionCheck) => boolean;
+  canAccessRoute: (pathname: string) => boolean;
   treeGrowthFrom: number | null;
   acknowledgeTreeGrowth: (level: number) => void;
   setTreeStats: (stats: TreeStats) => void;
@@ -94,6 +129,9 @@ const AuthContext = createContext<AuthContextValue>({
   login: async () => ({ ok: false }),
   register: async () => ({ ok: false }),
   logout: async () => {},
+  hasRole: () => false,
+  hasPermission: () => false,
+  canAccessRoute: () => true,
   treeGrowthFrom: null,
   acknowledgeTreeGrowth: () => {},
   setTreeStats: () => {},
@@ -168,29 +206,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshAuth]);
 
   const login = useCallback(
-    async (email: string, password: string) => {
+    async (
+      email: string,
+      password: string,
+      options?: LoginOptions,
+    ): Promise<LoginResult> => {
       try {
         const res = await fetch("/api/auth/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({
+            email,
+            password,
+            roleCode: options?.roleCode,
+            next: options?.next,
+          }),
         });
         const data = (await res.json()) as {
           success?: boolean;
           user?: AuthUser;
           treeStats?: TreeStats;
+          redirectTo?: string;
           error?: string;
+          code?: string;
+          suggestedRole?: RoleCode;
+          allowedRoles?: RoleCode[];
         };
         if (!res.ok || !data.success || !data.user) {
           return {
             ok: false,
             error: data.error || "Email atau kata sandi tidak sesuai.",
+            code: data.code,
+            suggestedRole: data.suggestedRole,
+            allowedRoles: data.allowedRoles,
           };
         }
         setUser(data.user);
         initializeTree(data.treeStats ?? null, data.user.childId);
         setIsAuthUnavailable(false);
-        return { ok: true };
+        return { ok: true, redirectTo: data.redirectTo };
       } catch {
         return {
           ok: false,
@@ -203,7 +257,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const register = useCallback(
-    async (payload: RegisterPayload) => {
+    async (payload: RegisterPayload): Promise<RegisterResult> => {
       try {
         const res = await fetch("/api/auth/register", {
           method: "POST",
@@ -214,18 +268,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           success?: boolean;
           user?: AuthUser;
           treeStats?: TreeStats;
+          redirectTo?: string;
           error?: string;
+          code?: string;
         };
         if (!res.ok || !data.success || !data.user) {
           return {
             ok: false,
             error: data.error || "Gagal mendaftarkan akun baru.",
+            code: data.code,
           };
         }
         setUser(data.user);
         initializeTree(data.treeStats ?? null, data.user.childId);
         setIsAuthUnavailable(false);
-        return { ok: true };
+        return { ok: true, redirectTo: data.redirectTo };
       } catch {
         return {
           ok: false,
@@ -248,6 +305,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsAuthUnavailable(false);
   }, [initializeTree]);
 
+  const hasRole = useCallback(
+    (requiredRoles: readonly RoleCode[]) => {
+      if (!user) return false;
+      return checkRole(user.roles, requiredRoles);
+    },
+    [user],
+  );
+
+  const hasPermission = useCallback(
+    (permission: PermataPermissionCheck) => {
+      if (!user) return false;
+      return checkPermission(user.roles, permission);
+    },
+    [user],
+  );
+
+  const canAccessRoute = useCallback(
+    (pathname: string) => {
+      if (!user) return true;
+      return checkRouteAccess(user.roles, pathname, user.activeRole);
+    },
+    [user],
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -259,6 +340,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         register,
         logout,
+        hasRole,
+        hasPermission,
+        canAccessRoute,
         treeGrowthFrom,
         acknowledgeTreeGrowth,
         setTreeStats,

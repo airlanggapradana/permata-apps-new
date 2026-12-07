@@ -5,6 +5,7 @@ import { activityRecordId } from "@/lib/activitySubmission";
 import { isSameOriginRequest } from "@/lib/requestOrigin";
 import { MOOD_FOOD_JOURNAL_PREFIX, MOOD_FOOD_XP } from "@/lib/treeProgress";
 import { getSessionUser, getUserTreeStats } from "@/lib/auth";
+import { hasPermission } from "@/lib/rbac";
 import {
   buildMoodFoodSystemInstruction,
   parseAiJsonResponse,
@@ -207,6 +208,18 @@ export async function GET() {
       );
     }
 
+    if (!hasPermission(session.roles, { moodFood: ["use"] })) {
+      return NextResponse.json(
+        {
+          success: false,
+          forbidden: true,
+          error:
+            "Peran aktif Anda tidak memiliki izin RBAC untuk mengakses Mood + Food Analyzer.",
+        },
+        { status: 403 }
+      );
+    }
+
     const sql = getDb();
 
     // Query mood food analysis records scoped to authenticated user & child
@@ -300,6 +313,18 @@ export async function POST(req: NextRequest) {
           error: "Autentikasi diperlukan untuk menyimpan analisis Mood + Food.",
         },
         { status: 401 }
+      );
+    }
+
+    if (!hasPermission(session.roles, { moodFood: ["use"] })) {
+      return NextResponse.json(
+        {
+          success: false,
+          forbidden: true,
+          reply: "Peran aktif Anda tidak memiliki izin RBAC untuk menggunakan Mood + Food Analyzer.",
+          error: "Peran aktif Anda tidak memiliki izin RBAC untuk menggunakan Mood + Food Analyzer.",
+        },
+        { status: 403 }
       );
     }
 

@@ -1,10 +1,32 @@
 import crypto from "crypto";
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
+import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { calculateTreeStats, isTreeSpecies, MOOD_FOOD_JOURNAL_PREFIX, TreeStats } from "@/lib/treeProgress";
+import {
+  auth,
+  ensureBetterAuthTables,
+  hashPasswordSync,
+  verifyPasswordSync,
+} from "@/lib/betterAuth";
+import {
+  buildUserRbacSummary,
+  hasPermission,
+  hasRole,
+  normalizeRoleCode,
+  normalizeUserRoles,
+  resolvePostLoginRedirect,
+  type PermataPermissionCheck,
+  type RoleCode,
+} from "@/lib/rbac";
+import {
+  calculateTreeStats,
+  isTreeSpecies,
+  MOOD_FOOD_JOURNAL_PREFIX,
+  TreeStats,
+} from "@/lib/treeProgress";
 
-export const SESSION_COOKIE_NAME = "permata_session";
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
+export const SESSION_COOKIE_NAME = "permata_ba.session_token";
+export const LEGACY_SESSION_COOKIE_NAME = "permata_session";
 
 export interface SessionUser {
   userId: string;
@@ -12,114 +34,163 @@ export interface SessionUser {
   fullName: string;
   childId: string;
   childName: string;
-  roles: string[];
+  roles: RoleCode[];
+  activeRole: RoleCode;
+  activeRoleLabel: string;
+  accessScope: string;
+  permissions: readonly string[];
+  allowedRoutes: string[];
   preferredLanguage: string;
 }
 
-interface SessionPayload {
-  userId: string;
-  email: string;
-  exp: number;
-}
-
-function getSessionSecret(): string {
-  const configured =
-    process.env.AUTH_SESSION_SECRET || process.env.ACCESS_TOKEN_SECRET;
-  if (configured && configured.length >= 16) {
-    return configured;
-  }
-  const dbFallback =
-    process.env.DATABASE_URL || "permata-local-development-fallback";
-  return crypto
-    .createHash("sha256")
-    .update(`permata-session-secret:${dbFallback}`)
-    .digest("hex");
-}
-
 export function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `scrypt:${salt}:${derived}`;
+  return hashPasswordSync(password);
 }
 
 export function verifyPassword(password: string, storedHash: string): boolean {
-  if (!storedHash || !storedHash.startsWith("scrypt:")) {
-    // Run dummy scrypt to keep response timing consistent
-    crypto.scryptSync(password || "dummy", "dummy-salt", 64);
-    return false;
-  }
-  const parts = storedHash.split(":");
-  if (parts.length !== 3) return false;
-  const [, salt, originalHex] = parts;
-  const derivedBuf = crypto.scryptSync(password, salt, 64);
-  const originalBuf = Buffer.from(originalHex, "hex");
-  if (derivedBuf.length !== originalBuf.length) return false;
-  return crypto.timingSafeEqual(derivedBuf, originalBuf);
+  return verifyPasswordSync(password, storedHash);
 }
 
-export function signSessionToken(payload: {
+export async function ensureRoleRowsInDb(roleCodes: readonly RoleCode[]): Promise<void> {
+  const sql = getDb();
+  const labels: Record<RoleCode, string> = {
+    CHILD: "Child",
+    PARENT_GUARDIAN: "Parent/Guardian",
+    TEACHER_COUNSELOR: "Teacher/Counselor",
+    VOLUNTEER: "Volunteer",
+    PROFESSIONAL: "Professional",
+    AUTHORIZED_OFFICER: "Authorized Officer",
+    PROGRAM_MANAGER: "Program Manager",
+    CONTENT_ADMIN: "Content Admin",
+    SUPER_ADMIN: "Super Admin",
+  };
+
+  for (const code of roleCodes) {
+    await sql`
+      INSERT INTO "Role" ("id", "code", "name", "createdAt")
+      VALUES (${crypto.randomUUID()}, ${code}, ${labels[code]}, NOW())
+      ON CONFLICT ("code") DO NOTHING;
+    `;
+  }
+}
+
+export async function syncDomainUserFromBetterAuth(params: {
   userId: string;
   email: string;
-}): string {
-  const fullPayload: SessionPayload = {
-    userId: payload.userId,
-    email: payload.email,
-    exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS,
-  };
-  const encoded = Buffer.from(JSON.stringify(fullPayload), "utf8").toString(
-    "base64url"
-  );
-  const sig = crypto
-    .createHmac("sha256", getSessionSecret())
-    .update(encoded)
-    .digest("base64url");
-  return `${encoded}.${sig}`;
-}
+  fullName: string;
+  roleCodes: readonly RoleCode[];
+  childDisplayName?: string;
+  passwordHash?: string;
+}): Promise<{
+  childId: string;
+  childName: string;
+  passportId: string;
+  roles: RoleCode[];
+}> {
+  const sql = getDb();
+  const normalizedEmail = params.email.trim().toLowerCase();
+  const fullName = params.fullName.trim() || normalizedEmail || "Pengguna PERMATA";
+  const nickname =
+    params.childDisplayName?.trim() || fullName.split(" ")[0] || fullName;
+  const targetRoles = normalizeUserRoles(params.roleCodes);
 
-export function verifySessionToken(token: string): SessionPayload | null {
-  if (!token || !token.includes(".")) return null;
-  const [encoded, sig] = token.split(".");
-  if (!encoded || !sig) return null;
+  const existingUser = (await sql`
+    SELECT "id"
+    FROM "User"
+    WHERE "id" = ${params.userId} OR LOWER("email") = ${normalizedEmail}
+    LIMIT 1;
+  `) as { id: string }[];
 
-  const expectedSig = crypto
-    .createHmac("sha256", getSessionSecret())
-    .update(encoded)
-    .digest("base64url");
-
-  const sigBuf = Buffer.from(sig, "utf8");
-  const expectedBuf = Buffer.from(expectedSig, "utf8");
-  if (
-    sigBuf.length !== expectedBuf.length ||
-    !crypto.timingSafeEqual(sigBuf, expectedBuf)
-  ) {
-    return null;
+  if (!existingUser[0]) {
+    await sql`
+      INSERT INTO "User" (
+        "id", "email", "passwordHash", "status", "isVerified", "isActive", "lastLoginAt", "createdAt", "updatedAt"
+      )
+      VALUES (
+        ${params.userId},
+        ${normalizedEmail},
+        ${params.passwordHash ?? null},
+        'ACTIVE',
+        true,
+        true,
+        NOW(),
+        NOW(),
+        NOW()
+      )
+      ON CONFLICT ("id") DO NOTHING;
+    `;
   }
 
-  try {
-    const parsed = JSON.parse(
-      Buffer.from(encoded, "base64url").toString("utf8")
-    ) as SessionPayload;
-    if (
-      !parsed.userId ||
-      typeof parsed.exp !== "number" ||
-      parsed.exp < Math.floor(Date.now() / 1000)
-    ) {
-      return null;
+  const domainUserId = existingUser[0]?.id ?? params.userId;
+
+  const existingProfile = (await sql`
+    SELECT "id"
+    FROM "UserProfile"
+    WHERE "userId" = ${domainUserId}
+    LIMIT 1;
+  `) as { id: string }[];
+
+  if (!existingProfile[0]) {
+    await sql`
+      INSERT INTO "UserProfile" (
+        "id", "userId", "fullName", "nickname", "preferredLanguage", "languageCode", "createdAt", "updatedAt"
+      )
+      VALUES (
+        ${crypto.randomUUID()},
+        ${domainUserId},
+        ${fullName},
+        ${nickname},
+        'id',
+        'id',
+        NOW(),
+        NOW()
+      )
+      ON CONFLICT ("userId") DO NOTHING;
+    `;
+  }
+
+  await ensureRoleRowsInDb(targetRoles);
+
+  const existingRoleRows = (await sql`
+    SELECT r."code"
+    FROM "UserRole" ur
+    JOIN "Role" r ON r."id" = ur."roleId"
+    WHERE ur."userId" = ${domainUserId};
+  `) as { code: string }[];
+
+  let roles: RoleCode[];
+  if (existingRoleRows.length === 0) {
+    for (const code of targetRoles) {
+      const roleRow = (await sql`
+        SELECT "id" FROM "Role" WHERE "code" = ${code} LIMIT 1;
+      `) as { id: string }[];
+      if (roleRow[0]) {
+        await sql`
+          INSERT INTO "UserRole" ("id", "userId", "roleId", "grantedAt")
+          VALUES (${crypto.randomUUID()}, ${domainUserId}, ${roleRow[0].id}, NOW())
+          ON CONFLICT DO NOTHING;
+        `;
+      }
     }
-    return parsed;
-  } catch {
-    return null;
+    roles = targetRoles;
+  } else {
+    roles = normalizeUserRoles(existingRoleRows.map((r) => r.code));
   }
-}
 
-export function buildSessionCookieOptions(maxAge = SESSION_MAX_AGE_SECONDS) {
-  return {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge,
-  };
+  // Keep Better Auth user role field synchronized with domain RBAC roles
+  await sql`
+    UPDATE "auth_user"
+    SET "role" = ${roles.join(",")}, "updatedAt" = NOW()
+    WHERE "id" = ${params.userId};
+  `;
+
+  const { childId, childName, passportId } = await ensureUserChildAndPassport({
+    userId: domainUserId,
+    fullName,
+    childDisplayName: nickname,
+  });
+
+  return { childId, childName, passportId, roles };
 }
 
 export async function ensureUserChildAndPassport(params: {
@@ -218,14 +289,33 @@ export async function ensureUserChildAndPassport(params: {
   return { childId, childName, passportId };
 }
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+export async function getSessionUser(requestHeaders?: Headers): Promise<SessionUser | null> {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-    if (!token) return null;
+    await ensureBetterAuthTables();
+    const hdrs = requestHeaders ?? (await headers());
+    const betterSession = await auth.api.getSession({
+      headers: hdrs,
+    });
 
-    const payload = verifySessionToken(token);
-    if (!payload) return null;
+    if (!betterSession?.user || !betterSession.session) {
+      return null;
+    }
+
+    const authUser = betterSession.user as {
+      id: string;
+      email: string;
+      name: string;
+      role?: string | null;
+      banned?: boolean | null;
+    };
+    const authSession = betterSession.session as {
+      id: string;
+      activeRole?: string | null;
+    };
+
+    if (authUser.banned) {
+      return null;
+    }
 
     const sql = getDb();
     const users = (await sql`
@@ -239,7 +329,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
         p."preferredLanguage"
       FROM "User" u
       LEFT JOIN "UserProfile" p ON p."userId" = u."id"
-      WHERE u."id" = ${payload.userId}
+      WHERE u."id" = ${authUser.id} OR LOWER(u."email") = ${authUser.email.toLowerCase()}
       LIMIT 1;
     `) as {
       id: string;
@@ -251,37 +341,69 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       preferredLanguage: string | null;
     }[];
 
-    const user = users[0];
-    if (
-      !user ||
-      !user.isActive ||
-      user.deletedAt ||
-      (user.status && user.status !== "ACTIVE")
-    ) {
-      return null;
+    let domainUser = users[0];
+
+    if (domainUser) {
+      if (
+        !domainUser.isActive ||
+        domainUser.deletedAt ||
+        (domainUser.status && domainUser.status !== "ACTIVE")
+      ) {
+        return null;
+      }
+    } else {
+      await syncDomainUserFromBetterAuth({
+        userId: authUser.id,
+        email: authUser.email,
+        fullName: authUser.name,
+        roleCodes: normalizeUserRoles(authUser.role),
+      });
+      domainUser = {
+        id: authUser.id,
+        email: authUser.email,
+        isActive: true,
+        status: "ACTIVE",
+        deletedAt: null,
+        fullName: authUser.name,
+        preferredLanguage: "id",
+      };
     }
 
     const roleRows = (await sql`
       SELECT r."code"
       FROM "UserRole" ur
       JOIN "Role" r ON r."id" = ur."roleId"
-      WHERE ur."userId" = ${user.id};
+      WHERE ur."userId" = ${domainUser.id};
     `) as { code: string }[];
 
-    const fullName = user.fullName || user.email || "Pengguna PERMATA";
+    const roles =
+      roleRows.length > 0
+        ? normalizeUserRoles(roleRows.map((r) => r.code))
+        : normalizeUserRoles(authUser.role);
+
+    const requestedActiveRole = normalizeRoleCode(authSession.activeRole);
+    const rbac = buildUserRbacSummary(roles, requestedActiveRole);
+
+    const fullName =
+      domainUser.fullName || authUser.name || domainUser.email || "Pengguna PERMATA";
     const { childId, childName } = await ensureUserChildAndPassport({
-      userId: user.id,
+      userId: domainUser.id,
       fullName,
     });
 
     return {
-      userId: user.id,
-      email: user.email || payload.email,
+      userId: domainUser.id,
+      email: domainUser.email || authUser.email,
       fullName,
       childId,
       childName,
-      roles: roleRows.map((r) => r.code),
-      preferredLanguage: user.preferredLanguage || "id",
+      roles: rbac.roles,
+      activeRole: rbac.activeRole,
+      activeRoleLabel: rbac.activeRoleLabel,
+      accessScope: rbac.accessScope,
+      permissions: rbac.permissions,
+      allowedRoutes: rbac.allowedRoutes,
+      preferredLanguage: domainUser.preferredLanguage || "id",
     };
   } catch (err) {
     console.warn("getSessionUser error:", err);
@@ -289,9 +411,87 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   }
 }
 
+export async function requireSessionRoles(
+  allowedRoles: readonly RoleCode[],
+  requestHeaders?: Headers,
+): Promise<
+  | { ok: true; session: SessionUser }
+  | { ok: false; response: NextResponse }
+> {
+  const session = await getSessionUser(requestHeaders);
+  if (!session) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          success: false,
+          requiresAuth: true,
+          error: "Autentikasi diperlukan untuk mengakses sumber daya ini.",
+        },
+        { status: 401 },
+      ),
+    };
+  }
+
+  if (!hasRole(session.roles, allowedRoles)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          success: false,
+          forbidden: true,
+          error: "Peran akun Anda tidak memiliki izin RBAC untuk fitur ini.",
+        },
+        { status: 403 },
+      ),
+    };
+  }
+
+  return { ok: true, session };
+}
+
+export async function requireSessionPermission(
+  permission: PermataPermissionCheck,
+  requestHeaders?: Headers,
+): Promise<
+  | { ok: true; session: SessionUser }
+  | { ok: false; response: NextResponse }
+> {
+  const session = await getSessionUser(requestHeaders);
+  if (!session) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          success: false,
+          requiresAuth: true,
+          error: "Autentikasi diperlukan untuk mengakses sumber daya ini.",
+        },
+        { status: 401 },
+      ),
+    };
+  }
+
+  if (!hasPermission(session.roles, permission)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          success: false,
+          forbidden: true,
+          error: "Hak akses RBAC akun Anda tidak mencukupi untuk tindakan ini.",
+        },
+        { status: 403 },
+      ),
+    };
+  }
+
+  return { ok: true, session };
+}
+
 export async function getUserTreeStats(
   userId: string,
-  childId: string
+  childId: string,
 ): Promise<TreeStats> {
   const [stats] = await getDb()<{
     journalCount: number;
@@ -343,7 +543,14 @@ export async function getUserTreeStats(
   });
 }
 
-export function sanitizeNextPath(raw: string | null | undefined): string {
+export function sanitizeNextPath(
+  raw: string | null | undefined,
+  userRoles?: readonly string[] | null,
+  activeRole?: string | null,
+): string {
+  if (userRoles && userRoles.length > 0) {
+    return resolvePostLoginRedirect(userRoles, raw, activeRole);
+  }
   if (!raw || typeof raw !== "string") return "/dashboard";
   const trimmed = raw.trim();
   if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {

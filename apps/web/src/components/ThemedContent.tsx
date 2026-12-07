@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
+import { ShieldAlert, ArrowLeft } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import Navbar from "./Navbar";
 import PageTransitionOverlay, {
   type TransitionKind,
@@ -78,6 +81,7 @@ export default function ThemedContent({
   children: React.ReactNode;
 }) {
   const nextPathname = usePathname();
+  const { user, isLoading: authLoading, canAccessRoute } = useAuth();
   const initialPath = normalizePath(nextPathname ?? "/");
 
   const [displayedPath, setDisplayedPath] = useState<string>(initialPath);
@@ -114,12 +118,11 @@ export default function ThemedContent({
   const startPageTransition = useCallback(
     (dest: string, hash: string) => {
       clearTransitionTimers();
-      const isScreening = dest === "/tele-screening" || targetPathRef.current === "/tele-screening";
       targetPathRef.current = dest;
 
       if (
         typeof window !== "undefined" &&
-        (isScreening || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ) {
         setDisplayedPath(dest);
         setPendingHash(hash || null);
@@ -183,7 +186,7 @@ export default function ThemedContent({
 
   // Splash awal saat website pertama kali dibuka
   useEffect(() => {
-    if (initialPathRef.current === "/tele-screening" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const frameId = requestAnimationFrame(() => setTransitionPhase("idle"));
       return () => cancelAnimationFrame(frameId);
     }
@@ -322,6 +325,56 @@ export default function ThemedContent({
   }, [pendingHash, displayedPath]);
 
   const renderPage = () => {
+    if (
+      !authLoading &&
+      user &&
+      displayedPath !== "/login" &&
+      displayedPath !== "/register" &&
+      !canAccessRoute(displayedPath)
+    ) {
+      return (
+        <main className="min-h-[70vh] flex items-center justify-center px-4 py-12 bg-canvas text-fg">
+          <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-sm space-y-4 text-center">
+            <div className="mx-auto size-12 rounded-full bg-error-container text-on-error-container flex items-center justify-center">
+              <ShieldAlert size={24} strokeWidth={1.75} aria-hidden="true" />
+            </div>
+            <div className="space-y-1.5">
+              <h1 className="text-xl font-bold text-fg">
+                Akses Modul Terbatas (RBAC)
+              </h1>
+              <p className="text-sm text-fg-muted leading-relaxed">
+                Akun Anda sedang masuk sebagai{" "}
+                <strong className="text-fg">{user.activeRoleLabel}</strong>.
+                Peran ini tidak memiliki izin akses untuk halaman{" "}
+                <code className="px-1.5 py-0.5 rounded bg-sunken text-xs font-mono">
+                  {displayedPath}
+                </code>
+                .
+              </p>
+              <p className="text-xs text-fg-subtle leading-relaxed pt-1">
+                {user.accessScope}
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+              <Link
+                href="/dashboard"
+                className="flex-1 inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl bg-action hover:bg-action-hover text-white text-sm font-semibold transition-colors"
+              >
+                <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+                <span>Kembali ke Dashboard</span>
+              </Link>
+              <Link
+                href="/login"
+                className="flex-1 inline-flex items-center justify-center min-h-11 px-4 rounded-xl border border-line hover:bg-sunken text-fg text-sm font-semibold transition-colors"
+              >
+                Info Peran &amp; Akun
+              </Link>
+            </div>
+          </div>
+        </main>
+      );
+    }
+
     switch (displayedPath) {
       case "/":
         return (
@@ -369,8 +422,7 @@ export default function ThemedContent({
   const isAuthRoute =
     displayedPath === "/login" || displayedPath === "/register";
   const isGameRoute = displayedPath.startsWith("/game-");
-  const isScreeningRoute = displayedPath === "/tele-screening";
-  const hasMobileBottomNav = !isAuthRoute && !isGameRoute && !isScreeningRoute;
+  const hasMobileBottomNav = !isAuthRoute && !isGameRoute;
 
   return (
     <div
@@ -381,15 +433,13 @@ export default function ThemedContent({
           : ""
       }`}
     >
-      {!isScreeningRoute && (
-        <PageTransitionOverlay
-          phase={transitionPhase}
-          kind={transitionKind}
-          transitionId={transitionId}
-        />
-      )}
+      <PageTransitionOverlay
+        phase={transitionPhase}
+        kind={transitionKind}
+        transitionId={transitionId}
+      />
       {/* Halaman login & register punya header merek sendiri (layout split-screen). */}
-      {!isAuthRoute && !isScreeningRoute && <Navbar currentPath={displayedPath} />}
+      {!isAuthRoute && <Navbar currentPath={displayedPath} />}
       <OfflineRuntime currentPath={displayedPath} />
       <PageMotionProvider transitionPhase={transitionPhase}>
         {renderPage()}

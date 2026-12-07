@@ -2,26 +2,28 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import {
-  buildSessionCookieOptions,
-  ensureUserChildAndPassport,
+  auth,
+  ensureBetterAuthTables,
+  hashPasswordAsync,
+} from "@/lib/betterAuth";
+import {
   getUserTreeStats,
-  hashPassword,
-  SESSION_COOKIE_NAME,
-  signSessionToken,
+  LEGACY_SESSION_COOKIE_NAME,
+  syncDomainUserFromBetterAuth,
 } from "@/lib/auth";
+import {
+  buildUserRbacSummary,
+  getRoleLabel,
+  isSelfRegistrableRole,
+  normalizeRoleCode,
+  type RoleCode,
+} from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_SELF_REGISTER_ROLES = new Set([
-  "CHILD",
-  "PARENT_GUARDIAN",
-  "TEACHER_COUNSELOR",
-  "VOLUNTEER",
-]);
-
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const email =
       typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
@@ -31,23 +33,40 @@ export async function POST(req: NextRequest) {
       typeof body.childDisplayName === "string"
         ? body.childDisplayName.trim()
         : "";
-    const requestedRole =
-      typeof body.roleCode === "string" ? body.roleCode.trim().toUpperCase() : "CHILD";
-    const roleCode = ALLOWED_SELF_REGISTER_ROLES.has(requestedRole)
-      ? requestedRole
-      : "CHILD";
+
+    let roleCode: RoleCode = "CHILD";
+    if (typeof body.roleCode === "string" && body.roleCode.trim().length > 0) {
+      const normalized = normalizeRoleCode(body.roleCode);
+      if (!normalized) {
+        return NextResponse.json(
+          { success: false, error: "Peran pengguna yang dipilih tidak valid." },
+          { status: 400 },
+        );
+      }
+      if (!isSelfRegistrableRole(normalized)) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: "RBAC_ROLE_RESTRICTED",
+            error: `Peran ${getRoleLabel(normalized)} hanya dapat ditetapkan oleh Super Admin PERMATA. Silakan pilih peran pendaftaran mandiri.`,
+          },
+          { status: 403 },
+        );
+      }
+      roleCode = normalized;
+    }
 
     if (!fullName || fullName.length < 2) {
       return NextResponse.json(
         { success: false, error: "Nama lengkap minimal 2 karakter." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json(
         { success: false, error: "Format alamat email tidak valid." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -57,99 +76,117 @@ export async function POST(req: NextRequest) {
           success: false,
           error: "Kata sandi harus terdiri dari 8 sampai 128 karakter.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
+    await ensureBetterAuthTables();
     const sql = getDb();
 
-    const existing = (await sql`
-      SELECT "id" FROM "User" WHERE LOWER("email") = ${email} LIMIT 1;
-    `) as { id: string }[];
+    const [existingDomain, existingAuth] = await Promise.all([
+      sql`SELECT "id" FROM "User" WHERE LOWER("email") = ${email} LIMIT 1;` as Promise<
+        { id: string }[]
+      >,
+      sql`SELECT "id" FROM "auth_user" WHERE LOWER("email") = ${email} LIMIT 1;` as Promise<
+        { id: string }[]
+      >,
+    ]);
 
-    if (existing.length > 0) {
+    if (existingDomain.length > 0 || existingAuth.length > 0) {
       return NextResponse.json(
         {
           success: false,
           error:
             "Email sudah terdaftar. Silakan masuk menggunakan akun Anda atau gunakan email lain.",
         },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
-    const userId = crypto.randomUUID();
-    const profileId = crypto.randomUUID();
-    const passwordHash = hashPassword(password);
-    const nickname =
-      childDisplayName || fullName.split(" ")[0] || fullName;
+    // Create Better Auth user, credential account, and active HttpOnly session
+    const signUpResult = await auth.api.signUpEmail({
+      body: {
+        email,
+        password,
+        name: fullName,
+      },
+      headers: req.headers,
+    });
 
-    await sql`
-      INSERT INTO "User" (
-        "id", "email", "passwordHash", "status", "isVerified", "isActive", "lastLoginAt", "createdAt", "updatedAt"
-      )
-      VALUES (
-        ${userId}, ${email}, ${passwordHash}, 'ACTIVE', true, true, NOW(), NOW(), NOW()
-      );
-    `;
+    const userId = signUpResult.user.id;
+    const nickname = childDisplayName || fullName.split(" ")[0] || fullName;
+    const passwordHash = await hashPasswordAsync(password);
 
-    await sql`
-      INSERT INTO "UserProfile" (
-        "id", "userId", "fullName", "nickname", "preferredLanguage", "languageCode", "createdAt", "updatedAt"
-      )
-      VALUES (
-        ${profileId}, ${userId}, ${fullName}, ${nickname}, 'id', 'id', NOW(), NOW()
-      );
-    `;
+    const synced = await syncDomainUserFromBetterAuth({
+      userId,
+      email,
+      fullName,
+      roleCodes: [roleCode],
+      childDisplayName: nickname,
+      passwordHash,
+    });
 
-    const roleRows = (await sql`
-      SELECT "id", "code" FROM "Role" WHERE "code" = ${roleCode} LIMIT 1;
-    `) as { id: string; code: string }[];
-
-    if (roleRows[0]) {
+    if (signUpResult.token) {
       await sql`
-        INSERT INTO "UserRole" ("id", "userId", "roleId", "grantedAt")
-        VALUES (${crypto.randomUUID()}, ${userId}, ${roleRows[0].id}, NOW())
-        ON CONFLICT DO NOTHING;
+        UPDATE "auth_session"
+        SET "activeRole" = ${roleCode}, "updatedAt" = NOW()
+        WHERE "token" = ${signUpResult.token};
       `;
     }
 
-    const { childId, childName } = await ensureUserChildAndPassport({
-      userId,
-      fullName,
-      childDisplayName: nickname,
-    });
-
     await sql`
       INSERT INTO "AuditLog" (
-        "id", "actorId", "userId", "action", "resourceType", "resourceId", "createdAt"
+        "id", "actorId", "userId", "action", "resourceType", "resourceId", "metadata", "createdAt"
       )
       VALUES (
-        ${crypto.randomUUID()}, ${userId}, ${userId}, 'USER_REGISTER', 'User', ${userId}, NOW()
+        ${crypto.randomUUID()},
+        ${userId},
+        ${userId},
+        'USER_REGISTER',
+        'User',
+        ${userId},
+        ${JSON.stringify({
+          provider: "better-auth",
+          roleCode,
+        })}::jsonb,
+        NOW()
       );
     `;
 
-    const treeStats = await getUserTreeStats(userId, childId);
-    const token = signSessionToken({ userId, email });
+    const treeStats = await getUserTreeStats(userId, synced.childId);
+    const rbac = buildUserRbacSummary(synced.roles, roleCode);
 
     const res = NextResponse.json(
       {
         success: true,
+        redirectTo: "/tele-screening",
         user: {
           userId,
           email,
           fullName,
-          childId,
-          childName,
-          roles: [roleCode],
+          childId: synced.childId,
+          childName: synced.childName,
+          roles: rbac.roles,
+          activeRole: rbac.activeRole,
+          activeRoleLabel: rbac.activeRoleLabel,
+          accessScope: rbac.accessScope,
+          permissions: rbac.permissions,
+          allowedRoutes: rbac.allowedRoutes,
           preferredLanguage: "id",
         },
         treeStats,
       },
-      { status: 201 }
+      { status: 201 },
     );
 
-    res.cookies.set(SESSION_COOKIE_NAME, token, buildSessionCookieOptions());
+    res.cookies.set(LEGACY_SESSION_COOKIE_NAME, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 0,
+    });
+
     return res;
   } catch (error) {
     console.error("POST /api/auth/register error:", error);
@@ -158,7 +195,7 @@ export async function POST(req: NextRequest) {
         success: false,
         error: "Gagal mendaftarkan akun. Periksa koneksi database Anda.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

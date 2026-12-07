@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="web_standard" name="shell-type"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<style>
+    @layer base {
+      html, body { margin: 0; padding: 0; }
+      body { overscroll-behavior: none; }
+      main > :first-child { margin-top: 0 !important; }
+      main > :last-child { margin-bottom: 0 !important; }
+    }
+    ::-webkit-scrollbar { display: none; }
+  </style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "on-error-container": "#93000a",
+            "outline": "#717973",
+            "secondary-fixed-dim": "#75daa8",
+            "primary-fixed": "#c1ecd4",
+            "secondary": "#006c48",
+            "on-secondary-container": "#00734d",
+            "inverse-on-surface": "#eff1f3",
+            "background": "#f7f9fb",
+            "surface-container": "#eceef0",
+            "on-tertiary-fixed": "#2f1500",
+            "on-primary-container": "#86af99",
+            "surface-bright": "#f7f9fb",
+            "tertiary-fixed-dim": "#ffb77d",
+            "surface-container-high": "#e6e8ea",
+            "on-tertiary-fixed-variant": "#6e3900",
+            "secondary-fixed": "#92f7c3",
+            "error-container": "#ffdad6",
+            "on-tertiary": "#ffffff",
+            "surface-variant": "#e0e3e5",
+            "on-primary-fixed-variant": "#274e3d",
+            "on-surface": "#191c1e",
+            "on-secondary": "#ffffff",
+            "on-background": "#191c1e",
+            "on-primary-fixed": "#002114",
+            "primary": "#012d1d",
+            "primary-fixed-dim": "#a5d0b9",
+            "on-secondary-fixed-variant": "#005235",
+            "surface-container-lowest": "#ffffff",
+            "on-error": "#ffffff",
+            "inverse-primary": "#a5d0b9",
+            "inverse-surface": "#2d3133",
+            "tertiary-container": "#5e3000",
+            "primary-container": "#1b4332",
+            "error": "#ba1a1a",
+            "surface-dim": "#d8dadc",
+            "tertiary": "#3e1e00",
+            "on-secondary-fixed": "#002113",
+            "surface-container-low": "#f2f4f6",
+            "outline-variant": "#c1c8c2",
+            "surface-container-highest": "#e0e3e5",
+            "on-primary": "#ffffff",
+            "on-tertiary-container": "#f48c24",
+            "secondary-container": "#92f7c3",
+            "surface-tint": "#3f6653",
+            "on-surface-variant": "#414844",
+            "surface": "#f7f9fb",
+            "tertiary-fixed": "#ffdcc3"
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          spacing: {
+            "space-lg": "1.5rem",
+            "gutter": "1rem",
+            "gutter-desktop": "2rem",
+            "margin-desktop": "4rem",
+            "margin-tablet": "2rem",
+            "gutter-tablet": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem",
+            "space-xl": "2.5rem"
+          },
+          fontFamily: {
+            "body-lg": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-xl-mobile": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-xl": ["Plus Jakarta Sans"]
+          },
+          fontSize: {
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-xl-mobile": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "body-sm": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface font-body-md text-body-md text-on-surface antialiased flex flex-col min-h-screen">
+<header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-100 shadow-sm"></header>
+<main class="w-full bg-surface flex-1 py-4 sm:py-5">
+<div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-10">
+<!-- Breadcrumb & Protocol Badges -->
+<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-label-sm text-label-sm">
+<a class="hover:text-primary transition-colors flex items-center gap-1" href="#">
+<span class="material-symbols-outlined text-[15px]">cottage</span>
+<span>Beranda</span>
+</a>
+<span class="text-outline-variant">/</span>
+<a class="hover:text-primary transition-colors" href="#">Modul Resiliensi</a>
+<span class="text-outline-variant">/</span>
+<span class="text-primary font-semibold">Tele-Screening DASS-21 Adaptif</span>
+</div>
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px] text-secondary">verified</span>
+<span>Instrumen DASS-21 Terstandar</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px] text-secondary">lock</span>
+<span>Sensor PII Aktif (Anonim)</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">support_agent</span>
+<span>SafeConnect 119 Siaga</span>
+</span>
+</div>
+</div>
+<!-- Compact Single-Row Hero Header -->
+<div class="relative overflow-hidden rounded-xl bg-gradient-to-r from-primary to-primary-container px-5 py-3.5 text-on-primary shadow-sm mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-white/10 backdrop-blur-md flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px] text-primary-fixed">psychology</span>
+</div>
+<div>
+<h1 class="font-headline-sm text-headline-sm font-bold tracking-tight text-white leading-tight">
+              Tele-Screening &amp; Deteksi Emosi Mandiri
+            </h1>
+<p class="font-body-sm text-body-sm text-primary-fixed-dim leading-snug">
+              Asesmen psikometrik ramah anak untuk mengenali kecemasan, stres, dan kelelahan emosi pascabencana.
+            </p>
+</div>
+</div>
+<div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-lg shrink-0 self-start sm:self-center">
+<span class="material-symbols-outlined text-[16px] text-secondary-fixed">schedule</span>
+<span class="font-label-sm text-label-sm text-white font-semibold">21 Pertanyaan • 4-6 Menit</span>
+</div>
+</div>
+<!-- 12-Column Balanced Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+<!-- LEFT COLUMN: Interactive DASS-21 Questionnaire (8 Columns) -->
+<div class="lg:col-span-8 flex flex-col gap-4">
+<!-- Category Tracker / Domain Sub-Navigation -->
+<div class="bg-surface-container-lowest rounded-xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-2 flex-wrap">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-on-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[15px]">sentiment_neutral</span>
+<span>Kecemasan (7/7)</span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[15px]">mood_bad</span>
+<span>Stres (0/7)</span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[15px]">cloud</span>
+<span>Depresi (0/7)</span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">healing</span>
+<span>Domain: Respon Emosional</span>
+</span>
+</div>
+<!-- Question Container -->
+<div class="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-4">
+<!-- Step indicator & Progress -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between text-label-sm font-label-sm">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed text-primary font-bold">Soal 7</span>
+<span class="text-on-surface-variant">dari 21 Pertanyaan</span>
+</div>
+<span class="text-secondary font-semibold">33% Selesai</span>
+</div>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
+<div class="bg-secondary h-full rounded-full transition-all duration-300" style="width: 33.3%;"></div>
+</div>
+</div>
+<!-- Question Prompt -->
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold mb-1 block">
+                Refleksi Sepekan Terakhir
+              </span>
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface leading-snug">
+                “Saya merasa bahwa diri saya menjadi mudah marah atau gelisah karena hal-hal sepele belakangan ini.”
+              </h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                Ingatlah kejadian dalam 7 hari terakhir. Pilihlah opsi yang paling mewakili keadaan hatimu tanpa takut dinilai salah.
+              </p>
+</div>
+<!-- 4 Compact Interactive Option Cards -->
+<div aria-label="Skala Pilihan Respon" class="flex flex-col gap-2.5" role="radiogroup">
+<!-- Option 0: Tidak Pernah -->
+<label class="group relative flex items-start gap-3 p-3 rounded-xl bg-surface-container-low hover:bg-surface-container cursor-pointer transition-all">
+<div class="pt-0.5">
+<input class="sr-only peer" name="dass_q7" type="radio" value="0"/>
+<div class="w-5 h-5 rounded-full bg-surface-container-lowest flex items-center justify-center peer-checked:bg-primary transition-all">
+<div class="w-2 h-2 rounded-full bg-white opacity-0 peer-checked:opacity-100 transition-opacity"></div>
+</div>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Tidak Pernah</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant px-2 py-0.5 rounded bg-surface-container">Skor 0</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-snug mt-0.5">
+                    Tidak dialami sama sekali atau tidak pernah terjadi selama sepekan terakhir.
+                  </p>
+</div>
+</label>
+<!-- Option 1: Kadang-kadang (Active / Selected state) -->
+<label class="group relative flex items-start gap-3 p-3 rounded-xl bg-surface-container-lowest ring-2 ring-secondary shadow-sm cursor-pointer transition-all">
+<div class="pt-0.5">
+<input checked="" class="sr-only peer" name="dass_q7" type="radio" value="1"/>
+<div class="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+<div class="w-2 h-2 rounded-full bg-white opacity-100"></div>
+</div>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-md text-label-md text-primary font-bold">Kadang-kadang</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-primary text-xs font-semibold">
+<span class="material-symbols-outlined text-[13px]">check</span> Terpilih
+                      </span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-bold px-2 py-0.5 rounded bg-secondary-fixed/50">Skor 1</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-snug mt-0.5">
+                    Dialami beberapa kali dalam skala ringan dan biasanya mereda dengan sendirinya.
+                  </p>
+</div>
+</label>
+<!-- Option 2: Cukup Sering -->
+<label class="group relative flex items-start gap-3 p-3 rounded-xl bg-surface-container-low hover:bg-surface-container cursor-pointer transition-all">
+<div class="pt-0.5">
+<input class="sr-only peer" name="dass_q7" type="radio" value="2"/>
+<div class="w-5 h-5 rounded-full bg-surface-container-lowest flex items-center justify-center peer-checked:bg-primary transition-all">
+<div class="w-2 h-2 rounded-full bg-white opacity-0 peer-checked:opacity-100 transition-opacity"></div>
+</div>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Cukup Sering</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant px-2 py-0.5 rounded bg-surface-container">Skor 2</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-snug mt-0.5">
+                    Cukup sering dirasakan dan mulai sedikit mengganggu konsentrasi belajar atau istirahat.
+                  </p>
+</div>
+</label>
+<!-- Option 3: Sering Sekali / Hampir Selalu -->
+<label class="group relative flex items-start gap-3 p-3 rounded-xl bg-surface-container-low hover:bg-surface-container cursor-pointer transition-all">
+<div class="pt-0.5">
+<input class="sr-only peer" name="dass_q7" type="radio" value="3"/>
+<div class="w-5 h-5 rounded-full bg-surface-container-lowest flex items-center justify-center peer-checked:bg-primary transition-all">
+<div class="w-2 h-2 rounded-full bg-white opacity-0 peer-checked:opacity-100 transition-opacity"></div>
+</div>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Sering Sekali / Hampir Selalu</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant px-2 py-0.5 rounded bg-surface-container">Skor 3</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-snug mt-0.5">
+                    Sangat intens dirasakan hampir setiap hari dan membutuhkan bimbingan pendamping.
+                  </p>
+</div>
+</label>
+</div>
+<!-- Bottom Navigation Action Bar -->
+<div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+<button class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Sebelumnya</span>
+</button>
+<div class="w-full sm:w-auto flex items-center gap-2.5">
+<button class="w-1/2 sm:w-auto px-4 py-2 rounded-xl text-on-surface-variant hover:text-on-surface font-label-md text-label-md font-medium transition-colors" type="button">
+                  Lewati Sementara
+                </button>
+<button class="w-1/2 sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-secondary transition-all shadow-sm" type="button">
+<span>Selanjutnya</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN: Minimalist Live Triage & SafeConnect 119 (4 Columns) -->
+<div class="lg:col-span-4 flex flex-col gap-4">
+<!-- Live Triage Indicator Card -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col gap-3.5">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Live Triase Psikologis</span>
+<span class="w-2.5 h-2.5 rounded-full bg-secondary animate-ping"></span>
+</div>
+<div class="p-3.5 rounded-xl bg-surface-container-low flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-xl bg-secondary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">sentiment_satisfied</span>
+</div>
+<div>
+<p class="font-headline-sm text-headline-sm font-bold text-primary leading-tight">Kategori: Ringan</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-snug">Respon adaptif normal pascabencana</p>
+</div>
+</div>
+<div class="flex items-start gap-2 font-body-sm text-body-sm text-on-surface-variant bg-surface-container/50 p-3 rounded-xl">
+<span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">security</span>
+<span class="leading-snug">Jawaban dienkripsi di browser tanpa menyimpan nama lengkap.</span>
+</div>
+</div>
+<!-- Compact SafeConnect 119 Emergency Card -->
+<div class="bg-error-container text-on-error-container rounded-xl p-5 shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-full bg-error text-on-error flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]">call</span>
+</div>
+<h4 class="font-label-md text-label-md font-bold text-on-error-container">Siaga SafeConnect 119</h4>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-on-error-container text-error-container text-[11px] font-bold">24 Jam</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-error-container/90 leading-snug">
+              Butuh bantuan segera untuk serangan panik atau sesak emosional?
+            </p>
+<a class="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-error text-on-error font-label-md text-label-md font-bold shadow-sm hover:opacity-95 transition-opacity" href="tel:119">
+<span class="material-symbols-outlined text-[18px]">emergency</span>
+<span>Hubungi SafeConnect 119</span>
+</a>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Minimalist Single-Row Footer -->
+<footer class="w-full bg-surface-container-low border-t border-outline-variant/20 mt-4">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3.5 flex flex-col md:flex-row items-center justify-between gap-2 text-xs text-on-surface-variant">
+<p>© 2024 PERMATA Nusantara. Seluruh Hak Cipta Dilindungi.</p>
+<div class="flex flex-wrap items-center justify-center gap-4 font-medium">
+<a class="hover:text-primary transition-colors" href="#">AI Jurnal Hikmah</a>
+<a class="hover:text-primary transition-colors" href="#">Pohon Harapan</a>
+<a class="hover:text-primary transition-colors" href="#">SafeConnect 119</a>
+</div>
+<p class="text-on-surface-variant/80 text-center md:text-right">Kepatuhan Perlindungan Data Pribadi Anak (UU PDP No. 27/2022)</p>
+</div>
+</footer>
+</body></html>

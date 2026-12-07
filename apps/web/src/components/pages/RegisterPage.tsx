@@ -22,6 +22,11 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { AnimatedSection } from "@/components/PageMotion";
 import acehBackground from "@/assets/localization/aceh/background.png";
+import {
+  getRoleDefinition,
+  ROLE_DEFINITIONS,
+  type RoleCode,
+} from "@/lib/rbac";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]";
@@ -29,12 +34,11 @@ const focusRing =
 const inputBase =
   "w-full min-h-11 px-3.5 py-2.5 rounded-[0.5rem] border border-outline-variant/80 bg-surface-container-lowest text-base sm:text-[14px] text-on-surface placeholder:text-outline focus:border-action focus:ring-1 focus:ring-action focus:outline-none transition-all";
 
-const ROLE_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "CHILD", label: "Anak atau Remaja" },
-  { value: "PARENT_GUARDIAN", label: "Orang Tua atau Wali" },
-  { value: "TEACHER_COUNSELOR", label: "Guru atau Konselor" },
-  { value: "VOLUNTEER", label: "Relawan Lapangan" },
-];
+const ROLE_OPTIONS: ReadonlyArray<{ value: RoleCode; label: string }> =
+  ROLE_DEFINITIONS.filter((r) => r.selfRegistrable).map((r) => ({
+    value: r.code,
+    label: r.label,
+  }));
 
 const FEATURE_PILLS: ReadonlyArray<{ icon: LucideIcon; label: string }> = [
   { icon: ShieldCheck, label: "Isolasi Data Mandiri" },
@@ -92,7 +96,8 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState("");
   const [childDisplayName, setChildDisplayName] = useState("");
   const [email, setEmail] = useState("");
-  const [roleCode, setRoleCode] = useState<string>("CHILD");
+  const [roleCode, setRoleCode] = useState<RoleCode>("CHILD");
+  const selectedRoleDef = getRoleDefinition(roleCode);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -152,7 +157,7 @@ export default function RegisterPage() {
       return;
     }
 
-    router.push(FIRST_SCREENING_PATH);
+    router.push(result.redirectTo || FIRST_SCREENING_PATH);
   };
 
   return (
@@ -332,7 +337,7 @@ export default function RegisterPage() {
                 <select
                   id="reg-role"
                   value={roleCode}
-                  onChange={(e) => setRoleCode(e.target.value)}
+                  onChange={(e) => setRoleCode(e.target.value as RoleCode)}
                   className={`${inputBase} appearance-none pr-10 cursor-pointer`}
                 >
                   {ROLE_OPTIONS.map((opt) => (
@@ -345,6 +350,14 @@ export default function RegisterPage() {
                   <ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" />
                 </div>
               </div>
+              <p className="text-[11.5px] text-on-surface-variant leading-snug mt-1">
+                <span className="font-semibold text-on-surface">
+                  Hak Akses RBAC ({selectedRoleDef.label}):
+                </span>{" "}
+                {selectedRoleDef.accessScope} Peran terverifikasi (Profesional,
+                Pejabat, Pengelola Program, Admin Konten, Super Admin) ditetapkan
+                oleh Super Admin.
+              </p>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -548,8 +561,9 @@ export default function RegisterPage() {
               aria-hidden="true"
             />
             <p className="text-[11.5px] text-on-surface-variant leading-relaxed">
-              Kata sandi Anda disimpan menggunakan hash kriptografis (scrypt)
-              dan sesi dilindungi cookie HttpOnly.
+              Pendaftaran dikelola oleh <strong>Better Auth</strong> dengan hash
+              kriptografis (scrypt), penetapan peran RBAC server-side, dan sesi
+              cookie HttpOnly.
             </p>
           </div>
         </AnimatedSection>

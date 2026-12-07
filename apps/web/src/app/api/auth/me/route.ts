@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, getUserTreeStats } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser();
+    const user = await getSessionUser(req.headers);
     if (!user) {
       return NextResponse.json({
         success: true,
@@ -33,7 +33,7 @@ export async function GET() {
         treeStats: null,
         error: "Gagal memeriksa sesi akun.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

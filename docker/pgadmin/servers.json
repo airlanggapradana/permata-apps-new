@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "PERMATA Local",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "permata",
+      "Username": "postgres",
+      "SSLMode": "prefer"
+    }
+  }
+}

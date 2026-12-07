@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { activityRecordId } from "@/lib/activitySubmission";
 import { getDb, getPgPool } from "@/lib/db";
 import { getSessionUser, getUserTreeStats } from "@/lib/auth";
+import { hasPermission } from "@/lib/rbac";
 import { isSameOriginRequest } from "@/lib/requestOrigin";
 import { SCREENING_XP } from "@/lib/treeProgress";
 import { dassQuestions } from "@/data/dassQuestions";
@@ -20,6 +21,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { success: false, requiresAuth: true },
         { status: 401 },
+      );
+    }
+
+    if (!hasPermission(session.roles, { screening: ["take"] })) {
+      return NextResponse.json(
+        {
+          success: false,
+          forbidden: true,
+          error: "Peran aktif Anda tidak memiliki izin RBAC untuk mengisi Tele-Screening DASS-21.",
+        },
+        { status: 403 },
       );
     }
 
@@ -140,6 +152,20 @@ export async function GET() {
           error: "Silakan masuk ke akun Anda untuk melihat riwayat skrining.",
         },
         { status: 401 },
+      );
+    }
+
+    if (
+      !hasPermission(session.roles, { screening: ["take"] }) &&
+      !hasPermission(session.roles, { screening: ["review_referral"] })
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          forbidden: true,
+          error: "Peran aktif Anda tidak memiliki izin RBAC untuk melihat riwayat skrining.",
+        },
+        { status: 403 },
       );
     }
 

@@ -8,29 +8,22 @@ import {
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
-  BookOpen,
-  Brain,
+  BrainCircuit,
   CheckCircle2,
-  ClipboardCheck,
   Eye,
   EyeOff,
-  GraduationCap,
-  HandHeart,
   Leaf,
-  PenLine,
+  LockKeyhole,
   PhoneCall,
   ShieldCheck,
-  ShieldUser,
-  UserCog,
-  Users,
   Wifi,
   WifiOff,
-  BrainCircuit,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { AnimatedSection } from "@/components/PageMotion";
 import acehBackground from "@/assets/localization/aceh/background.png";
+import { getRoleLabel } from "@/lib/rbac";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]";
@@ -57,130 +50,10 @@ const subscribeOnlineStatus = (callback: () => void) => {
   };
 };
 
-type RoleKey =
-  | "anak"
-  | "orangtua"
-  | "guru"
-  | "relawan"
-  | "profesional"
-  | "pejabat"
-  | "program"
-  | "konten"
-  | "superadmin";
-
-type RoleConfig = {
-  key: RoleKey;
-  label: string;
-  code: string;
-  icon: LucideIcon;
-  title: string;
-  desc: string;
-  placeholder: string;
-  pwdHelper: string;
-};
-
-/*
- * Pilihan peran hanya memandu teks bantuan di halaman ini. Peran akun yang sebenarnya
- * ditentukan server dari akun yang masuk, jadi tidak ikut dikirim saat login.
- */
-const ROLES: RoleConfig[] = [
-  {
-    key: "anak",
-    label: "Anak / Siswa",
-    code: "CHILD",
-    icon: GraduationCap,
-    title: "Masuk Ruang Belajar Mandiri & Jurnal Hikmah",
-    desc: "Halo Sahabat! Masukkan email akunmu, atau tanyakan kepada Guru Posko jika lupa kata sandi kamu.",
-    placeholder: "nama@contoh.com",
-    pwdHelper: "Gunakan kata sandi yang kamu buat saat mendaftar di posko.",
-  },
-  {
-    key: "orangtua",
-    label: "Orang Tua / Wali",
-    code: "PARENT_GUARDIAN",
-    icon: Users,
-    title: "Portal Pemantauan Kesiapsiagaan & Persetujuan Orang Tua",
-    desc: "Akses perkembangan jurnal resiliensi ananda dan catatan tindak lanjut dari fasilitator psikososial.",
-    placeholder: "email@wali.id",
-    pwdHelper: "Masukkan kata sandi akun wali yang Anda buat saat mendaftar.",
-  },
-  {
-    key: "guru",
-    label: "Guru / Konselor",
-    code: "TEACHER_COUNSELOR",
-    icon: BookOpen,
-    title: "Dasbor Guru & Manajemen Kelas Care Circle Posko",
-    desc: "Pantau kesehatan emosional kelas darurat, input absensi, dan rujuk kasus anak dengan tanda kecemasan tinggi.",
-    placeholder: "nama@sekolah.sch.id",
-    pwdHelper: "Gunakan kata sandi akun portal pendidikan Anda.",
-  },
-  {
-    key: "relawan",
-    label: "Relawan",
-    code: "VOLUNTEER",
-    icon: HandHeart,
-    title: "Konsol Relawan PFA & Triase SafeConnect 119",
-    desc: "Akses penugasan lapangan, log kasus trauma kritis, dan komunikasi koordinasi posko gabungan BNPB/Kemensos.",
-    placeholder: "nama@relawan.id",
-    pwdHelper:
-      "Wajib menggunakan kata sandi akun petugas tanggap darurat Anda.",
-  },
-  {
-    key: "profesional",
-    label: "Tenaga Profesional",
-    code: "PROFESSIONAL",
-    icon: Brain,
-    title: "Ruang Kerja Psikolog & Tenaga Kesehatan Jiwa",
-    desc: "Tinjau hasil skrining DASS-21, tindak lanjuti rujukan, dan dampingi anak dengan kebutuhan pemulihan lanjutan.",
-    placeholder: "nama@praktik.id",
-    pwdHelper: "Gunakan kata sandi akun profesional Anda.",
-  },
-  {
-    key: "pejabat",
-    label: "Pejabat Berwenang",
-    code: "AUTHORIZED_OFFICER",
-    icon: ShieldUser,
-    title: "Portal Pejabat Berwenang & Pengawasan Wilayah",
-    desc: "Pantau ringkasan kesiapsiagaan wilayah dan tinjau laporan agregat tanpa membuka identitas anak.",
-    placeholder: "nama@instansi.go.id",
-    pwdHelper: "Gunakan kata sandi akun instansi Anda.",
-  },
-  {
-    key: "program",
-    label: "Pengelola Program",
-    code: "PROGRAM_MANAGER",
-    icon: ClipboardCheck,
-    title: "Konsol Pengelola Program Pendampingan",
-    desc: "Kelola jadwal pendampingan, sebaran fasilitator, dan capaian program di tiap posko.",
-    placeholder: "nama@program.id",
-    pwdHelper: "Gunakan kata sandi akun pengelola program Anda.",
-  },
-  {
-    key: "konten",
-    label: "Admin Konten",
-    code: "CONTENT_ADMIN",
-    icon: PenLine,
-    title: "Studio Konten Edukasi & Kearifan Lokal",
-    desc: "Susun materi edukasi, cerita budaya, dan panduan kesiapsiagaan yang tampil di aplikasi.",
-    placeholder: "nama@konten.id",
-    pwdHelper: "Gunakan kata sandi akun admin konten Anda.",
-  },
-  {
-    key: "superadmin",
-    label: "Super Admin",
-    code: "SUPER_ADMIN",
-    icon: UserCog,
-    title: "Konsol Super Admin PERMATA",
-    desc: "Kelola akun, hak akses, dan konfigurasi sistem. Seluruh aktivitas tercatat dalam jejak audit.",
-    placeholder: "admin@permata.id",
-    pwdHelper: "Gunakan kata sandi akun super admin Anda.",
-  },
-];
-
 const FEATURE_PILLS: { icon: LucideIcon; label: string }[] = [
   { icon: BadgeCheck, label: "Psikolog Profesional & PFA" },
   { icon: Leaf, label: "Pendekatan Holistik & Budaya" },
-  { icon: ShieldCheck, label: "Enkripsi PII UU PDP Ramah Anak" },
+  { icon: ShieldCheck, label: "Better Auth & RBAC Ramah Anak" },
 ];
 
 export default function LoginPage() {
@@ -192,15 +65,12 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [roleKey, setRoleKey] = useState<RoleKey>("anak");
 
   const isOnline = useSyncExternalStore(
     subscribeOnlineStatus,
     () => navigator.onLine,
     () => true,
   );
-
-  const role = ROLES.find((r) => r.key === roleKey) ?? ROLES[0];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -217,7 +87,10 @@ export default function LoginPage() {
     }
 
     setSubmitting(true);
-    const result = await login(trimmedEmail, password);
+    const nextPath = getSafeNextPath();
+    const result = await login(trimmedEmail, password, {
+      next: nextPath,
+    });
     setSubmitting(false);
 
     if (!result.ok) {
@@ -225,7 +98,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push(getSafeNextPath());
+    router.push(result.redirectTo || nextPath);
   };
 
   const loggedIn = !authLoading && !!user;
@@ -323,13 +196,13 @@ export default function LoginPage() {
             </h1>
             <p className="text-[14px] leading-[22px] text-on-surface-variant mt-1">
               {loggedIn
-                ? "Sesi Anda masih aktif. Lanjutkan ke ruang pendampingan atau keluar dari akun ini."
-                : "Masuk untuk mengakses layanan PERMATA Nusantara."}
+                ? "Sesi Better Auth Anda aktif. Lanjutkan ke ruang pendampingan sesuai peran RBAC atau keluar."
+                : "Masuk untuk mengakses layanan PERMATA Nusantara. Peran dan hak akses RBAC diterapkan otomatis sesuai akun Anda."}
             </p>
           </div>
 
           {loggedIn && user ? (
-            <div className="rounded-[0.75rem] bg-surface-container-low p-4 space-y-4">
+            <div className="rounded-[0.75rem] bg-surface-container-low border border-outline-variant/60 p-4 space-y-4">
               <div className="flex items-start gap-3">
                 <CheckCircle2
                   size={22}
@@ -344,8 +217,39 @@ export default function LoginPage() {
                   <p className="text-xs text-on-surface-variant break-all">
                     {user.email}
                   </p>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-action/10 text-fg-brand text-[11px] font-semibold">
+                      <ShieldCheck size={13} strokeWidth={2} aria-hidden="true" />
+                      Peran Aktif: {user.activeRoleLabel}
+                    </span>
+                    {user.roles.length > 1 && (
+                      <span className="text-[11px] text-on-surface-variant">
+                        ({user.roles.map((r) => getRoleLabel(r)).join(", ")})
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
+
+              <div className="rounded-[0.5rem] bg-surface-container-lowest border border-outline-variant/50 p-3 space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">
+                  Hak Akses RBAC Aktif
+                </p>
+                <p className="text-[12px] text-on-surface-variant leading-snug">
+                  {user.accessScope}
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {user.permissions.map((perm) => (
+                    <span
+                      key={perm}
+                      className="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container text-[11px] font-medium text-on-surface"
+                    >
+                      {perm}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <Link
                   href="/dashboard"
@@ -371,59 +275,6 @@ export default function LoginPage() {
             </div>
           ) : (
             <>
-              {/* Role selector */}
-              <div className="mb-4">
-                <span
-                  id="role-group-label"
-                  className="block font-semibold text-[12px] text-on-surface mb-2 uppercase tracking-wide"
-                >
-                  Pilih Peran Akun:
-                </span>
-                <div
-                  role="radiogroup"
-                  aria-labelledby="role-group-label"
-                  className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-1.5 rounded-[0.75rem] bg-surface-container-low"
-                >
-                  {ROLES.map((r) => {
-                    const active = r.key === roleKey;
-                    const Icon = r.icon;
-                    return (
-                      <button
-                        key={r.key}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        onClick={() => setRoleKey(r.key)}
-                        className={`flex flex-col items-center justify-center min-h-[54px] p-2 rounded-[0.5rem] transition-all text-center min-w-0 ${focusRing} ${
-                          active
-                            ? "bg-action text-white shadow-sm"
-                            : "bg-surface-container-lowest text-on-surface hover:bg-surface-container"
-                        }`}
-                      >
-                        <Icon
-                          size={18}
-                          strokeWidth={2}
-                          className={`mb-1 shrink-0 ${active ? "" : "text-fg-brand"}`}
-                          aria-hidden="true"
-                        />
-                        <span className="text-xs sm:text-[11px] font-semibold leading-tight">
-                          {r.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <p
-                  className="mt-2 text-[12px] leading-snug text-on-surface-variant"
-                  aria-live="polite"
-                >
-                  <span className="font-semibold text-on-surface">
-                    {role.title}.
-                  </span>{" "}
-                  {role.desc}
-                </p>
-              </div>
-
               <form
                 onSubmit={handleSubmit}
                 noValidate
@@ -459,7 +310,7 @@ export default function LoginPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={role.placeholder}
+                    placeholder="nama@contoh.com"
                     className={inputBase}
                   />
                 </div>
@@ -508,7 +359,7 @@ export default function LoginPage() {
                     id="login-password-help"
                     className="text-[12px] text-on-surface-variant"
                   >
-                    {role.pwdHelper}
+                    Gunakan kata sandi akun PERMATA Anda.
                   </p>
                 </div>
 
@@ -574,11 +425,25 @@ export default function LoginPage() {
                   <span>Kembali ke Beranda</span>
                 </Link>
               </form>
+
+              <div className="mt-4 p-3 rounded-[0.75rem] bg-surface-container-low border border-surface-container-high flex items-start gap-2.5 text-left">
+                <LockKeyhole
+                  size={16}
+                  strokeWidth={1.75}
+                  className="text-secondary shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <p className="text-[11.5px] text-on-surface-variant leading-relaxed">
+                  Dilindungi oleh <strong>Better Auth</strong> dengan otorisasi
+                  RBAC otomatis di server, sesi cookie HttpOnly, dan pencatatan
+                  audit keamanan.
+                </p>
+              </div>
             </>
           )}
 
           {/* Emergency support card */}
-          <div className="mt-6 p-3.5 rounded-[0.75rem] bg-[#fff7ed] border border-[#ffedd5] flex items-start gap-3 text-left">
+          <div className="mt-5 p-3.5 rounded-[0.75rem] bg-[#fff7ed] border border-[#ffedd5] flex items-start gap-3 text-left">
             <PhoneCall
               size={20}
               strokeWidth={2}

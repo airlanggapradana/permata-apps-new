@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { useCulture } from "@/context/CultureContext";
 import { useAuth } from "@/context/AuthContext";
+import { getRoleDashboardLabel } from "@/lib/rbac";
 import { HopeTree } from "@/components/HopeTree";
 import HopeTreePicker from "@/components/HopeTreePicker";
 import { TREE_STAGES } from "@/lib/treeProgress";
@@ -68,14 +69,6 @@ interface DashboardSummary {
   screeningStatus: string;
   recentTreeRewards: TreeRewardEntry[];
 }
-
-const ROLE_LABELS: Record<string, string> = {
-  CHILD: "Anak & Remaja Siaga Resiliensi",
-  PARENT_GUARDIAN: "Orang Tua & Wali Keluarga",
-  TEACHER_COUNSELOR: "Guru & Konselor Sekolah",
-  VOLUNTEER: "Relawan Pendamping Lapangan",
-  PROFESSIONAL: "Tenaga Profesional PFA",
-};
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]";
@@ -476,9 +469,9 @@ export default function Dashboard({
   }
 
   // Authenticated Dashboard matching desain_dashboard_user.html
-  const roleLabel =
-    (user?.roles?.[0] && ROLE_LABELS[user.roles[0]]) ||
-    "Pengguna Siaga Resiliensi";
+  const roleLabel = getRoleDashboardLabel(
+    user?.activeRole ?? user?.roles?.[0],
+  );
   const passportCode = summary?.passportSummary.passportCode || "PRM-AKTIF";
   const passportCompleteness =
     summary?.passportSummary.completenessPercent ?? 0;

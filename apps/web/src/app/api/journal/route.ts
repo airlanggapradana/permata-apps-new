@@ -5,6 +5,7 @@ import { isSameOriginRequest } from "@/lib/requestOrigin";
 import { JOURNAL_XP } from "@/lib/treeProgress";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { getSessionUser, getUserTreeStats } from "@/lib/auth";
+import { hasPermission } from "@/lib/rbac";
 import {
   buildJournalSystemInstruction,
   parseAiJsonResponse,
@@ -147,6 +148,18 @@ export async function GET() {
       );
     }
 
+    if (!hasPermission(session.roles, { journal: ["read_own"] })) {
+      return NextResponse.json(
+        {
+          success: false,
+          forbidden: true,
+          error:
+            "Peran aktif Anda tidak memiliki izin RBAC untuk mengakses catatan Jurnal Hikmah pribadi.",
+        },
+        { status: 403 },
+      );
+    }
+
     const sql = getDb();
 
     const rows = (await sql`
@@ -216,6 +229,18 @@ export async function POST(req: NextRequest) {
             "Silakan masuk ke akun Anda untuk menyimpan catatan jurnal pribadi.",
         },
         { status: 401 },
+      );
+    }
+
+    if (!hasPermission(session.roles, { journal: ["write_own"] })) {
+      return NextResponse.json(
+        {
+          success: false,
+          forbidden: true,
+          error:
+            "Peran aktif Anda tidak memiliki izin RBAC untuk menulis Jurnal Hikmah pribadi.",
+        },
+        { status: 403 },
       );
     }
 
