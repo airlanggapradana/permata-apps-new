@@ -2321,7 +2321,7 @@ export default function LandingPage({
             {MODULES.map((m, i) => (
               <ModuleItem key={m.title} d={i * 120}>
                 <div
-                  className={`group relative flex h-full flex-col rounded-[1.75rem] bg-white p-3 shadow-[0_10px_30px_-14px_rgba(15,45,33,0.28)] ring-1 transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_44px_-16px_rgba(15,45,33,0.35)] focus-within:ring-2 focus-within:ring-brand-500 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${m.badge ? "ring-2 ring-brand-300" : "ring-slate-900/5"}`}
+                  className={`relative flex h-full flex-col rounded-[1.75rem] bg-white p-3 shadow-[0_10px_30px_-14px_rgba(15,45,33,0.28)] ring-1 ${m.badge ? "ring-2 ring-brand-300" : "ring-slate-900/5"}`}
                 >
                   {/* Ilustrasi masuk ke dalam bingkai putih kartu */}
                   <div className="relative flex aspect-[4/3] items-end justify-center overflow-hidden rounded-[1.25rem] bg-white">
@@ -2333,7 +2333,7 @@ export default function LandingPage({
                           alt={m.image.alt}
                           loading="lazy"
                           decoding="async"
-                          className="relative h-[92%] w-auto origin-bottom object-contain transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                          className="relative h-[92%] w-auto origin-bottom object-contain"
                         />
                       </span>
                     ) : (
@@ -2391,13 +2391,9 @@ export default function LandingPage({
                         />
                         {m.note}
                       </p>
-                      {/* Link meregang: seluruh kartu bisa diklik, fokus keyboard tetap di satu link */}
-                      <ArrowLink
-                        href={m.href}
-                        className="w-full text-sm after:absolute after:inset-0 after:rounded-[1.75rem]"
-                      >
+                      <span className="block w-full text-sm font-semibold text-brand-900">
                         {m.cta}
-                      </ArrowLink>
+                      </span>
                     </div>
                   </div>
                 </div>
