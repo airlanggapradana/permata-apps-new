@@ -7,7 +7,7 @@ import { experimental_useRealtime } from "@ai-sdk/react";
 import type { AiPersona } from "@/lib/aiPersonas";
 import { detectCrisisInput } from "@/lib/aiRules";
 
-const DEFAULT_LIVE_MODEL = "gemini-3.1-flash-live-preview";
+const DEFAULT_LIVE_MODEL = "gemini-3.8-live";
 
 function getEnvLiveModel(): string {
   return (
@@ -28,12 +28,6 @@ function messageText(
     .join("");
 }
 
-function trimCaption(text: string, max = 240): string {
-  const t = text.trim();
-  if (!t) return "";
-  return t.length > max ? `${t.slice(0, max).trimEnd()}…` : t;
-}
-
 export default function GeminiLiveCompanion({
   persona,
   culture,
@@ -49,6 +43,8 @@ export default function GeminiLiveCompanion({
   const [sessionAgeNote, setSessionAgeNote] = useState(false);
   const connectedAtRef = useRef<number | null>(null);
   const hasConnectedRef = useRef(false);
+  const captureStartedRef = useRef(false);
+  const [micDenied, setMicDenied] = useState(false);
 
   // Stable model + sessionConfig + token endpoint: replacing any of these
   // tears down the session (AI SDK docs §3.3).
@@ -98,7 +94,10 @@ export default function GeminiLiveCompanion({
       }
     },
     onError: () => {
-      setError("Tidak bisa Live. Coba lagi atau kembali ke chat.");
+      // Keep a more specific mic-permission error if one is already shown.
+      setError((prev) =>
+        prev ?? "Tidak bisa Live. Coba lagi atau kembali ke chat.",
+      );
     },
   });
 
@@ -113,6 +112,72 @@ export default function GeminiLiveCompanion({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Start mic capture once connected. Google Live is turn-based (not
+  // continuous), so `connect()` alone never opens the microphone: the SDK
+  // requires an explicit `resumeAudioCapture()` call, which triggers
+  // `navigator.mediaDevices.getUserMedia()` (permission prompt) and streams
+  // PCM mic audio to Gemini. VAD/interruption stay server-side.
+  const { resumeAudioCapture, resumePlayback } = realtime;
+  useEffect(() => {
+    if (realtime.status !== "connected" || captureStartedRef.current) return;
+    captureStartedRef.current = true;
+    // Prime playback (AudioContext autoplay policy); resume from a real
+    // click in `handleMicRetry` if this early resume stays suspended.
+    void resumePlayback().catch(() => {});
+    resumeAudioCapture()
+      .then(() => {
+        setMicDenied(false);
+      })
+      .catch((err: unknown) => {
+        captureStartedRef.current = false;
+        const name = err instanceof Error ? err.name : "";
+        if (
+          name === "NotAllowedError" ||
+          name === "SecurityError" ||
+          name === "NotFoundError" ||
+          name === "OverconstrainedError" ||
+          name === "NotReadableError"
+        ) {
+          setMicDenied(true);
+          setError(
+            "Mikrofon belum aktif (izin ditolak atau tidak ada mikrofon). Izinkan mikrofon di browser lalu coba lagi, atau kembali ke chat.",
+          );
+        } else {
+          setError("Tidak bisa Live. Coba lagi atau kembali ke chat.");
+        }
+      });
+  }, [realtime.status, resumeAudioCapture, resumePlayback]);
+
+  const handleMicRetry = () => {
+    captureStartedRef.current = false;
+    // Runs inside the click gesture so AudioContext.resume() can unblock.
+    void resumePlayback().catch(() => {});
+    resumeAudioCapture()
+      .then(() => {
+        captureStartedRef.current = true;
+        setMicDenied(false);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        captureStartedRef.current = false;
+        const name = err instanceof Error ? err.name : "";
+        if (
+          name === "NotAllowedError" ||
+          name === "SecurityError" ||
+          name === "NotFoundError" ||
+          name === "OverconstrainedError" ||
+          name === "NotReadableError"
+        ) {
+          setMicDenied(true);
+          setError(
+            "Mikrofon belum aktif (izin ditolak atau tidak ada mikrofon). Izinkan mikrofon di browser lalu coba lagi, atau kembali ke chat.",
+          );
+        } else {
+          setError("Tidak bisa Live. Coba lagi atau kembali ke chat.");
+        }
+      });
+  };
 
   // Track session age for the ~10 min WebSocket reset / 15 min hard cap.
   useEffect(() => {
@@ -134,10 +199,14 @@ export default function GeminiLiveCompanion({
     .find((m) => m.role === "assistant");
 
   const latestUserText = messageText(latestUser);
-  const userCaption = trimCaption(latestUserText);
-  const assistantCaption = trimCaption(messageText(latestAssistant));
+  const assistantCaption = messageText(latestAssistant);
 
   // Client regex monitor on latest user transcript (zero model cost).
+  // Kept running silently even though the user caption is not displayed:
+  // Gemini input STT auto-detects language and is unreliable for
+  // Indonesian/Acehnese-Dayak code-switched child speech (the model still
+  // understands the raw audio) — so we never surface it, but crisis
+  // detection still needs it.
   const regexCrisis =
     latestUserText !== "" && detectCrisisInput(latestUserText) != null;
   const crisis = toolCrisis || regexCrisis;
@@ -147,6 +216,7 @@ export default function GeminiLiveCompanion({
   const isError = realtime.status === "error";
 
   const handleExit = () => {
+    realtime.stopAudioCapture();
     realtime.disconnect();
     onExit();
   };
@@ -209,23 +279,31 @@ export default function GeminiLiveCompanion({
             ? `${persona.name} sedang bicara…`
             : realtime.isCapturing
               ? "Aku mendengarkan kamu…"
-              : isConnecting
-                ? "Menyiapkan suara…"
-                : "Bicara dengan natural, dengarkan suara temanmu."}
+              : micDenied
+                ? "Mikrofon belum aktif. Izinkan akses mikrofon lalu coba lagi."
+                : isConnecting
+                  ? "Menyiapkan suara…"
+                  : "Bicara dengan natural, dengarkan suara temanmu."}
         </p>
+        {micDenied && (
+          <button
+            type="button"
+            onClick={handleMicRetry}
+            className="min-h-11 px-4 py-2 rounded-xl bg-action text-white font-label-md font-semibold hover:bg-action-hover shadow-sm transition-transform active:scale-95 text-sm inline-flex items-center justify-center gap-2"
+          >
+            <span className="material-symbols-outlined text-[18px]">mic</span>
+            <span>Coba Nyalakan Mikrofon</span>
+          </button>
+        )}
       </div>
 
-      {/* Live captions (rolling, latest only) */}
+      {/* Live caption — assistant output only. The user's own transcript is
+          intentionally not shown: Gemini input STT frequently mistranscribes
+          Indonesian/dialect child speech (wrong language), while the model
+          itself listens to the raw audio and understands fine. The assistant
+          caption is the model's own text, so it stays accurate. */}
       <div className="flex flex-col gap-2">
-        <div className="p-3 rounded-xl bg-white border border-line min-h-[3.5rem]">
-          <span className="font-headline-sm text-xs font-bold text-[#012d1d] block mb-1">
-            Kamu
-          </span>
-          <p className="text-sm text-[#191c1e] leading-relaxed">
-            {userCaption || "…"}
-          </p>
-        </div>
-        <div className="p-3 rounded-xl bg-tint/60 border border-line min-h-[3.5rem]">
+        <div className="p-3 rounded-xl bg-tint/60 border border-line min-h-[5rem]">
           <span className="font-headline-sm text-xs font-bold text-fg-brand block mb-1">
             {persona.name}
           </span>
