@@ -102,7 +102,6 @@ export default function GeminiLiveCompanion({
     },
   });
 
-  // Connect on mount (once), disconnect on unmount.
   useEffect(() => {
     if (hasConnectedRef.current) return;
     hasConnectedRef.current = true;
@@ -111,7 +110,6 @@ export default function GeminiLiveCompanion({
     });
     return () => {
       hasConnectedRef.current = false;
-      realtime.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
