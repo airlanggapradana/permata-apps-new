@@ -1,0 +1,659 @@
+{
+  "source": "BNPB - DIBI",
+  "url": "https://dibi.bnpb.go.id/",
+  "retrievedAt": "2026-12-09",
+  "latestCompleteYear": 2025,
+  "regions": {
+    "nasional": {
+      "byYear": [
+        {
+          "year": 2008,
+          "kejadian": 927.9999978840351,
+          "meninggal": 264,
+          "hilang": 40,
+          "terluka": 70606,
+          "terdampakMengungsi": 5254147,
+          "rumahRusak": 64331
+        },
+        {
+          "year": 2009,
+          "kejadian": 1245.0000019967556,
+          "meninggal": 1614,
+          "hilang": 153,
+          "terluka": 5160,
+          "terdampakMengungsi": 5533241,
+          "rumahRusak": 571534
+        },
+        {
+          "year": 2010,
+          "kejadian": 1944.999993801117,
+          "meninggal": 1630,
+          "hilang": 277,
+          "terluka": 35730,
+          "terdampakMengungsi": 1663103,
+          "rumahRusak": 59501
+        },
+        {
+          "year": 2011,
+          "kejadian": 1618.9999979287386,
+          "meninggal": 359,
+          "hilang": 69,
+          "terluka": 692,
+          "terdampakMengungsi": 475529,
+          "rumahRusak": 73643
+        },
+        {
+          "year": 2012,
+          "kejadian": 1780.0000009983778,
+          "meninggal": 282,
+          "hilang": 38,
+          "terluka": 1198,
+          "terdampakMengungsi": 954241,
+          "rumahRusak": 54060
+        },
+        {
+          "year": 2013,
+          "kejadian": 1680.9999978169799,
+          "meninggal": 468,
+          "hilang": 44,
+          "terluka": 3410,
+          "terdampakMengungsi": 3893471,
+          "rumahRusak": 89838
+        },
+        {
+          "year": 2014,
+          "kejadian": 1960.9999999850988,
+          "meninggal": 532,
+          "hilang": 72,
+          "terluka": 2104,
+          "terdampakMengungsi": 2814265,
+          "rumahRusak": 55496
+        },
+        {
+          "year": 2015,
+          "kejadian": 1693.9999989718199,
+          "meninggal": 219,
+          "hilang": 57,
+          "terluka": 370,
+          "terdampakMengungsi": 1227929,
+          "rumahRusak": 25532
+        },
+        {
+          "year": 2016,
+          "kejadian": 2305.9999989569187,
+          "meninggal": 482,
+          "hilang": 96,
+          "terluka": 2675,
+          "terdampakMengungsi": 3162491,
+          "rumahRusak": 47798
+        },
+        {
+          "year": 2017,
+          "kejadian": 2865.9999990165234,
+          "meninggal": 309,
+          "hilang": 69,
+          "terluka": 1042,
+          "terdampakMengungsi": 3674369,
+          "rumahRusak": 49731
+        },
+        {
+          "year": 2018,
+          "kejadian": 3401,
+          "meninggal": 5500,
+          "hilang": 764,
+          "terluka": 21218,
+          "terdampakMengungsi": 10417179,
+          "rumahRusak": 370160
+        },
+        {
+          "year": 2019,
+          "kejadian": 3828.9999999999995,
+          "meninggal": 517,
+          "hilang": 112,
+          "terluka": 3515,
+          "terdampakMengungsi": 6141144,
+          "rumahRusak": 73941
+        },
+        {
+          "year": 2020,
+          "kejadian": 4649.000000000002,
+          "meninggal": 376,
+          "hilang": 42,
+          "terluka": 619,
+          "terdampakMengungsi": 6796334,
+          "rumahRusak": 65744
+        },
+        {
+          "year": 2021,
+          "kejadian": 5402.000000000004,
+          "meninggal": 728,
+          "hilang": 87,
+          "terluka": 14914,
+          "terdampakMengungsi": 8259307,
+          "rumahRusak": 158658
+        },
+        {
+          "year": 2022,
+          "kejadian": 3544.0000000000005,
+          "meninggal": 858,
+          "hilang": 37,
+          "terluka": 8733,
+          "terdampakMengungsi": 6087878,
+          "rumahRusak": 95403
+        },
+        {
+          "year": 2023,
+          "kejadian": 5400,
+          "meninggal": 275,
+          "hilang": 33,
+          "terluka": 5795,
+          "terdampakMengungsi": 8491288,
+          "rumahRusak": 47214
+        },
+        {
+          "year": 2024,
+          "kejadian": 3636,
+          "meninggal": 579,
+          "hilang": 65,
+          "terluka": 11624,
+          "terdampakMengungsi": 8143524,
+          "rumahRusak": 82298
+        },
+        {
+          "year": 2025,
+          "kejadian": 9305.45,
+          "meninggal": 2037,
+          "hilang": 252,
+          "terluka": 11532,
+          "terdampakMengungsi": 13091580,
+          "rumahRusak": 293336
+        },
+        {
+          "year": 2026,
+          "kejadian": 3658,
+          "meninggal": 688,
+          "hilang": 42,
+          "terluka": 3793,
+          "terdampakMengungsi": 6508764,
+          "rumahRusak": 167379
+        }
+      ],
+      "byType": [
+        {
+          "jenis": "Banjir",
+          "kejadian": 2995
+        },
+        {
+          "jenis": "Cuaca ekstrem",
+          "kejadian": 2434.5
+        },
+        {
+          "jenis": "Kebakaran hutan dan lahan",
+          "kejadian": 1516.75
+        },
+        {
+          "jenis": "Longsor",
+          "kejadian": 1171
+        },
+        {
+          "jenis": "Kebakaran permukiman",
+          "kejadian": 881
+        },
+        {
+          "jenis": "Gempabumi",
+          "kejadian": 90.19999999999999
+        },
+        {
+          "jenis": "Gelombang pasang / Abrasi",
+          "kejadian": 74
+        },
+        {
+          "jenis": "Kekeringan",
+          "kejadian": 56
+        },
+        {
+          "jenis": "Lainnya",
+          "kejadian": 49
+        },
+        {
+          "jenis": "Erupsi gunung api",
+          "kejadian": 21
+        },
+        {
+          "jenis": "Epidemi - Wabah penyakit",
+          "kejadian": 7
+        },
+        {
+          "jenis": "Konflik sosial",
+          "kejadian": 5
+        },
+        {
+          "jenis": "Gagal teknologi",
+          "kejadian": 4
+        },
+        {
+          "jenis": "Tsunami",
+          "kejadian": 1
+        }
+      ]
+    },
+    "aceh": {
+      "byYear": [
+        {
+          "year": 2008,
+          "kejadian": 27.0000019967556,
+          "meninggal": 14,
+          "hilang": 1,
+          "terluka": 302,
+          "terdampakMengungsi": 152457,
+          "rumahRusak": 3521
+        },
+        {
+          "year": 2009,
+          "kejadian": 124,
+          "meninggal": 5,
+          "hilang": 1,
+          "terluka": 97,
+          "terdampakMengungsi": 47806,
+          "rumahRusak": 1460
+        },
+        {
+          "year": 2010,
+          "kejadian": 52.99999898672104,
+          "meninggal": 16,
+          "hilang": 1,
+          "terluka": 140,
+          "terdampakMengungsi": 44196,
+          "rumahRusak": 1971
+        },
+        {
+          "year": 2011,
+          "kejadian": 44.400000005960464,
+          "meninggal": 14,
+          "hilang": 0,
+          "terluka": 2,
+          "terdampakMengungsi": 43055,
+          "rumahRusak": 6219
+        },
+        {
+          "year": 2012,
+          "kejadian": 77.88888800144196,
+          "meninggal": 16,
+          "hilang": 2,
+          "terluka": 28,
+          "terdampakMengungsi": 48131,
+          "rumahRusak": 2027
+        },
+        {
+          "year": 2013,
+          "kejadian": 66,
+          "meninggal": 50,
+          "hilang": 0,
+          "terluka": 2548,
+          "terdampakMengungsi": 238834,
+          "rumahRusak": 21291
+        },
+        {
+          "year": 2014,
+          "kejadian": 57,
+          "meninggal": 5,
+          "hilang": 1,
+          "terluka": 4,
+          "terdampakMengungsi": 180732,
+          "rumahRusak": 517
+        },
+        {
+          "year": 2015,
+          "kejadian": 90,
+          "meninggal": 10,
+          "hilang": 2,
+          "terluka": 9,
+          "terdampakMengungsi": 298320,
+          "rumahRusak": 1778
+        },
+        {
+          "year": 2016,
+          "kejadian": 82.99999895691872,
+          "meninggal": 113,
+          "hilang": 1,
+          "terluka": 944,
+          "terdampakMengungsi": 571029,
+          "rumahRusak": 11534
+        },
+        {
+          "year": 2017,
+          "kejadian": 91,
+          "meninggal": 4,
+          "hilang": 3,
+          "terluka": 390,
+          "terdampakMengungsi": 210905,
+          "rumahRusak": 756
+        },
+        {
+          "year": 2018,
+          "kejadian": 219,
+          "meninggal": 23,
+          "hilang": 0,
+          "terluka": 44,
+          "terdampakMengungsi": 222685,
+          "rumahRusak": 961
+        },
+        {
+          "year": 2019,
+          "kejadian": 180,
+          "meninggal": 0,
+          "hilang": 0,
+          "terluka": 13,
+          "terdampakMengungsi": 72993,
+          "rumahRusak": 719
+        },
+        {
+          "year": 2020,
+          "kejadian": 363.99999999999994,
+          "meninggal": 12,
+          "hilang": 6,
+          "terluka": 9,
+          "terdampakMengungsi": 225449,
+          "rumahRusak": 941
+        },
+        {
+          "year": 2021,
+          "kejadian": 280,
+          "meninggal": 9,
+          "hilang": 1,
+          "terluka": 5,
+          "terdampakMengungsi": 276711,
+          "rumahRusak": 547
+        },
+        {
+          "year": 2022,
+          "kejadian": 222,
+          "meninggal": 12,
+          "hilang": 2,
+          "terluka": 0,
+          "terdampakMengungsi": 763740,
+          "rumahRusak": 1032
+        },
+        {
+          "year": 2023,
+          "kejadian": 236,
+          "meninggal": 8,
+          "hilang": 3,
+          "terluka": 7,
+          "terdampakMengungsi": 357629,
+          "rumahRusak": 1689
+        },
+        {
+          "year": 2024,
+          "kejadian": 104,
+          "meninggal": 9,
+          "hilang": 0,
+          "terluka": 3,
+          "terdampakMengungsi": 251138,
+          "rumahRusak": 377
+        },
+        {
+          "year": 2025,
+          "kejadian": 256,
+          "meninggal": 575,
+          "hilang": 30,
+          "terluka": 5436,
+          "terdampakMengungsi": 3562413,
+          "rumahRusak": 198211
+        },
+        {
+          "year": 2026,
+          "kejadian": 211,
+          "meninggal": 7,
+          "hilang": 0,
+          "terluka": 27,
+          "terdampakMengungsi": 182797,
+          "rumahRusak": 2150
+        }
+      ],
+      "byType": [
+        {
+          "jenis": "Kebakaran hutan dan lahan",
+          "kejadian": 100
+        },
+        {
+          "jenis": "Banjir",
+          "kejadian": 66
+        },
+        {
+          "jenis": "Cuaca ekstrem",
+          "kejadian": 39
+        },
+        {
+          "jenis": "Kebakaran permukiman",
+          "kejadian": 31
+        },
+        {
+          "jenis": "Longsor",
+          "kejadian": 15
+        },
+        {
+          "jenis": "Gempabumi",
+          "kejadian": 4
+        },
+        {
+          "jenis": "Gelombang pasang / Abrasi",
+          "kejadian": 1
+        }
+      ]
+    },
+    "kalimantan": {
+      "byYear": [
+        {
+          "year": 2008,
+          "kejadian": 88,
+          "meninggal": 19,
+          "hilang": 1,
+          "terluka": 998,
+          "terdampakMengungsi": 4553677,
+          "rumahRusak": 435
+        },
+        {
+          "year": 2009,
+          "kejadian": 81,
+          "meninggal": 1,
+          "hilang": 0,
+          "terluka": 0,
+          "terdampakMengungsi": 4403438,
+          "rumahRusak": 513
+        },
+        {
+          "year": 2010,
+          "kejadian": 127.99999895691872,
+          "meninggal": 44,
+          "hilang": 11,
+          "terluka": 365,
+          "terdampakMengungsi": 260082,
+          "rumahRusak": 746
+        },
+        {
+          "year": 2011,
+          "kejadian": 77,
+          "meninggal": 7,
+          "hilang": 0,
+          "terluka": 23,
+          "terdampakMengungsi": 153717,
+          "rumahRusak": 2610
+        },
+        {
+          "year": 2012,
+          "kejadian": 132,
+          "meninggal": 19,
+          "hilang": 0,
+          "terluka": 37,
+          "terdampakMengungsi": 142706,
+          "rumahRusak": 1383
+        },
+        {
+          "year": 2013,
+          "kejadian": 141.99999691545963,
+          "meninggal": 11,
+          "hilang": 2,
+          "terluka": 9,
+          "terdampakMengungsi": 259305,
+          "rumahRusak": 5645
+        },
+        {
+          "year": 2014,
+          "kejadian": 99,
+          "meninggal": 32,
+          "hilang": 1,
+          "terluka": 221,
+          "terdampakMengungsi": 55967,
+          "rumahRusak": 531
+        },
+        {
+          "year": 2015,
+          "kejadian": 106,
+          "meninggal": 20,
+          "hilang": 0,
+          "terluka": 19,
+          "terdampakMengungsi": 62684,
+          "rumahRusak": 834
+        },
+        {
+          "year": 2016,
+          "kejadian": 262,
+          "meninggal": 10,
+          "hilang": 1,
+          "terluka": 9,
+          "terdampakMengungsi": 106297,
+          "rumahRusak": 800
+        },
+        {
+          "year": 2017,
+          "kejadian": 181,
+          "meninggal": 9,
+          "hilang": 1,
+          "terluka": 14,
+          "terdampakMengungsi": 570515,
+          "rumahRusak": 478
+        },
+        {
+          "year": 2018,
+          "kejadian": 321,
+          "meninggal": 7,
+          "hilang": 1,
+          "terluka": 7,
+          "terdampakMengungsi": 175987,
+          "rumahRusak": 1665
+        },
+        {
+          "year": 2019,
+          "kejadian": 349,
+          "meninggal": 23,
+          "hilang": 5,
+          "terluka": 13,
+          "terdampakMengungsi": 244016,
+          "rumahRusak": 985
+        },
+        {
+          "year": 2020,
+          "kejadian": 555,
+          "meninggal": 25,
+          "hilang": 10,
+          "terluka": 15,
+          "terdampakMengungsi": 947720,
+          "rumahRusak": 1659
+        },
+        {
+          "year": 2021,
+          "kejadian": 614,
+          "meninggal": 73,
+          "hilang": 2,
+          "terluka": 971,
+          "terdampakMengungsi": 2492350,
+          "rumahRusak": 21841
+        },
+        {
+          "year": 2022,
+          "kejadian": 309,
+          "meninggal": 17,
+          "hilang": 2,
+          "terluka": 14,
+          "terdampakMengungsi": 1092864,
+          "rumahRusak": 381
+        },
+        {
+          "year": 2023,
+          "kejadian": 1184.0000000000002,
+          "meninggal": 8,
+          "hilang": 1,
+          "terluka": 56,
+          "terdampakMengungsi": 1003810,
+          "rumahRusak": 2168
+        },
+        {
+          "year": 2024,
+          "kejadian": 309,
+          "meninggal": 13,
+          "hilang": 1,
+          "terluka": 5,
+          "terdampakMengungsi": 913664,
+          "rumahRusak": 1150
+        },
+        {
+          "year": 2025,
+          "kejadian": 1084,
+          "meninggal": 103,
+          "hilang": 6,
+          "terluka": 37,
+          "terdampakMengungsi": 1955598,
+          "rumahRusak": 1982
+        },
+        {
+          "year": 2026,
+          "kejadian": 324,
+          "meninggal": 6,
+          "hilang": 0,
+          "terluka": 6,
+          "terdampakMengungsi": 314097,
+          "rumahRusak": 478
+        }
+      ],
+      "byType": [
+        {
+          "jenis": "Kebakaran hutan dan lahan",
+          "kejadian": 464.9999999999999
+        },
+        {
+          "jenis": "Banjir",
+          "kejadian": 319
+        },
+        {
+          "jenis": "Kebakaran permukiman",
+          "kejadian": 126
+        },
+        {
+          "jenis": "Longsor",
+          "kejadian": 69
+        },
+        {
+          "jenis": "Cuaca ekstrem",
+          "kejadian": 57
+        },
+        {
+          "jenis": "Lainnya",
+          "kejadian": 21
+        },
+        {
+          "jenis": "Gempabumi",
+          "kejadian": 20
+        },
+        {
+          "jenis": "Gelombang pasang / Abrasi",
+          "kejadian": 5
+        },
+        {
+          "jenis": "Kekeringan",
+          "kejadian": 2
+        }
+      ]
+    }
+  }
+}
