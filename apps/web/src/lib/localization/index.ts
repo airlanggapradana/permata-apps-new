@@ -2,7 +2,15 @@ import { acehCulture } from "./aceh";
 import { kalimantanCulture } from "./kalimantan";
 import type { CultureConfig, CultureId } from "./types";
 
-export type { CultureConfig, CultureId, CultureHero, CultureIllustrations, CultureCopy } from "./types";
+export type {
+  CultureConfig,
+  CultureId,
+  CultureHero,
+  CultureIllustrations,
+  CultureFeatureCopy,
+  CultureCopy,
+  CultureOrnament,
+} from "./types";
 
 export const CULTURES: Record<CultureId, CultureConfig> = {
   aceh: acehCulture,
