@@ -23,9 +23,9 @@ const DEFAULT_LIVE_MODEL = "gemini-3.8-live";
 /** Server-locked voice per persona (Gemini prebuilt voice names). */
 const PERSONA_VOICES: Record<AiPersonaId, string> = {
   opi: "Puck",
-  safi: "Kore",
-  ami: "Aoede",
-  cici: "Charon",
+  safi: "Erinome",
+  ami: "Sulafat",
+  cici: "Zephyr",
 };
 
 const tools = {
