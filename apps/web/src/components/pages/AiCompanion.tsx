@@ -15,6 +15,7 @@ import {
   buildPersonaGreeting,
   getPersona,
 } from "@/lib/aiPersonas";
+import GeminiLiveCompanion from "@/components/pages/GeminiLiveCompanion";
 
 const crisisKeywords = [
   "bunuh diri",
@@ -121,8 +122,7 @@ export default function AiCompanion() {
 
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [liveMode, setLiveMode] = useState(false);
   const [breathingActive, setBreathingActive] = useState(false);
   const [breathPhaseIndex, setBreathPhaseIndex] = useState(0);
 
@@ -215,15 +215,6 @@ export default function AiCompanion() {
     }, 4000);
     return () => clearInterval(interval);
   }, [breathingActive]);
-
-  // Recording timer ticker
-  useEffect(() => {
-    if (!isRecording) return;
-    const interval = setInterval(() => {
-      setRecordingSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isRecording]);
 
   const breathingPhases = [
     "Tarik napas perlahan lewat hidung (4 detik)...",
@@ -416,6 +407,7 @@ export default function AiCompanion() {
 
   const handleSelectPersona = (id: AiPersonaId) => {
     if (id === personaId || loading) return;
+    if (liveMode) setLiveMode(false);
     const next = getPersona(id);
     const hasConversation = messages.some((m) => m.role === "user");
     const greeting = buildGreetingMessage(
@@ -435,29 +427,9 @@ export default function AiCompanion() {
     }
   };
 
-  const toggleMicRecording = () => {
-    if (!isRecording) {
-      setRecordingSeconds(0);
-      setIsRecording(true);
-    } else {
-      setIsRecording(false);
-      setRecordingSeconds(0);
-      // Simulate speech-to-text input
-      const sampleVoicePrompts = [
-        "Tadi malam terdengar gemuruh angin kencang di posko, saya merasa sangat takut dan dada berdebar.",
-        "Aku kangen suasana rumah dan bermain bersama teman sekolah.",
-        "Bagaimana cara menenangkan diri saat tiba-tiba merasa panik?",
-      ];
-      const randomPrompt =
-        sampleVoicePrompts[
-          Math.floor(Math.random() * sampleVoicePrompts.length)
-        ];
-      setInput(randomPrompt);
-    }
-  };
-
   const handleResetSession = () => {
     if (confirm("Mulai sesi percakapan pendampingan baru yang bersih?")) {
+      if (liveMode) setLiveMode(false);
       setMessages([
         {
           id: `msg-reset-${msgCountRef.current++}`,
@@ -746,7 +718,10 @@ ${buildPersonaGreeting(persona)}`,
                       <div className="inline-flex p-1 rounded-xl bg-[#eceef0] gap-1 flex-1 sm:flex-initial">
                         <button
                           type="button"
-                          onClick={() => setCulture("aceh")}
+                          onClick={() => {
+                            if (liveMode) setLiveMode(false);
+                            setCulture("aceh");
+                          }}
                           className={`flex-1 sm:flex-initial min-h-11 sm:min-h-9 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
                             culture === "aceh"
                               ? "bg-white text-fg-brand shadow-sm"
@@ -759,7 +734,10 @@ ${buildPersonaGreeting(persona)}`,
                         </button>
                         <button
                           type="button"
-                          onClick={() => setCulture("kalimantan")}
+                          onClick={() => {
+                            if (liveMode) setLiveMode(false);
+                            setCulture("kalimantan");
+                          }}
                           className={`flex-1 sm:flex-initial min-h-11 sm:min-h-9 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 ${
                             culture === "kalimantan"
                               ? "bg-white text-fg-brand shadow-sm font-semibold"
@@ -801,6 +779,14 @@ ${buildPersonaGreeting(persona)}`,
                     </span>
                   </div>
 
+                  {liveMode ? (
+                    <GeminiLiveCompanion
+                      persona={persona}
+                      culture={culture}
+                      onExit={() => setLiveMode(false)}
+                    />
+                  ) : (
+                    <>
                   {/* Conversation Stream Area */}
                   <div
                     ref={streamRef}
@@ -1105,45 +1091,13 @@ ${buildPersonaGreeting(persona)}`,
 
                   {/* Chat Input Area */}
                   <div className="p-3 sm:p-4 md:p-6 bg-[#f2f4f6] flex flex-col gap-2 border-t border-line shrink-0">
-                    {isRecording && (
-                      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#ffdad6] text-[#93000a] text-xs font-semibold animate-pulse">
-                        <span className="flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-red-600 shrink-0"></span>
-                          Merekam Suara (0:
-                          {recordingSeconds < 10
-                            ? `0${recordingSeconds}`
-                            : recordingSeconds}
-                          )... Klik mic lagi untuk selesai.
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setIsRecording(false)}
-                          className="underline min-h-11 px-2"
-                        >
-                          Batal
-                        </button>
-                      </div>
-                    )}
-
                     <div className="relative flex items-center gap-2 sm:gap-3">
                       <button
                         type="button"
-                        onClick={toggleMicRecording}
-                        aria-label={
-                          isRecording
-                            ? "Berhenti Merekam"
-                            : "Gunakan Catatan Suara"
-                        }
-                        className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-all ${
-                          isRecording
-                            ? "bg-[#ba1a1a] text-white animate-pulse"
-                            : "bg-white text-[#414844] hover:text-fg-brand"
-                        }`}
-                        title={
-                          isRecording
-                            ? "Berhenti Merekam"
-                            : "Gunakan Catatan Suara (Voice Note)"
-                        }
+                        onClick={() => setLiveMode(true)}
+                        aria-label="Gunakan Catatan Suara"
+                        className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-all bg-white text-[#414844] hover:text-fg-brand"
+                        title="Gunakan Catatan Suara (Voice Note)"
                       >
                         <span className="material-symbols-outlined text-[22px]">
                           mic
@@ -1221,6 +1175,8 @@ ${buildPersonaGreeting(persona)}`,
                       </span>
                     </div>
                   </div>
+                    </>
+                  )}
                 </div>
               </AnimatedSection>
 
