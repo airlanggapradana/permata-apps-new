@@ -58,6 +58,20 @@ export default function GeminiLiveCompanion({
       inputAudioTranscription: {},
       outputAudioTranscription: {},
       outputModalities: ["audio"] as Array<"text" | "audio">,
+      // Mirror of the server-side VAD tuning in
+      // `app/api/realtime/setup/route.ts`: on connect the SDK also sends a
+      // `session-update` carrying THIS client sessionConfig, so the tuning
+      // must be present here too — otherwise the update would re-send a
+      // setup without it and reset server VAD to defaults. Keep values in
+      // sync with the route (not a secret, just tuning).
+      providerOptions: {
+        realtimeInputConfig: {
+          automaticActivityDetection: {
+            silenceDurationMs: 1200,
+            prefixPaddingMs: 300,
+          },
+        },
+      },
     }),
     [],
   );

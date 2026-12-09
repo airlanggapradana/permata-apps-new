@@ -18,7 +18,7 @@ import {
 
 export const maxDuration = 60;
 
-const DEFAULT_LIVE_MODEL = "gemini-3.1-flash-live-preview";
+const DEFAULT_LIVE_MODEL = "gemini-3.8-live";
 
 /** Server-locked voice per persona (Gemini prebuilt voice names). */
 const PERSONA_VOICES: Record<AiPersonaId, string> = {
@@ -198,6 +198,26 @@ export async function POST(req: NextRequest) {
         outputAudioTranscription: {},
         outputModalities: ["audio"],
         tools: toolDefinitions,
+        // Server-side VAD (turn detection) tuning for child speakers.
+        // The AI SDK's normalized `turnDetection` field is not mapped by the
+        // Google adapter (silently dropped), so the tuning goes through
+        // `providerOptions`, which `buildGoogleSessionConfig` merges into the
+        // token's locked `bidiGenerateContentSetup` via
+        // `Object.assign(setup, restProviderOptions)`.
+        // - `silenceDurationMs`: trailing silence before a turn is closed.
+        //   Raised so mid-sentence pauses (thinking, breathing, fillers)
+        //   don't cut the child off; cost is slightly slower responses.
+        // - `prefixPaddingMs`: audio kept before detected speech onset, so
+        //   first syllables of short/quiet words ("iya", "tidak") aren't
+        //   clipped.
+        providerOptions: {
+          realtimeInputConfig: {
+            automaticActivityDetection: {
+              silenceDurationMs: 1200,
+              prefixPaddingMs: 300,
+            },
+          },
+        },
       },
     });
 
