@@ -32,6 +32,16 @@ const NAV_LINKS = [
   { href: "/offline-survival", label: "Siaga Offline" },
 ];
 
+const LANDING_SECTIONS = [
+  { id: "home", label: "Beranda" },
+  { id: "about", label: "Tentang" },
+  { id: "statistik-bencana", label: "Statistik" },
+  { id: "fase-bencana", label: "Fase" },
+  { id: "programs", label: "Modul" },
+  { id: "calculator", label: "Hope Tree" },
+  { id: "game-showcase", label: "Game" },
+] as const;
+
 const LOCATIONS = [
   { key: "aceh", label: "Aceh", note: "Meuseuraya" },
   { key: "kalimantan", label: "Kalimantan", note: "Gotong Royong Dayak" },
@@ -318,6 +328,14 @@ export default function Navbar({
   const [scrolled, setScrolled] = useState(false);
   const [overHero, setOverHero] = useState(true);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>("home");
+  const [indicator, setIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+  const landingNavRef = useRef<HTMLElement>(null);
+  const landingItemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const progressRef = useRef<HTMLSpanElement>(null);
   const { culture, setCulture } = useCulture();
   const { user, isLoading: authLoading, logout } = useAuth();
@@ -338,6 +356,55 @@ export default function Navbar({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
+
+  // Lacak section aktif di halaman landing untuk garis aksen navbar yang bergeser halus.
+  useEffect(() => {
+    if (!isLanding) return;
+    let raf = 0;
+    const updateActive = () => {
+      raf = 0;
+      const threshold = window.innerHeight * 0.45;
+      let current: string = LANDING_SECTIONS[0].id;
+      for (const sec of LANDING_SECTIONS) {
+        const el = document.getElementById(sec.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= threshold) {
+          current = sec.id;
+        }
+      }
+      setActiveSection((prev) => (prev === current ? prev : current));
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(updateActive);
+    };
+    updateActive();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [isLanding]);
+
+  useEffect(() => {
+    if (!isLanding) return;
+    const measure = () => {
+      const el = landingItemRefs.current[activeSection];
+      if (!el) return;
+      setIndicator({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [isLanding, activeSection]);
+
+  const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    setActiveSection(id);
+    closeMenu();
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   // Sembunyikan bottom nav saat keyboard virtual terbuka di perangkat seluler (aman-SSR).
   useEffect(() => {
@@ -486,23 +553,62 @@ export default function Navbar({
           </Link>
 
           <nav
+            ref={landingNavRef}
             aria-label="Navigasi utama"
-            className={`hidden lg:flex items-center gap-8 text-sm font-semibold transition-colors duration-300 ${dark ? "text-white/90" : "text-slate-700"
+            className={`hidden lg:flex relative items-center ${isLanding ? "gap-6" : "gap-8"} text-sm font-semibold transition-colors duration-300 ${dark ? "text-white/90" : "text-slate-700"
               }`}
           >
-            {NAV_LINKS.map((link) => {
-              const isActive = currentPath === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`relative py-2 rounded-sm transition-colors duration-200 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:transition-transform after:duration-300 hover:after:scale-x-100 motion-reduce:after:transition-none ${ring} ${navLinkTone(isActive)}`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
+            {isLanding ? (
+              <>
+                {LANDING_SECTIONS.map((sec) => {
+                  const isActive = activeSection === sec.id;
+                  return (
+                    <a
+                      key={sec.id}
+                      ref={(el) => {
+                        landingItemRefs.current[sec.id] = el;
+                      }}
+                      href={`#${sec.id}`}
+                      onClick={(e) => scrollToSection(e, sec.id)}
+                      aria-current={isActive ? "location" : undefined}
+                      className={`relative py-2 rounded-sm transition-colors duration-200 ${ring} ${dark
+                        ? isActive
+                          ? "text-white"
+                          : "text-white/80 hover:text-white"
+                        : isActive
+                          ? "text-brand-800"
+                          : "hover:text-brand-800"
+                        }`}
+                    >
+                      {sec.label}
+                    </a>
+                  );
+                })}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: indicator.width,
+                    transform: `translateX(${indicator.left}px)`,
+                  }}
+                  className={`pointer-events-none absolute bottom-0 left-0 h-0.5 rounded-full transition-[transform,width,opacity,background-color] duration-300 ease-out motion-reduce:transition-none ${indicator.ready ? "opacity-100" : "opacity-0"
+                    } ${dark ? "bg-white" : "bg-brand-700"}`}
+                />
+              </>
+            ) : (
+              NAV_LINKS.map((link) => {
+                const isActive = currentPath === link.href;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`relative py-2 rounded-sm transition-colors duration-200 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:transition-transform after:duration-300 hover:after:scale-x-100 motion-reduce:after:transition-none ${ring} ${navLinkTone(isActive)}`}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })
+            )}
           </nav>
 
           <div className="hidden lg:flex items-center gap-3 shrink-0">
@@ -644,24 +750,43 @@ export default function Navbar({
                 aria-label="Navigasi utama (seluler)"
                 className="flex flex-col"
               >
-                {[...NAV_LINKS, ...MOBILE_EXTRA_LINKS].map((link, i) => {
-                  const isActive = currentPath === link.href;
-                  return (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      onClick={closeMenu}
-                      aria-current={isActive ? "page" : undefined}
-                      style={{ transitionDelay: menuOpen ? `${40 + i * 35}ms` : "0ms" }}
-                      className={`flex items-center min-h-12 text-base font-medium rounded-lg px-2 transition-all duration-300 ${ease} ${focusRing} ${menuOpen
-                        ? "opacity-100 translate-y-0"
-                        : "opacity-0 -translate-y-2"
-                        } ${isActive ? "text-brand-800 bg-brand-50 font-semibold" : "text-slate-800 hover:bg-slate-50 hover:text-brand-700"}`}
-                    >
-                      {link.label}
-                    </Link>
-                  );
-                })}
+                {isLanding
+                  ? LANDING_SECTIONS.map((sec, i) => {
+                    const isActive = activeSection === sec.id;
+                    return (
+                      <a
+                        key={sec.id}
+                        href={`#${sec.id}`}
+                        onClick={(e) => scrollToSection(e, sec.id)}
+                        aria-current={isActive ? "location" : undefined}
+                        style={{ transitionDelay: menuOpen ? `${40 + i * 35}ms` : "0ms" }}
+                        className={`flex items-center min-h-12 text-base font-medium rounded-lg px-2 transition-all duration-300 ${ease} ${focusRing} ${menuOpen
+                          ? "opacity-100 translate-y-0"
+                          : "opacity-0 -translate-y-2"
+                          } ${isActive ? "text-brand-800 bg-brand-50 font-semibold" : "text-slate-800 hover:bg-slate-50 hover:text-brand-700"}`}
+                      >
+                        {sec.label}
+                      </a>
+                    );
+                  })
+                  : [...NAV_LINKS, ...MOBILE_EXTRA_LINKS].map((link, i) => {
+                    const isActive = currentPath === link.href;
+                    return (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={closeMenu}
+                        aria-current={isActive ? "page" : undefined}
+                        style={{ transitionDelay: menuOpen ? `${40 + i * 35}ms` : "0ms" }}
+                        className={`flex items-center min-h-12 text-base font-medium rounded-lg px-2 transition-all duration-300 ${ease} ${focusRing} ${menuOpen
+                          ? "opacity-100 translate-y-0"
+                          : "opacity-0 -translate-y-2"
+                          } ${isActive ? "text-brand-800 bg-brand-50 font-semibold" : "text-slate-800 hover:bg-slate-50 hover:text-brand-700"}`}
+                      >
+                        {link.label}
+                      </Link>
+                    );
+                  })}
               </nav>
               <div
                 style={{ transitionDelay: menuOpen ? "220ms" : "0ms" }}
