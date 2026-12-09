@@ -20,8 +20,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useCulture } from "@/context/CultureContext";
+import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
 import { AnimatedSection } from "@/components/PageMotion";
-import acehBackground from "@/assets/localization/aceh/background.png";
 import {
   getRoleDefinition,
   ROLE_DEFINITIONS,
@@ -92,6 +93,8 @@ function evaluateStrength(value: string): Strength {
 export default function RegisterPage() {
   const router = useRouter();
   const { register } = useAuth();
+  const { config: cultureConfig } = useCulture();
+  const heroTheme = cultureConfig.hero;
 
   const [fullName, setFullName] = useState("");
   const [childDisplayName, setChildDisplayName] = useState("");
@@ -166,8 +169,8 @@ export default function RegisterPage() {
       <div className="relative min-h-0 sm:min-h-[360px] lg:min-h-screen-safe flex flex-col justify-between p-5 pt-[max(1.25rem,env(safe-area-inset-top,0px))] sm:p-8 lg:p-14 overflow-hidden bg-emphasis text-on-primary">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={acehBackground.src}
-          alt="Anak-anak Nusantara berdiri bersama di tengah desa yang pulih pascabencana"
+          src={heroTheme.src}
+          alt={heroTheme.alt}
           className="absolute inset-0 w-full h-full object-cover object-center saturate-95"
         />
         <div
@@ -516,13 +519,14 @@ export default function RegisterPage() {
               type="submit"
               disabled={submitting}
               aria-busy={submitting}
-              className={`w-full mt-2 min-h-12 py-3 px-4 rounded-[0.75rem] bg-action hover:bg-action-hover disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-[15px] flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.99] ${focusRing}`}
+              className={`relative overflow-hidden w-full mt-2 min-h-12 py-3 px-4 rounded-[0.75rem] bg-action hover:bg-action-hover disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-[15px] flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.99] ${focusRing}`}
             >
-              <span>
+              <CultureOrnamentLayer />
+              <span className="relative z-10">
                 {submitting ? "Mendaftarkan akun..." : "Daftar & Masuk"}
               </span>
               {!submitting && (
-                <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+                <ArrowRight size={18} strokeWidth={2} aria-hidden="true" className="relative z-10" />
               )}
             </button>
 

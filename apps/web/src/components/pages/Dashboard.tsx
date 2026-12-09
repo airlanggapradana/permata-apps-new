@@ -33,6 +33,8 @@ import {
   Wind,
 } from "lucide-react";
 import { useCulture } from "@/context/CultureContext";
+import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
+import { getGreeting } from "@/lib/localization";
 import { useAuth } from "@/context/AuthContext";
 import { getRoleDashboardLabel } from "@/lib/rbac";
 import { HopeTree } from "@/components/HopeTree";
@@ -191,7 +193,7 @@ export default function Dashboard({
 }: {
   transitionPhase?: TransitionPhase;
 }) {
-  const { culture } = useCulture();
+  const { culture, config: cultureConfig } = useCulture();
   const { user, treeStats, isLoading: authLoading, setTreeStats, treeGrowthFrom, acknowledgeTreeGrowth } = useAuth();
   const [treePickerOpen, setTreePickerOpen] = useState(false);
   const prefersReducedMotion = Boolean(useReducedMotion());
@@ -352,21 +354,20 @@ export default function Dashboard({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <h1 className="text-2xl md:text-3xl font-semibold text-fg">
-                      Halo, Penyintas Tangguh!
+                      {getGreeting(culture)}
                     </h1>
                     <p className="mt-2 text-base text-fg-muted">
-                      {culture === "aceh"
-                        ? '"Peugah hal nyang na, peubuet nyang baik" - Katakanlah yang ada, perbuatlah yang baik.'
-                        : '"Mambangkik Batang Tarandam" - Semangat bangkit dari keterpurukan.'}
+                      {cultureConfig.copy.philosophy}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2.5 shrink-0">
                     <Link
                       href="/login?next=/dashboard"
-                      className={`inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-md bg-action hover:bg-action-hover text-white text-sm font-medium transition-colors ${focusRing}`}
+                      className={`relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-md bg-action hover:bg-action-hover text-white text-sm font-medium transition-colors ${focusRing}`}
                     >
-                      <LogIn size={16} strokeWidth={1.75} aria-hidden="true" />
-                      <span>Masuk Akun</span>
+                      <CultureOrnamentLayer />
+                      <LogIn size={16} strokeWidth={1.75} aria-hidden="true" className="relative z-10" />
+                      <span className="relative z-10">Masuk Akun</span>
                     </Link>
                     <Link
                       href="/register?next=/dashboard"
@@ -456,10 +457,11 @@ export default function Dashboard({
               <HopeTree level={1} />
               <Link
                 href="/login?next=/dashboard"
-                className={`mt-6 w-full inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-md bg-action hover:bg-action-hover text-white text-sm font-medium transition-colors ${focusRing}`}
+                className={`relative overflow-hidden mt-6 w-full inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-md bg-action hover:bg-action-hover text-white text-sm font-medium transition-colors ${focusRing}`}
               >
-                <LogIn size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span>Masuk untuk Buka Dashboard Penuh</span>
+                <CultureOrnamentLayer />
+                <LogIn size={16} strokeWidth={1.75} aria-hidden="true" className="relative z-10" />
+                <span className="relative z-10">Masuk untuk Buka Dashboard Penuh</span>
               </Link>
             </div>
           </AnimatedCard>
@@ -533,9 +535,7 @@ export default function Dashboard({
                       ? "“Peugah hal nyang na, peubuet nyang baik”"
                       : "“Mambangkik Batang Tarandam”"}
                   </span>{" "}
-                  {culture === "aceh"
-                    ? "Katakanlah apa adanya, perbuatlah kebaikan. (Filosofi Kejujuran & Meuseuraya Aceh)"
-                    : "Membangkitkan marwah dan ketangguhan bersama. (Filosofi Kebangkitan Minangkabau)"}
+                  {cultureConfig.copy.philosophy}
                 </p>
               </div>
 
@@ -672,7 +672,7 @@ export default function Dashboard({
                       </div>
                       <div>
                         <h3 className="text-base font-semibold text-fg">
-                          {culture === "aceh" ? "Saweu Syedara" : "Badunsanak"}
+                          {cultureConfig.copy.communityTitle}
                         </h3>
                         <p className="text-xs text-fg-muted mt-1 leading-relaxed">
                           Forum Terkurasi &amp; Anonim Dukungan Sebaya Nusantara

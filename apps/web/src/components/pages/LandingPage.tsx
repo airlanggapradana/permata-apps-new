@@ -4,19 +4,26 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useCulture } from "@/context/CultureContext";
+import { getCultureConfig, type CultureOrnament } from "@/lib/localization";
 import Particles from "@/components/ui-kit/Particle/Particles"; // React Bits: Backgrounds/Particles
-import acehBackground from "@/assets/localization/aceh/background.png";
+import acehBackground from "@/assets/localization/Aceh/background.png";
 import kalimantanBackground from "@/assets/localization/Kalimantan/background.jpg";
 // Ilustrasi modul. Modul tanpa gambar otomatis memakai ikon sebagai placeholder.
-import offlineIllustration from "@/assets/localization/aceh/OfflineSurvival.png";
-import passportIllustration from "@/assets/localization/aceh/SafetyPassport.png";
-import jurnalIllustration from "@/assets/localization/aceh/JurnalHikmah.png";
-import screeningIllustration from "@/assets/localization/aceh/ScreeningTriase.png"; // ganti ekstensi dari .jfif, lihat catatan
-import companionIllustration from "@/assets/localization/aceh/SahabatAi.png";
-import moodFoodIllustration from "@/assets/localization/aceh/MoodFood.png";
+import offlineIllustration from "@/assets/localization/Aceh/OfflineSurvival.png";
+import passportIllustration from "@/assets/localization/Aceh/SafetyPassport.png";
+import jurnalIllustration from "@/assets/localization/Aceh/JurnalHikmah.png";
+import screeningIllustration from "@/assets/localization/Aceh/ScreeningTriase.png"; // ganti ekstensi dari .jfif, lihat catatan
+import companionIllustration from "@/assets/localization/Aceh/SahabatAi.png";
+import moodFoodIllustration from "@/assets/localization/Aceh/MoodFood.png";
+import kalimantanOfflineIllustration from "@/assets/localization/Kalimantan/OfflineSurvival.png";
+import kalimantanPassportIllustration from "@/assets/localization/Kalimantan/SafetyPassport.png";
+import kalimantanJurnalIllustration from "@/assets/localization/Kalimantan/JurnalHikmah.png";
+import kalimantanScreeningIllustration from "@/assets/localization/Kalimantan/ScreeningTriase.png";
+import kalimantanCompanionIllustration from "@/assets/localization/Kalimantan/SahabatAi.png";
+import kalimantanMoodFoodIllustration from "@/assets/localization/Kalimantan/MoodFood.png";
 import hutanPinus from "@/assets/image/HutanPinus.avif";
 // Ornamen budaya Aceh (bungong jeumpa). Hanya alpha-nya yang dipakai (sebagai mask), warna asli file diabaikan.
-import acehTile from "@/assets/localization/aceh/aceh-bungong-jeumpa-tile.svg";
+import acehTile from "@/assets/localization/Aceh/aceh-bungong-jeumpa-tile.svg";
 // Ornamen budaya Kalimantan (Dayak): pilin = spiral/ukiran, manik = pita manik-manik. Varian *-gold.svg tidak dipakai (mask hanya membaca alpha).
 import kalimantanPilin from "@/assets/localization/Kalimantan/kalimantan-dayak-pilin-tile.svg";
 import kalimantanManik from "@/assets/localization/Kalimantan/kalimantan-dayak-manik-border.svg";
@@ -459,7 +466,7 @@ const PHASES: {
 const MODULES: {
   icon: IconName;
   iconBoxClass: string;
-  image?: { src: string; alt: string };
+  image?: { src: string; alt: string; byCulture?: Record<string, string> };
   badge?: string;
   title: string;
   tag: string;
@@ -470,10 +477,14 @@ const MODULES: {
 }[] = [
     {
       icon: "signal",
-      iconBoxClass: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70",
+      iconBoxClass: "bg-brand-50 text-brand-700 ring-1 ring-brand-200/70",
       image: {
         src: offlineIllustration.src,
         alt: "Anak membuka panduan pertolongan pertama offline dan kotak P3K darurat tanpa sinyal",
+        byCulture: {
+          aceh: offlineIllustration.src,
+          kalimantan: kalimantanOfflineIllustration.src,
+        },
       },
       title: "Offline Survival Mode",
       tag: "Akses mandiri tanpa sinyal & login",
@@ -484,10 +495,14 @@ const MODULES: {
     },
     {
       icon: "idcard",
-      iconBoxClass: "bg-teal-50 text-teal-700 ring-1 ring-teal-200/70",
+      iconBoxClass: "bg-brand-50 text-brand-700 ring-1 ring-brand-200/70",
       image: {
         src: passportIllustration.src,
         alt: "Anak memegang kartu paspor keselamatan darurat berisi identitas, kontak wali, titik evakuasi, dan obat khusus",
+        byCulture: {
+          aceh: passportIllustration.src,
+          kalimantan: kalimantanPassportIllustration.src,
+        },
       },
       title: "Safety Passport",
       tag: "Kartu keselamatan darurat anak",
@@ -498,10 +513,14 @@ const MODULES: {
     },
     {
       icon: "book",
-      iconBoxClass: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70",
+      iconBoxClass: "bg-brand-50 text-brand-700 ring-1 ring-brand-200/70",
       image: {
         src: jurnalIllustration.src,
         alt: "Anak menulis jurnal ditemani maskot AI pendamping",
+        byCulture: {
+          aceh: jurnalIllustration.src,
+          kalimantan: kalimantanJurnalIllustration.src,
+        },
       },
       title: "AI Jurnal Hikmah",
       tag: "Refleksi berakar budaya Nusantara",
@@ -512,10 +531,14 @@ const MODULES: {
     },
     {
       icon: "shield",
-      iconBoxClass: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70",
+      iconBoxClass: "bg-brand-50 text-brand-700 ring-1 ring-brand-200/70",
       image: {
         src: screeningIllustration.src,
         alt: "Ilustrasi skrining kesehatan mental dan triase anak",
+        byCulture: {
+          aceh: screeningIllustration.src,
+          kalimantan: kalimantanScreeningIllustration.src,
+        },
       },
       title: "Tele-Screening & Triase",
       tag: "Instrumen terstandar DASS-21",
@@ -526,10 +549,14 @@ const MODULES: {
     },
     {
       icon: "heart",
-      iconBoxClass: "bg-teal-50 text-teal-700 ring-1 ring-teal-200/70",
+      iconBoxClass: "bg-brand-50 text-brand-700 ring-1 ring-brand-200/70",
       image: {
         src: companionIllustration.src,
         alt: "Anak berbincang hangat dengan sahabat AI pendamping yang dilengkapi perlindungan keselamatan",
+        byCulture: {
+          aceh: companionIllustration.src,
+          kalimantan: kalimantanCompanionIllustration.src,
+        },
       },
       title: "Sahabat AI Pendamping",
       tag: "Didukung Google Gemini & Safety Guard",
@@ -544,6 +571,10 @@ const MODULES: {
       image: {
         src: moodFoodIllustration.src,
         alt: "Anak memindai foto menu makanan dapur umum untuk analisis mikronutrien penenang saraf",
+        byCulture: {
+          aceh: moodFoodIllustration.src,
+          kalimantan: kalimantanMoodFoodIllustration.src,
+        },
       },
       title: "Mood + Food Analyzer",
       tag: "Analisis foto menu dapur umum",
@@ -710,29 +741,7 @@ const locationLabel = (key: string) =>
 // tile      = pola kotak berulang (kotak ikon + lingkaran panah + tombol bila `pill` kosong).
 // tileSize  = ukuran satu tile di kotak ikon (default 240px). tilePos = posisi tile di kotak ikon (default "-9px -9px").
 // pill      = pola khusus tombol pil (opsional); pillSize/pillRepeat mengatur skala & pengulangannya.
-type Ornament = {
-  tile: string;
-  tileSize?: string;
-  tilePos?: string;
-  tileHole?: string; // "dalam luar": radius lubang transparan di tengah kotak ikon (default "7px 13px")
-  tileBoost?: number; // pengali opacity kotak ikon (default 1); naikkan bila garis motif tipis
-  pill?: string;
-  pillSize?: string;
-  pillRepeat?: string;
-};
-const ORNAMENTS: Record<string, Ornament> = {
-  aceh: { tile: acehTile.src },
-  kalimantan: {
-    tile: kalimantanPilin.src,
-    tileSize: "96px 96px", // kotak ikon hanya 44px: jarak antar spiral 24px agar 4 spiral + 4 wajik terlihat penuh
-    tilePos: "center", // spiral kecil di tengah tile jatuh di lubang kotak ikon
-    tileHole: "6px 10px",
-    tileBoost: 1.5,
-    pill: kalimantanManik.src,
-    pillSize: "auto 100%", // pita manik mengikuti tinggi tombol
-    pillRepeat: "repeat-x",
-  },
-};
+type Ornament = CultureOrnament;
 
 // Urutan transisi ganti lokasi (ms): layar transisi menutup -> tema diganti di baliknya -> layar terbuka.
 // Ubah angka di sini untuk mengatur kecepatan; durasi animasi di CSS ikut lewat variabel --pm-loc-in dan --pm-loc-out.
@@ -867,8 +876,8 @@ const SPLASH_CSS = `
    JS hanya mengisi --p (kemajuan 0-1); posisi tiap daun memakai --f (0-1). */
 html { scrollbar-gutter: stable; }
 
-.pm-tree { --p: 0; --pm-track: rgba(110,135,122,.42); --pm-track-ring: rgba(255,255,255,.28);
-  --pm-leaf-off: rgba(110,135,122,.9); --pm-leaf-on: #2f9e6f;
+.pm-tree { --p: 0; --pm-track: color-mix(in srgb, var(--brand-600) 28%, transparent); --pm-track-ring: rgba(255,255,255,.28);
+  --pm-leaf-off: color-mix(in srgb, var(--brand-700) 60%, transparent); --pm-leaf-on: var(--brand-600);
   position: fixed; z-index: 60; right: .5rem; top: 50%; width: 3.25rem; height: min(56svh, 34rem); min-height: 16rem;
   transform: translateY(-50%); opacity: 0; pointer-events: none; transition: opacity 700ms ease 200ms; }
 .pm-tree[data-show="true"] { opacity: 1; }
@@ -877,16 +886,16 @@ html { scrollbar-gutter: stable; }
 .pm-stem { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: 999px;
   background: var(--pm-track); box-shadow: 0 0 0 1px var(--pm-track-ring); }
 .pm-fill { position: absolute; left: 50%; top: 0; width: 4px; height: calc(var(--p) * 100%); margin-left: -2px; border-radius: 999px;
-  background: linear-gradient(180deg, #2f7a5a, #6fd0a0); box-shadow: 0 0 10px rgba(111,208,160,.65); }
+  background: linear-gradient(180deg, var(--brand-600), var(--brand-400)); box-shadow: 0 0 10px color-mix(in srgb, var(--brand-400) 65%, transparent); }
 .pm-hit  { position: absolute; top: -12px; bottom: -12px; left: 50%; width: 1.75rem; margin-left: -.875rem;
   pointer-events: auto; cursor: grab; touch-action: none; }
 .pm-hit:active { cursor: grabbing; }
 
 .pm-tip { position: absolute; left: 50%; top: calc(var(--p) * 100%); width: 1.625rem; height: 1.625rem; margin: -.8125rem 0 0 -.8125rem;
   display: flex; align-items: center; justify-content: center; border-radius: 999px; pointer-events: none;
-  background: #fff; color: #2f7a5a; border: 2px solid #2f7a5a; box-shadow: 0 2px 10px rgba(0,0,0,.25);
+  background: #fff; color: var(--brand-600); border: 2px solid var(--brand-600); box-shadow: 0 2px 10px rgba(0,0,0,.25);
   transition: transform 450ms cubic-bezier(.34,1.56,.64,1), background-color 300ms; }
-.pm-tip[data-bloom="true"] { transform: scale(1.45); background: #6fd0a0; color: #0f3d2b; }
+.pm-tip[data-bloom="true"] { transform: scale(1.45); background: var(--brand-400); color: var(--brand-900); }
 
 .pm-node { position: absolute; left: 0; right: 0; top: calc(var(--f) * 100%); height: 0; pointer-events: none; }
 .pm-leafbtn { position: absolute; top: 0; width: 1.5rem; height: 1.5rem; margin-top: -.75rem; padding: 0; border: 0; background: none;
@@ -900,12 +909,12 @@ html { scrollbar-gutter: stable; }
 .pm-l .pm-leaf svg { transform: scaleX(-1); }
 .pm-leafbtn[data-on="true"] { color: var(--pm-leaf-on); }
 .pm-leafbtn[data-on="true"] .pm-leaf { opacity: 1; transform: scale(1); }
-.pm-leafbtn[data-on="true"] svg { fill: rgba(95,200,150,.35); filter: drop-shadow(0 0 4px rgba(95,200,150,.55)); }
+.pm-leafbtn[data-on="true"] svg { fill: color-mix(in srgb, var(--brand-400) 35%, transparent); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--brand-400) 55%, transparent)); }
 .pm-leafbtn:hover .pm-leaf { transform: scale(1.18); }
-.pm-leafbtn:focus-visible { outline: 2px solid #2f7a5a; outline-offset: 2px; border-radius: 6px; }
+.pm-leafbtn:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; border-radius: 6px; }
 
 .pm-label { position: absolute; top: 0; right: calc(100% + .625rem); transform: translate(6px, -50%); opacity: 0; white-space: nowrap;
-  font-size: .875rem; font-weight: 500; line-height: 1; color: #fff; background: rgba(15,45,33,.92);
+  font-size: .875rem; font-weight: 500; line-height: 1; color: #fff; background: color-mix(in srgb, var(--brand-800) 92%, transparent);
   padding: .45rem .75rem; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.25); pointer-events: none;
   transition: opacity 200ms, transform 200ms; }
 .pm-node:hover .pm-label, .pm-node:focus-within .pm-label { opacity: 1; transform: translate(0, -50%); }
@@ -917,15 +926,15 @@ html { scrollbar-gutter: stable; }
 
 /* HP & tablet: batang horizontal di bawah layar, di dalam kapsul gelap agar terbaca di atas konten apa pun */
 @media (max-width: 1023px) {
-  .pm-tree { --pm-track: rgba(255,255,255,.28); --pm-track-ring: transparent; --pm-leaf-off: rgba(255,255,255,.55); --pm-leaf-on: #7ee2b0;
+  .pm-tree { --pm-track: rgba(255,255,255,.28); --pm-track-ring: transparent; --pm-leaf-off: rgba(255,255,255,.55); --pm-leaf-on: var(--brand-300);
     left: 50%; right: auto; top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + .75rem);
     width: min(78vw, 24rem); height: 3.25rem; min-height: 0; transform: translateX(-50%); }
   .pm-tree::before { display: block; content: ""; position: absolute; inset: 0 -1.25rem; z-index: -1; border-radius: 999px; pointer-events: none;
-    background: rgba(15,45,33,.8); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    background: color-mix(in srgb, var(--brand-800) 80%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
     box-shadow: 0 6px 20px rgba(0,0,0,.28), 0 0 0 1px rgba(255,255,255,.12); }
 
   .pm-stem { left: 0; right: 0; top: 50%; bottom: auto; width: auto; height: 4px; margin: -2px 0 0; }
-  .pm-fill { left: 0; top: 50%; width: calc(var(--p) * 100%); height: 4px; margin: -2px 0 0; background: linear-gradient(90deg, #2f7a5a, #6fd0a0); }
+  .pm-fill { left: 0; top: 50%; width: calc(var(--p) * 100%); height: 4px; margin: -2px 0 0; background: linear-gradient(90deg, var(--brand-600), var(--brand-400)); }
   .pm-hit  { left: -12px; right: -12px; top: 50%; bottom: auto; width: auto; height: 2.5rem; margin: -1.25rem 0 0; }
   .pm-tip  { top: 50%; left: calc(var(--p) * 100%); }
 
@@ -994,7 +1003,7 @@ html { scrollbar-gutter: stable; }
 .pm-flow[data-show="true"] .pm-badge { transform: scale(1); transition: transform 350ms cubic-bezier(.34,1.56,.64,1) calc(var(--d,0ms) * .5 + 100ms); }
 
 .pm-seg { position: absolute; overflow: hidden; border-radius: 999px; background: #e2e8f0; pointer-events: none; left: 15px; width: 2px; top: 2.25rem; bottom: -1.75rem; }
-.pm-seg-fill { position: absolute; inset: 0; background: linear-gradient(180deg, #2f7a5a, #6fd0a0); transform: scaleY(0); transform-origin: top; transition: transform 170ms ease; }
+.pm-seg-fill { position: absolute; inset: 0; background: linear-gradient(180deg, var(--brand-600), var(--brand-400)); transform: scaleY(0); transform-origin: top; transition: transform 170ms ease; }
 .pm-flow[data-show="true"] .pm-seg-fill { transform: scaleY(1); transition: transform 450ms cubic-bezier(.65,0,.35,1) calc(var(--d,0ms) * .5 + 250ms); }
 
 /* Titik cahaya yang berjalan di konektor antar fase (animasi idle). Muncul setelah garis terisi. */
@@ -1005,7 +1014,7 @@ html { scrollbar-gutter: stable; }
 
 @media (min-width: 768px) {
   .pm-seg { left: 2.25rem; right: -1.25rem; top: -1px; bottom: auto; width: auto; height: 2px; }
-  .pm-seg-fill { background: linear-gradient(90deg, #2f7a5a, #6fd0a0); transform: scaleX(0); transform-origin: left; }
+  .pm-seg-fill { background: linear-gradient(90deg, var(--brand-600), var(--brand-400)); transform: scaleX(0); transform-origin: left; }
   .pm-flow[data-show="true"] .pm-seg-fill { transform: scaleX(1); }
   .pm-seg-dot { background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent) -50% 0 / 30% 100% no-repeat; }
 }
@@ -1035,11 +1044,11 @@ html { scrollbar-gutter: stable; }
 
 /* Tentang: cincin tipis memudar keluar dari kotak ikon */
 #about .pm-tile::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0;
-  border: 1px solid rgba(47,122,90,.55); animation: pm-halo 5.5s ease-out infinite; animation-delay: calc(var(--d, 0ms) * -5); }
+  border: 1px solid color-mix(in srgb, var(--brand-600) 55%, transparent); animation: pm-halo 5.5s ease-out infinite; animation-delay: calc(var(--d, 0ms) * -5); }
 
 /* Fase bencana: cincin di lencana nomor, titik cahaya di konektor, angka latar bernapas */
 .pm-badge::after { content: ""; position: absolute; inset: 0; border-radius: 999px; pointer-events: none; opacity: 0;
-  border: 2px solid rgba(47,122,90,.5); animation: pm-halo 4.2s ease-out infinite; animation-delay: calc(var(--d, 0ms) * -3); }
+  border: 2px solid color-mix(in srgb, var(--brand-600) 50%, transparent); animation: pm-halo 4.2s ease-out infinite; animation-delay: calc(var(--d, 0ms) * -3); }
 .pm-seg-dot { animation: pm-travel-y 4.6s ease-in-out infinite; animation-delay: calc(var(--d, 0ms) * -2); }
 @media (min-width: 768px) { .pm-seg-dot { animation-name: pm-travel-x; } }
 .pm-ghost { animation: pm-ghost-soft 8s ease-in-out infinite; animation-delay: calc(var(--d, 0ms) * -3); }
@@ -1050,10 +1059,10 @@ html { scrollbar-gutter: stable; }
 /* Simulator Hope Tree: kilap lewat di kotak pohon, kilap di bar progres, cincin di level aktif */
 .pm-sim-tile { overflow: hidden; }
 .pm-sim-tile::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-100%);
-  background: linear-gradient(105deg, transparent 30%, rgba(47,122,90,.16) 50%, transparent 70%); animation: pm-shimmer 6s ease-in-out infinite; }
+  background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--brand-600) 16%, transparent) 50%, transparent 70%); animation: pm-shimmer 6s ease-in-out infinite; }
 .pm-bar::after { animation: pm-shimmer 3.4s ease-in-out infinite; }
 .pm-lvl::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0; }
-.pm-lvl[data-state="now"]::after { border: 2px solid #2f7a5a; animation: pm-halo 3.4s ease-out infinite; }
+.pm-lvl[data-state="now"]::after { border: 2px solid var(--brand-600); animation: pm-halo 3.4s ease-out infinite; }
 
 /* Game siaga bencana: gerak ikon mengikuti maknanya */
 .pm-gico { animation: pm-ico-bob 5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.1s); }
@@ -1124,9 +1133,9 @@ html { scrollbar-gutter: stable; }
   border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; color: #cbd5e1;
   transform: translateZ(var(--lz, 0px)) scale(var(--ls, 1));
   transition: background-color 400ms, color 400ms, border-color 400ms, box-shadow 400ms, transform 500ms cubic-bezier(.34,1.56,.64,1); transition-delay: calc(var(--i,0) * 120ms); }
-.pm-lvl[data-state="done"] { background: rgba(47,122,90,.12); border-color: rgba(47,122,90,.35); color: #2f7a5a; }
-.pm-lvl[data-state="now"] { background: #2f7a5a; border-color: #2f7a5a; color: #fff; --ls: 1.12; }
-.pm-lvl-line { position: absolute; inset: 0; background: #2f7a5a; transform: scaleX(0); transform-origin: left;
+.pm-lvl[data-state="done"] { background: color-mix(in srgb, var(--brand-600) 12%, transparent); border-color: color-mix(in srgb, var(--brand-600) 35%, transparent); color: var(--brand-600); }
+.pm-lvl[data-state="now"] { background: var(--brand-600); border-color: var(--brand-600); color: #fff; --ls: 1.12; }
+.pm-lvl-line { position: absolute; inset: 0; background: var(--brand-600); transform: scaleX(0); transform-origin: left;
   transition: transform 600ms cubic-bezier(.65,0,.35,1); transition-delay: calc(var(--i,0) * 120ms); }
 .pm-lvl-line[data-on="true"] { transform: scaleX(1); }
 
@@ -1135,12 +1144,12 @@ html { scrollbar-gutter: stable; }
 
 
 .pm-range { -webkit-appearance: none; appearance: none; background: transparent; width: 100%; height: 22px; cursor: pointer; }
-.pm-range::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, #7fdcae var(--v,0%), rgba(255,255,255,.35) var(--v,0%)); }
+.pm-range::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--brand-300) var(--v,0%), rgba(255,255,255,.35) var(--v,0%)); }
 .pm-range::-moz-range-track { height: 6px; border-radius: 999px; background: rgba(255,255,255,.35); }
-.pm-range::-moz-range-progress { height: 6px; border-radius: 999px; background: #7fdcae; }
+.pm-range::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--brand-300); }
 .pm-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%;
-  background: #fff; border: 3px solid #2f7a5a; box-shadow: 0 2px 8px rgba(15,45,33,.3); transition: transform 150ms; }
-.pm-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid #2f7a5a; box-shadow: 0 2px 8px rgba(15,45,33,.3); transition: transform 150ms; }
+  background: #fff; border: 3px solid var(--brand-600); box-shadow: 0 2px 8px color-mix(in srgb, var(--brand-800) 30%, transparent); transition: transform 150ms; }
+.pm-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--brand-600); box-shadow: 0 2px 8px color-mix(in srgb, var(--brand-800) 30%, transparent); transition: transform 150ms; }
 .pm-range:hover::-webkit-slider-thumb { transform: scale(1.15); }
 .pm-range:active::-webkit-slider-thumb { transform: scale(1.25); }
 .pm-range:hover::-moz-range-thumb { transform: scale(1.15); }
@@ -1180,9 +1189,9 @@ html { scrollbar-gutter: stable; }
    Sudut berputar lewat @property --pm-ang; browser lama tanpa @property hanya menampilkan glow diam. */
 @property --pm-ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes pm-spin { to { --pm-ang: 360deg; } }
-.pm-gl { --gl-c: #2f9e6f; --gl-bg: var(--color-brand-900, #0f2d21); --gl-bg-h: var(--color-brand-950, #0a1f16); --gl-fg: #fff;
+.pm-gl { --gl-c: var(--brand-500); --gl-bg: var(--color-brand-900, #0f2d21); --gl-bg-h: var(--color-brand-950, #0a1f16); --gl-fg: #fff;
   display: inline-flex; vertical-align: middle; border-radius: 999px; text-decoration: none; }
-.pm-gl-light { --gl-c: #9be7c4; --gl-bg: #fff; --gl-bg-h: var(--color-brand-50, #ecf7f1); --gl-fg: var(--color-brand-900, #0f2d21); }
+.pm-gl-light { --gl-c: var(--brand-300); --gl-bg: #fff; --gl-bg-h: var(--color-brand-50, #ecf7f1); --gl-fg: var(--color-brand-900, #0f2d21); }
 .pm-gl-in { position: relative; isolation: isolate; display: flex; flex: 1; border-radius: 999px; }
 .pm-gl-in::before, .pm-gl-in::after { content: ""; position: absolute; z-index: -1; border-radius: inherit; pointer-events: none;
   background: conic-gradient(from var(--pm-ang), transparent 0 55%, var(--gl-c) 86%, transparent 100%);
@@ -1226,17 +1235,17 @@ html { scrollbar-gutter: stable; }
 .pm-aura { background-color: #100e0b; }
 .pm-aura-stage { position: absolute; inset: 0; pointer-events: none; }
 .pm-aura-l { position: absolute; inset: -12%; pointer-events: none; will-change: transform; }
-.pm-aura-1 { background: radial-gradient(62% 58% at 50% 46%, rgba(50,125,106,0.26) 0%, rgba(34,92,79,0.17) 42%, rgba(20,58,50,0.07) 68%, transparent 88%);
+.pm-aura-1 { background: radial-gradient(62% 58% at 50% 46%, color-mix(in srgb, var(--brand-500) 26%, transparent) 0%, color-mix(in srgb, var(--brand-600) 17%, transparent) 42%, color-mix(in srgb, var(--brand-700) 7%, transparent) 68%, transparent 88%);
   mix-blend-mode: screen; filter: blur(48px);
   transform: translate3d(calc((var(--mx, .5) - .5) * -60px), calc((var(--my, .5) - .5) * -60px), 0); }
-.pm-aura-2 { background: linear-gradient(155deg, transparent 12%, rgba(40,112,96,0.14) 40%, rgba(46,120,104,0.20) 50%, rgba(28,80,70,0.11) 62%, transparent 86%);
+.pm-aura-2 { background: linear-gradient(155deg, transparent 12%, color-mix(in srgb, var(--brand-600) 14%, transparent) 40%, color-mix(in srgb, var(--brand-500) 20%, transparent) 50%, color-mix(in srgb, var(--brand-700) 11%, transparent) 62%, transparent 86%);
   mix-blend-mode: screen; filter: blur(56px);
   transform: translate3d(calc((var(--mx, .5) - .5) * 90px), calc((var(--my, .5) - .5) * 90px), 0); }
-.pm-aura-3 { background: linear-gradient(25deg, transparent 25%, rgba(110,175,155,0.14) 50%, transparent 75%);
+.pm-aura-3 { background: linear-gradient(25deg, transparent 25%, color-mix(in srgb, var(--brand-300) 14%, transparent) 50%, transparent 75%);
   mix-blend-mode: soft-light; filter: blur(64px); opacity: .8;
   transform: translate3d(calc((var(--mx, .5) - .5) * -40px), calc((var(--my, .5) - .5) * -40px), 0); }
 .pm-aura-spot { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity 400ms ease;
-  background: radial-gradient(circle 300px at calc(var(--mx, .5) * 100%) calc(var(--my, .5) * 100%), rgba(111,208,160,.16), transparent 70%); }
+  background: radial-gradient(circle 300px at calc(var(--mx, .5) * 100%) calc(var(--my, .5) * 100%), color-mix(in srgb, var(--brand-400) 16%, transparent), transparent 70%); }
 .pm-aura:hover .pm-aura-spot { opacity: 1; }
 .pm-aura-grain { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay; opacity: .85; }
 
@@ -1245,17 +1254,17 @@ html { scrollbar-gutter: stable; }
    Dasar tetap bg-brand-900 dan kartu isolate, supaya screen berpadu dengan dasar hijau gelap, bukan dengan halaman putih. */
 .pm-hz-stage { position: absolute; inset: 0; pointer-events: none; }
 .pm-hz-l { position: absolute; inset: -10%; pointer-events: none; will-change: transform; }
-.pm-hz-1 { background: radial-gradient(55% 90% at 12% 105%, rgba(70,160,130,0.40) 0%, rgba(40,110,90,0.22) 45%, transparent 80%);
+.pm-hz-1 { background: radial-gradient(55% 90% at 12% 105%, color-mix(in srgb, var(--brand-400) 40%, transparent) 0%, color-mix(in srgb, var(--brand-600) 22%, transparent) 45%, transparent 80%);
   mix-blend-mode: screen; filter: blur(40px);
   transform: translate3d(calc((var(--mx, .5) - .5) * 120px), calc((var(--my, .5) - .5) * 30px), 0); }
-.pm-hz-2 { background: radial-gradient(38% 70% at 94% -8%, rgba(60,150,125,0.34) 0%, rgba(30,95,80,0.16) 50%, transparent 82%);
+.pm-hz-2 { background: radial-gradient(38% 70% at 94% -8%, color-mix(in srgb, var(--brand-400) 34%, transparent) 0%, color-mix(in srgb, var(--brand-600) 16%, transparent) 50%, transparent 82%);
   mix-blend-mode: screen; filter: blur(44px);
   transform: translate3d(calc((var(--mx, .5) - .5) * -90px), calc((var(--my, .5) - .5) * -36px), 0); }
-.pm-hz-3 { background: conic-gradient(from 215deg at 80% 125%, transparent 0deg, rgba(120,200,170,0.28) 22deg, transparent 48deg);
+.pm-hz-3 { background: conic-gradient(from 215deg at 80% 125%, transparent 0deg, color-mix(in srgb, var(--brand-300) 28%, transparent) 22deg, transparent 48deg);
   mix-blend-mode: screen; filter: blur(50px);
   transform: translate3d(calc((var(--mx, .5) - .5) * -60px), calc((var(--my, .5) - .5) * 24px), 0); }
 .pm-hz-spot { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity 400ms ease;
-  background: radial-gradient(circle 260px at calc(var(--mx, .5) * 100%) calc(var(--my, .5) * 100%), rgba(120,210,175,.14), transparent 70%); }
+  background: radial-gradient(circle 260px at calc(var(--mx, .5) * 100%) calc(var(--my, .5) * 100%), color-mix(in srgb, var(--brand-300) 14%, transparent), transparent 70%); }
 .pm-hz:hover .pm-hz-spot { opacity: 1; }
 .pm-hz-grain { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay; opacity: .85; }
 
@@ -1765,7 +1774,7 @@ export default function LandingPage({
   const phaseRef = useRef<SwapPhase>("idle");
   const isFirstMountRef = useRef(true);
   const heroTheme = HERO_THEMES[shownCulture] ?? HERO_THEMES.aceh;
-  const orn = ORNAMENTS[shownCulture];
+  const orn = getCultureConfig(shownCulture).ornaments;
 
   useEffect(() => {
     // Pada initial render / refresh halaman, sinkronkan shownRef tanpa memicu animasi transisi ganti lokasi
@@ -2329,7 +2338,7 @@ export default function LandingPage({
                       <span className="pm-mod-float flex h-full w-full items-end justify-center">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={m.image.src}
+                          src={m.image.byCulture?.[shownCulture] ?? m.image.src}
                           alt={m.image.alt}
                           loading="lazy"
                           decoding="async"

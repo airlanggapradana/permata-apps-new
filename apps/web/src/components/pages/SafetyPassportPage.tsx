@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
 import { AnimatedSection } from "@/components/PageMotion";
 
 interface PassportContact {
@@ -944,10 +945,11 @@ export default function SafetyPassportPage() {
                 type="submit"
                 disabled={saving}
                 aria-busy={saving}
-                className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-md bg-action hover:bg-action-hover disabled:bg-sunken disabled:text-neutral-400 text-white text-sm font-medium transition-colors shrink-0 ${focusRing}`}
+                className={`relative overflow-hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-md bg-action hover:bg-action-hover disabled:bg-sunken disabled:text-neutral-400 text-white text-sm font-medium transition-colors shrink-0 ${focusRing}`}
               >
-                <Save size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span>
+                <CultureOrnamentLayer />
+                <Save size={16} strokeWidth={1.75} aria-hidden="true" className="relative z-10" />
+                <span className="relative z-10">
                   {saving
                     ? "Menyimpan perubahan..."
                     : "Simpan My Safety Passport"}

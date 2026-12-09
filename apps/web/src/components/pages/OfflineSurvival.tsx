@@ -34,6 +34,7 @@ import {
   CloudRain,
 } from "lucide-react";
 import { useCulture } from "@/context/CultureContext";
+import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
 import { AnimatedSection } from "@/components/PageMotion";
 import {
   EMERGENCY_NUMBERS,
@@ -1318,9 +1319,10 @@ export default function OfflineSurvival() {
                   <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
                     <button
                       type="submit"
-                      className={`w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-5 rounded-md bg-action hover:bg-action-hover text-white text-sm font-medium transition-colors ${focusRing}`}
+                      className={`relative overflow-hidden w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-5 rounded-md bg-action hover:bg-action-hover text-white text-sm font-medium transition-colors ${focusRing}`}
                     >
-                      Simpan di Perangkat
+                      <CultureOrnamentLayer />
+                      <span className="relative z-10">Simpan di Perangkat</span>
                     </button>
 
                     {!confirmClearCard ? (

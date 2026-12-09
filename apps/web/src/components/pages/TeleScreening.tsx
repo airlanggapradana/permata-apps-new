@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useCulture } from "@/context/CultureContext";
+import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
 import { dassQuestions } from "@/data/dassQuestions";
 import { useActivitySubmission } from "@/lib/useActivitySubmission";
 import { calculateDASS, interpretDASS } from "@/utils/dassScoring";
@@ -540,8 +541,9 @@ export default function TeleScreening() {
               {result && resultAnswers && rawScores ? (
                 <section
                   aria-labelledby="screening-heading"
-                  className="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-5"
+                  className="relative overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-5"
                 >
+                  <CultureOrnamentLayer variant="tile" className="opacity-[0.05] bg-action" />
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold block mb-1">
