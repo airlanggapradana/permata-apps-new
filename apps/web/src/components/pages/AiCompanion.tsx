@@ -1577,8 +1577,7 @@ ${buildPersonaGreeting(persona)}`,
               <p className="font-body-sm text-body-sm text-[#414844] max-w-sm">
                 Platform digital Psychological First Aid (PFA) dan penguatan
                 resiliensi trauma anak pascabencana berbasis kearifan lokal
-                Nusantara (Meuseuraya Aceh &amp; Mambangkik Batang Tarandam
-                Minangkabau).
+                Nusantara (Meuseuraya Aceh &amp; Handep Dayak Kalimantan).
               </p>
               <div className="flex items-center gap-2 text-[#006c48] font-label-sm text-label-sm mt-1">
                 <span className="material-symbols-outlined text-[18px]">

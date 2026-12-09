@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, LockKeyhole, LogIn, Salad, TreePine } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useCulture } from "@/context/CultureContext";
+import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
 import { TreeStats } from "@/lib/treeProgress";
 import { useActivitySubmission } from "@/lib/useActivitySubmission";
 import { AnimatedSection } from "@/components/PageMotion";
@@ -1200,16 +1201,17 @@ export default function MoodFoodAnalyzer() {
                     <button
                       onClick={handleAnalyze}
                       disabled={loading}
-                      className="w-full min-h-12 py-3.5 px-5 sm:px-6 rounded-xl bg-action hover:bg-action-hover active:scale-[0.99] text-white text-sm sm:text-lg font-bold shadow-md hover:shadow-lg transition-all flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-center cursor-pointer group disabled:opacity-70 disabled:cursor-not-allowed"
+                      className="relative overflow-hidden w-full min-h-12 py-3.5 px-5 sm:px-6 rounded-xl bg-action hover:bg-action-hover active:scale-[0.99] text-white text-sm sm:text-lg font-bold shadow-md hover:shadow-lg transition-all flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-center cursor-pointer group disabled:opacity-70 disabled:cursor-not-allowed"
                       type="button"
                     >
-                      <span>
+                      <CultureOrnamentLayer />
+                      <span className="relative z-10">
                         {loading
                           ? "Menganalisis dan menyimpan…"
                           : saveFailed ? "Coba simpan lagi" : "Analisis Makanan & Emosi Sekarang"}
                       </span>
                       <span
-                        className={`material-symbols-outlined text-[22px] transition-transform shrink-0 ${
+                        className={`relative z-10 material-symbols-outlined text-[22px] transition-transform shrink-0 ${
                           loading ? "animate-spin" : "group-hover:rotate-12"
                         }`}
                       >
@@ -2023,8 +2025,7 @@ export default function MoodFoodAnalyzer() {
               <p className="text-xs text-[#414844] max-w-sm leading-relaxed">
                 Platform digital Psychological First Aid (PFA) dan penguatan
                 resiliensi trauma anak pascabencana berbasis kearifan lokal
-                Nusantara (Meuseuraya Aceh &amp; Mambangkik Batang Tarandam
-                Minangkabau).
+                Nusantara (Meuseuraya Aceh &amp; Handep Dayak Kalimantan).
               </p>
               <div className="flex items-center gap-2 text-[#006c48] text-xs font-semibold mt-1">
                 <span className="material-symbols-outlined text-[18px]">

@@ -21,8 +21,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useCulture } from "@/context/CultureContext";
+import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
 import { AnimatedSection } from "@/components/PageMotion";
-import acehBackground from "@/assets/localization/aceh/background.png";
 import { getRoleLabel } from "@/lib/rbac";
 
 const focusRing =
@@ -59,6 +60,8 @@ const FEATURE_PILLS: { icon: LucideIcon; label: string }[] = [
 export default function LoginPage() {
   const router = useRouter();
   const { user, isLoading: authLoading, login, logout } = useAuth();
+  const { config: cultureConfig } = useCulture();
+  const heroTheme = cultureConfig.hero;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -109,8 +112,8 @@ export default function LoginPage() {
       <div className="relative min-h-0 sm:min-h-[360px] lg:min-h-screen-safe flex flex-col justify-between p-5 pt-[max(1.25rem,env(safe-area-inset-top,0px))] sm:p-8 lg:p-14 overflow-hidden bg-emphasis text-on-primary">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={acehBackground.src}
-          alt="Anak-anak Nusantara berdiri bersama di tengah desa yang pulih pascabencana"
+          src={heroTheme.src}
+          alt={heroTheme.alt}
           className="absolute inset-0 w-full h-full object-cover object-center saturate-90"
         />
         <div
@@ -365,9 +368,8 @@ export default function LoginPage() {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                   <span
-                    className={`text-[12px] font-medium flex items-center gap-1 ${
-                      isOnline ? "text-fg-brand" : "text-error"
-                    }`}
+                    className={`text-[12px] font-medium flex items-center gap-1 ${isOnline ? "text-fg-brand" : "text-error"
+                      }`}
                   >
                     {isOnline ? (
                       <Wifi size={14} strokeWidth={2} aria-hidden="true" />
@@ -389,13 +391,14 @@ export default function LoginPage() {
                   type="submit"
                   disabled={submitting}
                   aria-busy={submitting}
-                  className={`w-full mt-1 min-h-12 py-3 px-4 rounded-[0.75rem] bg-action hover:bg-action-hover disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-[15px] flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.99] ${focusRing}`}
+                  className={`relative overflow-hidden w-full mt-1 min-h-12 py-3 px-4 rounded-[0.75rem] bg-action hover:bg-action-hover disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-[15px] flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.99] ${focusRing}`}
                 >
-                  <span>
+                  <CultureOrnamentLayer />
+                  <span className="relative z-10">
                     {submitting ? "Memproses masuk..." : "Masuk Sekarang"}
                   </span>
                   {!submitting && (
-                    <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+                    <ArrowRight size={18} strokeWidth={2} aria-hidden="true" className="relative z-10" />
                   )}
                 </button>
 

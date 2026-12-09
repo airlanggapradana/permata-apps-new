@@ -39,6 +39,7 @@ import {
 } from "@/lib/games/roleplayPresentation";
 import { useAuth } from "@/context/AuthContext";
 import { useCulture } from "@/context/CultureContext";
+import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
 import {
   ROLEPLAY_SCENARIOS,
   ROLEPLAY_CHARACTERS,
@@ -598,9 +599,10 @@ export default function RoleplayPsy() {
               </span>
             </div>
             <section
-              className="overflow-hidden rounded-2xl border border-line bg-surface sm:rounded-3xl"
+              className="relative overflow-hidden rounded-2xl border border-line bg-surface sm:rounded-3xl"
               aria-labelledby="roleplay-node-title"
             >
+              <CultureOrnamentLayer variant="tile" className="opacity-[0.05] bg-action" />
               <div className="grid items-start lg:grid-cols-[.85fr_1.15fr]">
                 <div className="border-b border-line bg-tint/30 p-4 sm:p-6 lg:self-stretch lg:border-b-0 lg:border-r lg:p-8">
                   <div className="flex items-center gap-3 sm:gap-4">

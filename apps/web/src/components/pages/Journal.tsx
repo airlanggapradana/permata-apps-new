@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useCulture } from "@/context/CultureContext";
+import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
 import { useAuth } from "@/context/AuthContext";
 import { JOURNAL_XP, TreeStats, calculateTreeStats } from "@/lib/treeProgress";
 import { useActivitySubmission } from "@/lib/useActivitySubmission";
@@ -558,7 +559,7 @@ export default function Journal() {
                           •{" "}
                           {culture === "aceh"
                             ? "Posko Meulaboh & Pidie Jaya"
-                            : "Posko Pasaman Barat & Sentra Bukittinggi"}
+                            : "Posko Palangka Raya & Sentra Samarinda"}
                         </span>
                       </div>
                     </div>
@@ -769,8 +770,9 @@ export default function Journal() {
                       type="button"
                       disabled={isAnalyzing || !msg.trim()}
                       onClick={handleSaveAndAnalyze}
-                      className="inline-flex items-center justify-center gap-2 min-h-12 px-6 py-3 rounded-xl bg-action text-white hover:bg-action-hover disabled:opacity-50 font-label-md text-label-md font-semibold transition-all shadow-[0_4px_14px_rgba(1,45,29,0.2)] active:scale-[0.99]"
+                      className="relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-12 px-6 py-3 rounded-xl bg-action text-white hover:bg-action-hover disabled:opacity-50 font-label-md text-label-md font-semibold transition-all shadow-[0_4px_14px_rgba(1,45,29,0.2)] active:scale-[0.99]"
                     >
+                      <CultureOrnamentLayer />
                       {isAnalyzing ? (
                         <>
                           <span className="material-symbols-outlined text-[20px] animate-spin shrink-0">
@@ -1418,8 +1420,7 @@ export default function Journal() {
               <p className="font-body-sm text-body-sm text-[#414844] max-w-sm">
                 Platform digital Psychological First Aid (PFA) dan penguatan
                 resiliensi trauma anak pascabencana berbasis kearifan lokal
-                Nusantara (Meuseuraya Aceh &amp; Mambangkik Batang Tarandam
-                Minangkabau).
+                Nusantara (Meuseuraya Aceh &amp; Handep Dayak Kalimantan).
               </p>
               <div className="flex items-center gap-2 text-[#006c48] font-label-sm text-label-sm mt-1">
                 <span className="material-symbols-outlined text-[18px]">

@@ -1,27 +1,30 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import {
+  getCultureConfig,
+  isCultureId,
+  type CultureConfig,
+  type CultureId,
+} from "@/lib/localization";
 
-type Culture = "aceh" | "kalimantan";
+type Culture = CultureId;
 
 interface CultureContextType {
   culture: Culture;
+  config: CultureConfig;
   setCulture: (c: Culture) => void;
 }
 
 const CultureContext = createContext<CultureContextType>({
   culture: "aceh",
+  config: getCultureConfig("aceh"),
   setCulture: () => {},
 });
 
-const CULTURE_THEME_COLOR: Record<Culture, string> = {
-  aceh: "#1b4332",
-  kalimantan: "#852218",
-};
-
 function syncThemeColorMeta(culture: Culture) {
   if (typeof document === "undefined") return;
-  const color = CULTURE_THEME_COLOR[culture];
+  const color = getCultureConfig(culture).themeColor;
   let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (!meta) {
     meta = document.createElement("meta");
@@ -42,12 +45,11 @@ export function CultureProvider({
 
   useEffect(() => {
     // Baca dari cookie atau localStorage saat mount jika initialCulture belum terisi dari server
-    const stored =
-      document.cookie
-        .split("; ")
-        .find((row) => row.startsWith("culture="))
-        ?.split("=")[1] as Culture | undefined;
-    const resolved: Culture = stored === "kalimantan" ? "kalimantan" : "aceh";
+    const stored = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("culture="))
+      ?.split("=")[1];
+    const resolved: Culture = isCultureId(stored) ? stored : "aceh";
     setCultureState(resolved);
     document.documentElement.dataset.culture = resolved;
     syncThemeColorMeta(resolved);
@@ -60,8 +62,10 @@ export function CultureProvider({
     setCultureState(next);
   };
 
+  const config = getCultureConfig(culture);
+
   return (
-    <CultureContext.Provider value={{ culture, setCulture }}>
+    <CultureContext.Provider value={{ culture, config, setCulture }}>
       {children}
     </CultureContext.Provider>
   );
