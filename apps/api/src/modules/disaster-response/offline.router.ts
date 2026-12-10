@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { offlineService } from './offline.service';
 import { sendSuccess } from '../../common/response';
 import { authenticate } from '../../middlewares/auth.middleware';
-import { AuthenticatedRequest } from '../../common/types';
+import { AuthenticatedRequest, getParam } from '../../common/types';
 import { UnauthorizedError } from '../../common/errors';
 
 const router = Router();
@@ -15,7 +15,7 @@ router.get('/packages', authenticate, async (_req, res, next) => {
 
 router.get('/packages/:packageId', authenticate, async (req, res, next) => {
   try {
-    sendSuccess(res, await offlineService.getPackageManifest(req.params.packageId));
+    sendSuccess(res, await offlineService.getPackageManifest(getParam(req.params.packageId)));
   } catch (err) { next(err); }
 });
 

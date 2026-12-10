@@ -6,7 +6,6 @@
     "tailwind.config.ts"
   ],
   "devDependencies": {
-    "tailwindcss": "^4.1.18"
+    "tailwindcss": "^4.3.5"
   }
 }
-

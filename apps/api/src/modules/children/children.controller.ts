@@ -1,7 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { childrenService } from './children.service';
 import { sendSuccess, sendCreated } from '../../common/response';
-import { AuthenticatedRequest } from '../../common/types';
+import { AuthenticatedRequest, getParam } from '../../common/types';
 import { UnauthorizedError } from '../../common/errors';
 
 export const childrenController = {
@@ -16,7 +16,7 @@ export const childrenController = {
   async getById(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) throw new UnauthorizedError();
-      const result = await childrenService.getById(req.params.childId, req.user.id, req.user.roles);
+      const result = await childrenService.getById(getParam(req.params.childId), req.user.id, req.user.roles);
       sendSuccess(res, result);
     } catch (err) { next(err); }
   },
@@ -24,7 +24,7 @@ export const childrenController = {
   async update(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) throw new UnauthorizedError();
-      const result = await childrenService.update(req.params.childId, req.body, req.user.id, req.user.roles);
+      const result = await childrenService.update(getParam(req.params.childId), req.body, req.user.id, req.user.roles);
       sendSuccess(res, result);
     } catch (err) { next(err); }
   },
@@ -32,7 +32,7 @@ export const childrenController = {
   async addGuardian(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) throw new UnauthorizedError();
-      const result = await childrenService.addGuardian(req.params.childId, req.body, req.user.id, req.user.roles);
+      const result = await childrenService.addGuardian(getParam(req.params.childId), req.body, req.user.id, req.user.roles);
       sendCreated(res, result);
     } catch (err) { next(err); }
   },
@@ -41,7 +41,7 @@ export const childrenController = {
     try {
       if (!req.user) throw new UnauthorizedError();
       const result = await childrenService.updateGuardianRelation(
-        req.params.childId, req.params.relationshipId, req.body.status, req.user.id, req.user.roles
+        getParam(req.params.childId), getParam(req.params.relationshipId), req.body.status, req.user.id, req.user.roles
       );
       sendSuccess(res, result);
     } catch (err) { next(err); }
@@ -50,7 +50,7 @@ export const childrenController = {
   async recordConsent(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) throw new UnauthorizedError();
-      const result = await childrenService.recordConsent(req.params.childId, req.body, req.user.id);
+      const result = await childrenService.recordConsent(getParam(req.params.childId), req.body, req.user.id);
       sendCreated(res, result);
     } catch (err) { next(err); }
   },
@@ -58,7 +58,7 @@ export const childrenController = {
   async getConsents(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) throw new UnauthorizedError();
-      const result = await childrenService.getConsents(req.params.childId, req.user.id, req.user.roles);
+      const result = await childrenService.getConsents(getParam(req.params.childId), req.user.id, req.user.roles);
       sendSuccess(res, result);
     } catch (err) { next(err); }
   },

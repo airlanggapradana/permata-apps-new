@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { simulationsService } from './simulations.service';
 import { sendSuccess, sendCreated } from '../../common/response';
-import { AuthenticatedRequest } from '../../common/types';
+import { AuthenticatedRequest, getParam } from '../../common/types';
 import { UnauthorizedError } from '../../common/errors';
 
 export const simulationsController = {
@@ -19,31 +19,31 @@ export const simulationsController = {
   },
   async getById(req: Request, res: Response, next: NextFunction) {
     try {
-      sendSuccess(res, await simulationsService.getById(req.params.scenarioId));
+      sendSuccess(res, await simulationsService.getById(getParam(req.params.scenarioId)));
     } catch (err) { next(err); }
   },
   async startAttempt(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) throw new UnauthorizedError();
-      sendCreated(res, await simulationsService.startAttempt(req.params.scenarioId, req.user.id));
+      sendCreated(res, await simulationsService.startAttempt(getParam(req.params.scenarioId), req.user.id));
     } catch (err) { next(err); }
   },
   async saveResponse(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) throw new UnauthorizedError();
-      sendCreated(res, await simulationsService.saveResponse(req.params.attemptId, req.body, req.user.id));
+      sendCreated(res, await simulationsService.saveResponse(getParam(req.params.attemptId), req.body, req.user.id));
     } catch (err) { next(err); }
   },
   async completeAttempt(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) throw new UnauthorizedError();
-      sendSuccess(res, await simulationsService.completeAttempt(req.params.attemptId, req.user.id));
+      sendSuccess(res, await simulationsService.completeAttempt(getParam(req.params.attemptId), req.user.id));
     } catch (err) { next(err); }
   },
   async getHistory(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) throw new UnauthorizedError();
-      sendSuccess(res, await simulationsService.getHistory(req.params.childId, req.user.id, req.user.roles));
+      sendSuccess(res, await simulationsService.getHistory(getParam(req.params.childId), req.user.id, req.user.roles));
     } catch (err) { next(err); }
   },
 };

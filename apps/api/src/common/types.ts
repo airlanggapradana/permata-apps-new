@@ -12,6 +12,12 @@ export interface AuthenticatedRequest extends Request {
   requestId?: string;
 }
 
+/** Normalize an Express 5 route parameter (`string | string[]`) to a single string. */
+export function getParam(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return value[0] ?? '';
+  return value ?? '';
+}
+
 export interface ApiSuccessResponse<T = unknown> {
   success: true;
   data: T;

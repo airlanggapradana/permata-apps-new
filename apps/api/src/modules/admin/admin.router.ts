@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { adminService } from './admin.service';
 import { sendSuccess, sendCreated } from '../../common/response';
 import { authenticate, requireRoles } from '../../middlewares/auth.middleware';
-import { AuthenticatedRequest } from '../../common/types';
+import { AuthenticatedRequest, getParam } from '../../common/types';
 import { UnauthorizedError } from '../../common/errors';
 import { prisma } from '../../config/database';
 
@@ -28,7 +28,7 @@ router.post('/content', authenticate, requireRoles('SUPER_ADMIN', 'CONTENT_ADMIN
 router.patch('/content/:id', authenticate, requireRoles('SUPER_ADMIN', 'CONTENT_ADMIN'), async (req: AuthenticatedRequest, res, next) => {
   try {
     if (!req.user) throw new UnauthorizedError();
-    sendSuccess(res, await adminService.updateContent(req.params.id, req.body, req.user.id));
+    sendSuccess(res, await adminService.updateContent(getParam(req.params.id), req.body, req.user.id));
   } catch (err) { next(err); }
 });
 
@@ -43,7 +43,7 @@ router.post('/simulations', authenticate, requireRoles('SUPER_ADMIN', 'CONTENT_A
 router.patch('/simulations/:id', authenticate, requireRoles('SUPER_ADMIN', 'CONTENT_ADMIN'), async (req: AuthenticatedRequest, res, next) => {
   try {
     if (!req.user) throw new UnauthorizedError();
-    sendSuccess(res, await adminService.updateSimulationScenario(req.params.id, req.body, req.user.id));
+    sendSuccess(res, await adminService.updateSimulationScenario(getParam(req.params.id), req.body, req.user.id));
   } catch (err) { next(err); }
 });
 
@@ -58,7 +58,7 @@ router.post('/assessments', authenticate, requireRoles('SUPER_ADMIN', 'CONTENT_A
 router.patch('/assessments/:id', authenticate, requireRoles('SUPER_ADMIN', 'CONTENT_ADMIN'), async (req: AuthenticatedRequest, res, next) => {
   try {
     if (!req.user) throw new UnauthorizedError();
-    sendSuccess(res, await adminService.updateAssessment(req.params.id, req.body, req.user.id));
+    sendSuccess(res, await adminService.updateAssessment(getParam(req.params.id), req.body, req.user.id));
   } catch (err) { next(err); }
 });
 
