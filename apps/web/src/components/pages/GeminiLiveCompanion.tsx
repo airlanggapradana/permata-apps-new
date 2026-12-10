@@ -53,15 +53,16 @@ export default function GeminiLiveCompanion({
 
   const sessionConfig = useMemo(
     () => ({
+      voice: persona.liveVoice,
       inputAudioTranscription: {},
       outputAudioTranscription: {},
       outputModalities: ["audio"] as Array<"text" | "audio">,
-      // Mirror of the server-side VAD tuning in
+      // Mirror of the server-side voice & VAD tuning in
       // `app/api/realtime/setup/route.ts`: on connect the SDK also sends a
-      // `session-update` carrying THIS client sessionConfig, so the tuning
-      // must be present here too — otherwise the update would re-send a
-      // setup without it and reset server VAD to defaults. Keep values in
-      // sync with the route (not a secret, just tuning).
+      // `session-update` carrying THIS client sessionConfig, so voice and VAD
+      // tuning must be present here too — otherwise the update would re-send a
+      // setup without them and reset server voice/VAD to defaults. Keep values
+      // in sync with the route (voice comes from shared `aiPersonas.ts`).
       providerOptions: {
         realtimeInputConfig: {
           automaticActivityDetection: {
@@ -71,7 +72,7 @@ export default function GeminiLiveCompanion({
         },
       },
     }),
-    [],
+    [persona.liveVoice],
   );
 
   const tokenEndpoint = useMemo(

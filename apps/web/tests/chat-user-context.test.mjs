@@ -307,3 +307,19 @@ test("buildPersonalDataFallbackReply answers personal questions accurately for l
     null,
   );
 });
+
+test("each AI persona maps to its configured Gemini Live voice", () => {
+  assert.deepEqual(
+    { ...aiPersonas.PERSONA_LIVE_VOICES },
+    {
+      opi: "Puck",
+      safi: "Charon",
+      ami: "Achernar",
+      cici: "Sulafat",
+    },
+  );
+  assert.equal(aiPersonas.getPersona("opi").liveVoice, "Puck");
+  assert.equal(aiPersonas.getPersona("safi").liveVoice, "Charon");
+  assert.equal(aiPersonas.getPersona("ami").liveVoice, "Achernar");
+  assert.equal(aiPersonas.getPersona("cici").liveVoice, "Sulafat");
+});

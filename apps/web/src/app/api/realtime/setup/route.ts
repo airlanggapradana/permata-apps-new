@@ -3,7 +3,12 @@ import { experimental_getRealtimeToolDefinitions, tool } from "ai";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
-import { getPersona, isAiPersonaId, type AiPersonaId } from "@/lib/aiPersonas";
+import {
+  PERSONA_LIVE_VOICES,
+  getPersona,
+  isAiPersonaId,
+  type AiPersonaId,
+} from "@/lib/aiPersonas";
 import { REJECTED_MESSAGES, buildChatSystemInstruction } from "@/lib/aiRules";
 import { getSessionUser } from "@/lib/auth";
 import {
@@ -15,14 +20,6 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const DEFAULT_LIVE_MODEL = "gemini-4-live";
-
-/** Server-locked voice per persona (Gemini prebuilt voice names). */
-const PERSONA_VOICES: Record<AiPersonaId, string> = {
-  opi: "Puck",
-  safi: "Erinome",
-  ami: "Sulafat",
-  cici: "Zephyr",
-};
 
 const tools = {
   escalateCrisis: tool({
@@ -214,7 +211,7 @@ export async function POST(req: NextRequest) {
           personaId,
           userContextBlock,
         ),
-        voice: PERSONA_VOICES[personaId],
+        voice: PERSONA_LIVE_VOICES[personaId],
         inputAudioTranscription: {},
         outputAudioTranscription: {},
         outputModalities: ["audio"],
@@ -246,7 +243,7 @@ export async function POST(req: NextRequest) {
       {
         ...setup,
         tools: toolDefinitions,
-        voice: PERSONA_VOICES[personaId],
+        voice: PERSONA_LIVE_VOICES[personaId],
         personaName: persona.name,
         model,
       },
