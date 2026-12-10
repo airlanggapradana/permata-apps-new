@@ -13,96 +13,50 @@ const DASS_OPTIONS = [
   {
     score: 0,
     title: "Tidak Pernah",
-    desc: "Tidak dialami sama sekali atau tidak pernah terjadi selama sepekan terakhir.",
+    desc: "Tidak sesuai dengan saya sama sekali, atau tidak pernah.",
   },
   {
     score: 1,
     title: "Kadang-kadang",
-    desc: "Dialami beberapa kali dalam skala ringan dan biasanya mereda dengan sendirinya.",
+    desc: "Sesuai dengan saya sampai tingkat tertentu, atau kadang-kadang.",
   },
   {
     score: 2,
     title: "Cukup Sering",
-    desc: "Cukup sering dirasakan dan mulai sedikit mengganggu konsentrasi belajar atau istirahat.",
+    desc: "Sesuai dengan saya sampai batas yang dapat dipertimbangkan, atau lumayan sering.",
   },
   {
     score: 3,
-    title: "Sering Sekali / Hampir Selalu",
-    desc: "Sangat intens dirasakan hampir setiap hari dan membutuhkan bimbingan pendamping.",
+    title: "Sering Sekali",
+    desc: "Sangat sesuai dengan saya, atau sering sekali.",
   },
 ] as const;
-
-// Indeks soal DASS-21 yang selaras dengan utils/dassScoring.ts
-const DEPRESSION_INDEXES = [2, 4, 9, 12, 15, 16, 20];
-const ANXIETY_INDEXES = [1, 3, 6, 8, 14, 18, 19];
-const STRESS_INDEXES = [0, 5, 7, 10, 11, 13, 17];
-
-type DomainKey = "anxiety" | "stress" | "depression";
-
-interface DomainMeta {
-  key: DomainKey;
-  label: string;
-  icon: string;
-  indexes: number[];
-}
-
-const DOMAIN_META: DomainMeta[] = [
-  {
-    key: "anxiety",
-    label: "Kecemasan",
-    icon: "sentiment_neutral",
-    indexes: ANXIETY_INDEXES,
-  },
-  {
-    key: "stress",
-    label: "Stres",
-    icon: "mood_bad",
-    indexes: STRESS_INDEXES,
-  },
-  {
-    key: "depression",
-    label: "Depresi",
-    icon: "cloud",
-    indexes: DEPRESSION_INDEXES,
-  },
-];
-
-function getDomainForIndex(index: number): DomainMeta {
-  if (ANXIETY_INDEXES.includes(index)) return DOMAIN_META[0];
-  if (STRESS_INDEXES.includes(index)) return DOMAIN_META[1];
-  return DOMAIN_META[2];
-}
 
 function getLevelStyle(level: string) {
   switch (level) {
     case "Normal":
       return {
         badge: "bg-secondary-fixed text-primary",
-        bar: "bg-secondary",
         desc: "Respon emosional berada pada rentang stabil dan adaptif.",
       };
     case "Ringan":
       return {
         badge: "bg-primary-fixed text-primary",
-        bar: "bg-secondary",
         desc: "Terdapat respons adaptif ringan yang umum muncul pascabencana.",
       };
     case "Sedang":
       return {
         badge: "bg-tertiary-fixed text-on-tertiary-fixed",
-        bar: "bg-on-tertiary-container",
         desc: "Tekanan emosional cukup terasa; disarankan jeda relaksasi dan bercerita.",
       };
     case "Berat":
       return {
         badge: "bg-error-container text-on-error-container",
-        bar: "bg-error",
         desc: "Beban psikologis tinggi; penting berbicara dengan pendamping atau konselor.",
       };
     default:
       return {
         badge: "bg-error text-on-error",
-        bar: "bg-error",
         desc: "Memerlukan perhatian dan dukungan pendamping profesional sesegera mungkin.",
       };
   }
@@ -235,11 +189,6 @@ export default function TeleScreening() {
     }
   }
 
-  function jumpToDomain(indexes: number[]) {
-    const firstUnanswered = indexes.find((idx) => answers[idx] === null);
-    goTo(firstUnanswered !== undefined ? firstUnanswered : indexes[0]);
-  }
-
   function restart() {
     setAnswers(Array(count).fill(null));
     setResultAnswers(null);
@@ -286,112 +235,33 @@ export default function TeleScreening() {
     [rawScores],
   );
 
-  const currentDomain = getDomainForIndex(current);
   const currentQuestion = dassQuestions[current];
   const canSkip =
     answers.some((answer, idx) => idx !== current && answer === null) ||
     current < count - 1;
 
-  const domainCounts = useMemo(
-    () => ({
-      anxiety: ANXIETY_INDEXES.filter((idx) => answers[idx] !== null).length,
-      stress: STRESS_INDEXES.filter((idx) => answers[idx] !== null).length,
-      depression: DEPRESSION_INDEXES.filter((idx) => answers[idx] !== null)
-        .length,
-    }),
-    [answers],
-  );
-
-  const liveTriage = useMemo(() => {
-    const activeAnswers = resultAnswers ?? answers;
-    const filledCount = activeAnswers.filter((a) => a !== null).length;
-    if (filledCount === 0) {
-      return {
-        title: "Kategori: Siap Dimulai",
-        subtitle: "Jawab pertanyaan untuk memantau indikator emosi secara langsung",
-        icon: "sentiment_satisfied",
-        badgeClass: "bg-secondary-fixed text-primary",
-        dotClass: "bg-secondary",
-        isAlert: false,
-      };
-    }
-
-    const partialScores = calculateDASS(
-      activeAnswers.map((answer) => (answer === null ? 0 : answer)),
-    );
-    const interp = interpretDASS(partialScores);
-    const levels = [
-      interp.depressionLevel,
-      interp.anxietyLevel,
-      interp.stressLevel,
-    ];
-
-    if (levels.includes("Sangat Berat") || levels.includes("Berat")) {
-      return {
-        title: "Kategori: Perlu Perhatian",
-        subtitle: "Indikasi tekanan emosional tinggi, siaga pendampingan",
-        icon: "emergency",
-        badgeClass: "bg-error text-on-error",
-        dotClass: "bg-error",
-        isAlert: true,
-      };
-    }
-    if (levels.includes("Sedang")) {
-      return {
-        title: "Kategori: Sedang",
-        subtitle: "Terdeteksi fluktuasi emosi, perlu jeda relaksasi",
-        icon: "sentiment_neutral",
-        badgeClass: "bg-tertiary-fixed text-on-tertiary-fixed",
-        dotClass: "bg-on-tertiary-container",
-        isAlert: false,
-      };
-    }
-    if (levels.includes("Ringan")) {
-      return {
-        title: "Kategori: Ringan",
-        subtitle: "Respon adaptif normal pascabencana",
-        icon: "sentiment_satisfied",
-        badgeClass: "bg-secondary-fixed text-primary",
-        dotClass: "bg-secondary",
-        isAlert: false,
-      };
-    }
-    return {
-      title: "Kategori: Normal",
-      subtitle: "Kondisi emosional terpantau stabil & adaptif",
-      icon: "sentiment_satisfied",
-      badgeClass: "bg-secondary-fixed text-primary",
-      dotClass: "bg-secondary",
-      isAlert: false,
-    };
-  }, [answers, resultAnswers]);
-
-  const resultDomains =
-    result && rawScores
-      ? [
-          {
-            key: "depression",
-            title: "Depresi (D)",
-            icon: "cloud",
-            level: result.depressionLevel,
-            score: rawScores.depression,
-          },
-          {
-            key: "anxiety",
-            title: "Kecemasan (A)",
-            icon: "sentiment_neutral",
-            level: result.anxietyLevel,
-            score: rawScores.anxiety,
-          },
-          {
-            key: "stress",
-            title: "Stres (S)",
-            icon: "mood_bad",
-            level: result.stressLevel,
-            score: rawScores.stress,
-          },
-        ]
-      : [];
+  const resultDomains = result
+    ? [
+        {
+          key: "depression",
+          title: "Depresi (D)",
+          icon: "cloud",
+          level: result.depressionLevel,
+        },
+        {
+          key: "anxiety",
+          title: "Kecemasan (A)",
+          icon: "sentiment_neutral",
+          level: result.anxietyLevel,
+        },
+        {
+          key: "stress",
+          title: "Stres (S)",
+          icon: "mood_bad",
+          level: result.stressLevel,
+        },
+      ]
+    : [];
 
   const needsSupport = resultDomains.some(
     ({ level }) => level === "Berat" || level === "Sangat Berat",
@@ -534,593 +404,440 @@ export default function TeleScreening() {
             </div>
           </div>
 
-          {/* 12-Column Balanced Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* LEFT COLUMN: Interactive DASS-21 Questionnaire OR Result (8 Columns) */}
-            <div className="lg:col-span-8 flex flex-col gap-4">
-              {result && resultAnswers && rawScores ? (
-                <section
-                  aria-labelledby="screening-heading"
-                  className="relative overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-5"
-                >
-                  <CultureOrnamentLayer variant="tile" className="opacity-[0.05] bg-action" />
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold block mb-1">
-                        Evaluasi 3 Domain DASS-21
-                      </span>
-                      <h2
-                        id="screening-heading"
-                        ref={heading}
-                        tabIndex={-1}
-                        className="font-headline-sm text-headline-sm font-bold text-on-surface outline-none"
-                      >
-                        Ringkasan Skrining Mandiri
-                      </h2>
-                    </div>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
-                      <span className="material-symbols-outlined text-[15px] text-secondary">
-                        check_circle
-                      </span>
-                      <span>21/21 Pernyataan Dianalisis</span>
+          {/* Full-Width Layout Aligned with Hero Header */}
+          <div className="w-full flex flex-col gap-4">
+            {result && resultAnswers && rawScores ? (
+              <section
+                aria-labelledby="screening-heading"
+                className="relative overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-5"
+              >
+                <CultureOrnamentLayer
+                  variant="tile"
+                  className="opacity-[0.05] bg-action"
+                />
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold block mb-1">
+                      Evaluasi 3 Domain DASS-21
                     </span>
+                    <h2
+                      id="screening-heading"
+                      ref={heading}
+                      tabIndex={-1}
+                      className="font-headline-sm text-headline-sm font-bold text-on-surface outline-none"
+                    >
+                      Ringkasan Skrining Mandiri
+                    </h2>
                   </div>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
+                    <span className="material-symbols-outlined text-[15px] text-secondary">
+                      check_circle
+                    </span>
+                    <span>21/21 Pernyataan Dianalisis</span>
+                  </span>
+                </div>
 
-                  {/* 3 Domain Result Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                    {resultDomains.map((item) => {
-                      const style = getLevelStyle(item.level);
-                      const pct = Math.min(
-                        100,
-                        Math.round((item.score / 21) * 100),
-                      );
-                      return (
-                        <div
-                          key={item.key}
-                          className="p-4 rounded-xl bg-surface-container-low flex flex-col justify-between gap-3.5"
-                        >
-                          <div className="flex flex-col gap-1.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 text-primary">
-                                <span className="material-symbols-outlined text-[18px] text-secondary">
-                                  {item.icon}
-                                </span>
-                                <h3 className="font-label-md text-label-md font-bold text-primary">
-                                  {item.title}
-                                </h3>
-                              </div>
-                              <span
-                                className={`px-2 py-0.5 rounded-full font-label-sm text-label-sm font-bold ${style.badge}`}
-                              >
-                                {item.level}
-                              </span>
-                            </div>
-                            <p className="font-body-sm text-body-sm text-on-surface-variant leading-snug">
-                              {style.desc}
-                            </p>
+                {/* 3 Domain Result Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                  {resultDomains.map((item) => {
+                    const style = getLevelStyle(item.level);
+                    return (
+                      <div
+                        key={item.key}
+                        className="p-4 rounded-xl bg-surface-container-low flex flex-col gap-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 text-primary">
+                            <span className="material-symbols-outlined text-[18px] text-secondary">
+                              {item.icon}
+                            </span>
+                            <h3 className="font-label-md text-label-md font-bold text-primary">
+                              {item.title}
+                            </h3>
                           </div>
-
-                          <div className="flex flex-col gap-1.5">
-                            <div className="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
-                              <span>Skor Domain</span>
-                              <span className="text-primary font-bold tabular-nums">
-                                {item.score} / 21
-                              </span>
-                            </div>
-                            <div className="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
-                              <div
-                                className={`h-full rounded-full transition-all duration-500 ${style.bar}`}
-                                style={{ width: `${Math.max(6, pct)}%` }}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Motivation & Next Steps */}
-                  <div
-                    className={`p-4 rounded-xl flex flex-col gap-2.5 ${
-                      needsSupport
-                        ? "bg-error-container/60 text-on-error-container"
-                        : "bg-surface-container-low text-on-surface"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`material-symbols-outlined text-[18px] ${
-                          needsSupport ? "text-error" : "text-secondary"
-                        }`}
-                      >
-                        {needsSupport ? "support_agent" : "volunteer_activism"}
-                      </span>
-                      <h3 className="font-label-md text-label-md font-bold">
-                        Langkah Selanjutnya
-                      </h3>
-                    </div>
-                    <p className="font-body-sm text-body-sm leading-snug">
-                      {result.motivationMessage}
-                    </p>
-                    <p className="font-body-sm text-body-sm opacity-90 leading-snug">
-                      {needsSupport
-                        ? "Ceritakan apa yang kamu rasakan kepada orang dewasa atau pendamping yang kamu percayai. Kamu juga bisa meminta mereka menemanimu berkonsultasi dengan tenaga profesional."
-                        : "Luangkan waktu untuk merawat diri dengan menulis jurnal, berlatih pernapasan tenang, atau berbagi perasaan dengan orang yang kamu percayai."}
-                    </p>
-
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      <Link
-                        href="/journal"
-                        className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
-                      >
-                        <span className="material-symbols-outlined text-[16px] text-secondary">
-                          edit_note
-                        </span>
-                        <span>Tulis Jurnal</span>
-                      </Link>
-                      <Link
-                        href="/game-breath"
-                        className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
-                      >
-                        <span className="material-symbols-outlined text-[16px] text-secondary">
-                          air
-                        </span>
-                        <span>Latihan Napas</span>
-                      </Link>
-                      <Link
-                        href="/ai-companion"
-                        className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
-                      >
-                        <span className="material-symbols-outlined text-[16px] text-secondary">
-                          forum
-                        </span>
-                        <span>Sahabat AI</span>
-                      </Link>
-                      {needsSupport && (
-                        <a
-                          href="tel:119"
-                          className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-error text-on-error font-label-sm text-label-sm font-semibold shadow-xs hover:opacity-95 transition-opacity"
-                        >
-                          <span className="material-symbols-outlined text-[16px]">
-                            call
+                          <span
+                            className={`px-2 py-0.5 rounded-full font-label-sm text-label-sm font-bold ${style.badge}`}
+                          >
+                            {item.level}
                           </span>
-                          <span>Bantuan Darurat 119</span>
-                        </a>
-                      )}
-                    </div>
-                  </div>
+                        </div>
+                        <p className="font-body-sm text-body-sm text-on-surface-variant leading-snug">
+                          {style.desc}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
 
-                  {/* Save Status Bar */}
-                  <div
-                    className="p-3.5 rounded-xl bg-surface-container/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-                    role="status"
-                  >
-                    <div className="flex items-start sm:items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
-                      <span
-                        className={`material-symbols-outlined text-[18px] shrink-0 ${
-                          saveStatus === "error"
-                            ? "text-error"
-                            : "text-secondary"
-                        }`}
-                      >
-                        {saveStatus === "saving"
-                          ? "sync"
-                          : saveStatus === "saved"
-                            ? "cloud_done"
-                            : saveStatus === "error"
-                              ? "error"
-                              : "info"}
+                {/* Motivation & Next Steps */}
+                <div
+                  className={`p-4 rounded-xl flex flex-col gap-2.5 ${
+                    needsSupport
+                      ? "bg-error-container/60 text-on-error-container"
+                      : "bg-surface-container-low text-on-surface"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`material-symbols-outlined text-[18px] ${
+                        needsSupport ? "text-error" : "text-secondary"
+                      }`}
+                    >
+                      {needsSupport ? "support_agent" : "volunteer_activism"}
+                    </span>
+                    <h3 className="font-label-md text-label-md font-bold">
+                      Langkah Selanjutnya
+                    </h3>
+                  </div>
+                  <p className="font-body-sm text-body-sm leading-snug">
+                    {result.motivationMessage}
+                  </p>
+                  <p className="font-body-sm text-body-sm opacity-90 leading-snug">
+                    {needsSupport
+                      ? "Ceritakan apa yang kamu rasakan kepada orang dewasa atau pendamping yang kamu percayai. Kamu juga bisa meminta mereka menemanimu berkonsultasi dengan tenaga profesional."
+                      : "Luangkan waktu untuk merawat diri dengan menulis jurnal, berlatih pernapasan tenang, atau berbagi perasaan dengan orang yang kamu percayai."}
+                  </p>
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Link
+                      href="/journal"
+                      className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-secondary">
+                        edit_note
                       </span>
-                      <span className="leading-snug">
-                        {saveStatus === "saving" && "Menyimpan hasil…"}
-                        {saveStatus === "saved" &&
-                          (xp > 0
-                            ? `Hasil tersimpan. +${xp} XP untuk Pohon Harapan.`
-                            : "Hasil skrining tersimpan ke riwayat akunmu.")}
-                        {saveStatus === "guest" &&
-                          "Hasil tersedia di layar ini. Masuk sebelum skrining berikutnya untuk menyimpannya ke akun."}
-                        {saveStatus === "error" &&
-                          "Penyimpanan hasil belum terkonfirmasi. Kamu bisa mencobanya lagi."}
-                        {saveStatus === "idle" && "Hasil skrining siap ditinjau."}
+                      <span>Tulis Jurnal</span>
+                    </Link>
+                    <Link
+                      href="/game-breath"
+                      className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-secondary">
+                        air
                       </span>
-                    </div>
-                    {saveStatus === "guest" && (
-                      <Link
-                        href="/login?next=/tele-screening"
-                        className="inline-flex min-h-9 items-center justify-center px-3.5 py-1.5 rounded-xl bg-primary text-on-primary font-label-sm text-label-sm font-semibold hover:bg-secondary transition-colors shrink-0"
+                      <span>Latihan Napas</span>
+                    </Link>
+                    <Link
+                      href="/ai-companion"
+                      className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-secondary">
+                        forum
+                      </span>
+                      <span>Sahabat AI</span>
+                    </Link>
+                    {needsSupport && (
+                      <a
+                        href="tel:119"
+                        className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-error text-on-error font-label-sm text-label-sm font-semibold shadow-xs hover:opacity-95 transition-opacity"
                       >
-                        Masuk Akun
-                      </Link>
+                        <span className="material-symbols-outlined text-[16px]">
+                          call
+                        </span>
+                        <span>Bantuan Darurat 119</span>
+                      </a>
                     )}
                   </div>
+                </div>
 
-                  {/* Bottom Actions */}
-                  <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                {/* Save Status Bar */}
+                <div
+                  className="p-3.5 rounded-xl bg-surface-container/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  role="status"
+                >
+                  <div className="flex items-start sm:items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
+                    <span
+                      className={`material-symbols-outlined text-[18px] shrink-0 ${
+                        saveStatus === "error" ? "text-error" : "text-secondary"
+                      }`}
+                    >
+                      {saveStatus === "saving"
+                        ? "sync"
+                        : saveStatus === "saved"
+                          ? "cloud_done"
+                          : saveStatus === "error"
+                            ? "error"
+                            : "info"}
+                    </span>
+                    <span className="leading-snug">
+                      {saveStatus === "saving" && "Menyimpan hasil…"}
+                      {saveStatus === "saved" &&
+                        (xp > 0
+                          ? `Hasil tersimpan. +${xp} XP untuk Pohon Harapan.`
+                          : "Hasil skrining tersimpan ke riwayat akunmu.")}
+                      {saveStatus === "guest" &&
+                        "Hasil tersedia di layar ini. Masuk sebelum skrining berikutnya untuk menyimpannya ke akun."}
+                      {saveStatus === "error" &&
+                        "Penyimpanan hasil belum terkonfirmasi. Kamu bisa mencobanya lagi."}
+                      {saveStatus === "idle" && "Hasil skrining siap ditinjau."}
+                    </span>
+                  </div>
+                  {saveStatus === "guest" && (
                     <Link
-                      href="/dashboard#pohon-harapan"
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-secondary transition-all shadow-sm"
+                      href="/login?next=/tele-screening"
+                      className="inline-flex min-h-9 items-center justify-center px-3.5 py-1.5 rounded-xl bg-primary text-on-primary font-label-sm text-label-sm font-semibold hover:bg-secondary transition-colors shrink-0"
+                    >
+                      Masuk Akun
+                    </Link>
+                  )}
+                </div>
+
+                {/* Bottom Actions */}
+                <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                  <Link
+                    href="/dashboard#pohon-harapan"
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-secondary transition-all shadow-sm"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">
+                      forest
+                    </span>
+                    <span>Kembali ke Dashboard</span>
+                  </Link>
+                  {saveStatus === "error" ? (
+                    <button
+                      type="button"
+                      onClick={() => void save(resultAnswers)}
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors"
                     >
                       <span className="material-symbols-outlined text-[18px]">
-                        forest
+                        refresh
                       </span>
-                      <span>Kembali ke Dashboard</span>
-                    </Link>
-                    {saveStatus === "error" ? (
-                      <button
-                        type="button"
-                        onClick={() => void save(resultAnswers)}
-                        className="inline-flex min-h-10 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">
-                          refresh
-                        </span>
-                        <span>Coba Simpan Lagi</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={restart}
-                        disabled={saveStatus === "saving"}
-                        className="inline-flex min-h-10 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors disabled:opacity-50"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">
-                          replay
-                        </span>
-                        <span>Isi Lagi</span>
-                      </button>
-                    )}
-                  </div>
-                </section>
-              ) : (
-                <>
-                  {/* Category Tracker / Domain Sub-Navigation */}
-                  <div className="bg-surface-container-lowest rounded-xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {DOMAIN_META.map((domain) => {
-                        const isActive = currentDomain.key === domain.key;
-                        const doneCount = domainCounts[domain.key];
-                        return (
-                          <button
-                            key={domain.key}
-                            type="button"
-                            onClick={() => jumpToDomain(domain.indexes)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-sm text-label-sm transition-colors cursor-pointer ${
-                              isActive
-                                ? "bg-primary text-on-primary"
-                                : "bg-surface-container-high text-on-surface-variant hover:bg-surface-container"
-                            }`}
-                          >
-                            <span className="material-symbols-outlined text-[15px]">
-                              {domain.icon}
-                            </span>
-                            <span>
-                              {domain.label} ({doneCount}/7)
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <span className="font-label-sm text-label-sm text-secondary font-semibold flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[15px]">
-                        healing
-                      </span>
-                      <span>Domain: {currentDomain.label}</span>
-                    </span>
-                  </div>
-
-                  {/* Question Container */}
-                  <section
-                    aria-labelledby="screening-heading"
-                    className="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-4"
-                  >
-                    {/* Step indicator & Progress */}
-                    <div className="flex flex-col gap-1.5">
-                      <div className="flex items-center justify-between text-label-sm font-label-sm">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full bg-secondary-fixed text-primary font-bold">
-                            Soal {current + 1}
-                          </span>
-                          <span className="text-on-surface-variant">
-                            dari {count} Pertanyaan
-                          </span>
-                        </div>
-                        <span className="text-secondary font-semibold tabular-nums">
-                          {progressPercent}% Selesai
-                        </span>
-                      </div>
-                      <div
-                        className="w-full bg-surface-container h-2 rounded-full overflow-hidden"
-                        role="progressbar"
-                        aria-label="Jumlah pertanyaan yang dijawab"
-                        aria-valuenow={answeredCount}
-                        aria-valuemin={0}
-                        aria-valuemax={count}
-                      >
-                        <div
-                          className="bg-secondary h-full rounded-full transition-all duration-300"
-                          style={{ width: `${progressPercent}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Question Prompt */}
-                    <div>
-                      <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold mb-1 block">
-                        Refleksi Sepekan Terakhir
-                      </span>
-                      <h2
-                        id="screening-heading"
-                        ref={heading}
-                        tabIndex={-1}
-                        className="font-headline-sm text-headline-sm font-bold text-on-surface leading-snug outline-none"
-                      >
-                        “{currentQuestion.text}”
-                      </h2>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                        Ingatlah kejadian dalam 7 hari terakhir. Pilihlah opsi
-                        yang paling mewakili keadaan hatimu tanpa takut dinilai
-                        salah.
-                      </p>
-                    </div>
-
-                    {/* 4 Compact Interactive Option Cards */}
-                    <fieldset
-                      aria-labelledby="screening-heading"
-                      aria-describedby={
-                        validationError ? "screening-error" : undefined
-                      }
-                      className="flex flex-col gap-2.5 border-0 p-0 m-0"
+                      <span>Coba Simpan Lagi</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={restart}
+                      disabled={saveStatus === "saving"}
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors disabled:opacity-50"
                     >
-                      <legend className="sr-only">Skala Pilihan Respon</legend>
-                      {DASS_OPTIONS.map((option) => {
-                        const isSelected = answers[current] === option.score;
-                        return (
-                          <label
-                            key={option.score}
-                            className={`group relative flex items-start gap-3 p-3 rounded-xl cursor-pointer transition-all focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-secondary ${
-                              isSelected
-                                ? "bg-surface-container-lowest ring-2 ring-secondary shadow-sm"
-                                : "bg-surface-container-low hover:bg-surface-container"
-                            }`}
-                          >
-                            <div className="pt-0.5">
-                              <input
-                                className="sr-only peer"
-                                name={`dass_q${current + 1}`}
-                                type="radio"
-                                value={option.score}
-                                checked={isSelected}
-                                onChange={() => {
-                                  setAnswers((previous) =>
-                                    previous.map((answer, idx) =>
-                                      idx === current ? option.score : answer,
-                                    ),
-                                  );
-                                  setValidationError("");
-                                }}
-                              />
+                      <span className="material-symbols-outlined text-[18px]">
+                        replay
+                      </span>
+                      <span>Isi Lagi</span>
+                    </button>
+                  )}
+                </div>
+              </section>
+            ) : (
+              <>
+                {/* Question Container */}
+                <section
+                  aria-labelledby="screening-heading"
+                  className="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-4"
+                >
+                  {/* Step indicator & Progress */}
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-label-sm font-label-sm">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-secondary-fixed text-primary font-bold">
+                          Soal {current + 1}
+                        </span>
+                        <span className="text-on-surface-variant">
+                          dari {count} Pertanyaan
+                        </span>
+                      </div>
+                      <span className="text-secondary font-semibold tabular-nums">
+                        {progressPercent}% Selesai
+                      </span>
+                    </div>
+                    <div
+                      className="w-full bg-surface-container h-2 rounded-full overflow-hidden"
+                      role="progressbar"
+                      aria-label="Jumlah pertanyaan yang dijawab"
+                      aria-valuenow={answeredCount}
+                      aria-valuemin={0}
+                      aria-valuemax={count}
+                    >
+                      <div
+                        className="bg-secondary h-full rounded-full transition-all duration-300"
+                        style={{ width: `${progressPercent}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Question Prompt */}
+                  <div>
+                    <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold mb-1 block">
+                      Refleksi Sepekan Terakhir
+                    </span>
+                    <h2
+                      id="screening-heading"
+                      ref={heading}
+                      tabIndex={-1}
+                      className="font-headline-sm text-headline-sm font-bold text-on-surface leading-snug outline-none"
+                    >
+                      “{currentQuestion.text}”
+                    </h2>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                      Pilihlah salah satu jawaban yang paling sesuai dengan
+                      keadaan Anda dalam satu minggu terakhir ini. Isilah dengan
+                      cepat berdasarkan jawaban pertama yang terlintas dalam
+                      pikiran Anda.
+                    </p>
+                  </div>
+
+                  {/* 4 Compact Interactive Option Cards */}
+                  <fieldset
+                    aria-labelledby="screening-heading"
+                    aria-describedby={
+                      validationError ? "screening-error" : undefined
+                    }
+                    className="flex flex-col gap-2.5 border-0 p-0 m-0"
+                  >
+                    <legend className="sr-only">Skala Pilihan Respon</legend>
+                    {DASS_OPTIONS.map((option) => {
+                      const isSelected = answers[current] === option.score;
+                      return (
+                        <label
+                          key={option.score}
+                          className={`group relative flex items-start gap-3 p-3 rounded-xl cursor-pointer transition-all focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-secondary ${
+                            isSelected
+                              ? "bg-surface-container-lowest ring-2 ring-secondary shadow-sm"
+                              : "bg-surface-container-low hover:bg-surface-container"
+                          }`}
+                        >
+                          <div className="pt-0.5">
+                            <input
+                              className="sr-only peer"
+                              name={`dass_q${current + 1}`}
+                              type="radio"
+                              value={option.score}
+                              checked={isSelected}
+                              onChange={() => {
+                                setAnswers((previous) =>
+                                  previous.map((answer, idx) =>
+                                    idx === current ? option.score : answer,
+                                  ),
+                                );
+                                setValidationError("");
+                              }}
+                            />
+                            <div
+                              className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
+                                isSelected
+                                  ? "bg-primary"
+                                  : "bg-surface-container-lowest"
+                              }`}
+                            >
                               <div
-                                className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
+                                className={`w-2 h-2 rounded-full bg-white transition-opacity ${
+                                  isSelected ? "opacity-100" : "opacity-0"
+                                }`}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`font-label-md text-label-md ${
                                   isSelected
-                                    ? "bg-primary"
-                                    : "bg-surface-container-lowest"
+                                    ? "text-primary font-bold"
+                                    : "text-on-surface font-semibold"
                                 }`}
                               >
-                                <div
-                                  className={`w-2 h-2 rounded-full bg-white transition-opacity ${
-                                    isSelected ? "opacity-100" : "opacity-0"
-                                  }`}
-                                />
-                              </div>
-                            </div>
-
-                            <div className="flex-1 min-w-0">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span
-                                    className={`font-label-md text-label-md ${
-                                      isSelected
-                                        ? "text-primary font-bold"
-                                        : "text-on-surface font-semibold"
-                                    }`}
-                                  >
-                                    {option.title}
+                                {option.title}
+                              </span>
+                              {isSelected && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-primary text-xs font-semibold">
+                                  <span className="material-symbols-outlined text-[13px]">
+                                    check
                                   </span>
-                                  {isSelected && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-primary text-xs font-semibold">
-                                      <span className="material-symbols-outlined text-[13px]">
-                                        check
-                                      </span>
-                                      Terpilih
-                                    </span>
-                                  )}
-                                </div>
-                                <span
-                                  className={`font-label-sm text-label-sm px-2 py-0.5 rounded ${
-                                    isSelected
-                                      ? "text-secondary font-bold bg-secondary-fixed/50"
-                                      : "text-on-surface-variant bg-surface-container"
-                                  }`}
-                                >
-                                  Skor {option.score}
+                                  Terpilih
                                 </span>
-                              </div>
-                              <p className="font-body-sm text-body-sm text-on-surface-variant leading-snug mt-0.5">
-                                {option.desc}
-                              </p>
+                              )}
                             </div>
-                          </label>
-                        );
-                      })}
-                    </fieldset>
+                            <p className="font-body-sm text-body-sm text-on-surface-variant leading-snug mt-0.5">
+                              {option.desc}
+                            </p>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </fieldset>
 
-                    {/* Validation Alert */}
-                    {validationError && (
-                      <div
-                        id="screening-error"
-                        role="alert"
-                        className="flex items-center gap-2 rounded-xl bg-error-container px-3.5 py-2.5 font-label-md text-label-md text-on-error-container"
-                      >
-                        <span className="material-symbols-outlined text-[18px] shrink-0">
-                          info
-                        </span>
-                        <span>{validationError}</span>
-                      </div>
-                    )}
-
-                    {/* Quick Submit Notice when all 21 answered before last index */}
-                    {allAnswered && current < count - 1 && (
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl bg-secondary-fixed/40 px-3.5 py-2.5 text-primary">
-                        <span className="font-body-sm text-body-sm font-medium leading-snug">
-                          Semua {count} pertanyaan sudah terjawab. Kamu bisa
-                          langsung melihat hasil skrining sekarang.
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => submitScreening(answers)}
-                          className="inline-flex min-h-9 items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-on-primary font-label-sm text-label-sm font-semibold hover:bg-secondary transition-colors shrink-0"
-                        >
-                          <span>Lihat Hasil</span>
-                          <span className="material-symbols-outlined text-[16px]">
-                            check_circle
-                          </span>
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Bottom Navigation Action Bar */}
-                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
-                      <button
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
-                        type="button"
-                        disabled={current === 0}
-                        onClick={() => goTo(current - 1)}
-                      >
-                        <span className="material-symbols-outlined text-[18px]">
-                          arrow_back
-                        </span>
-                        <span>Sebelumnya</span>
-                      </button>
-
-                      <div className="w-full sm:w-auto flex items-center gap-2.5">
-                        {canSkip && (
-                          <button
-                            className="w-1/2 sm:w-auto px-4 py-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label-md text-label-md font-medium transition-colors"
-                            type="button"
-                            onClick={skipForNow}
-                          >
-                            Lewati Sementara
-                          </button>
-                        )}
-                        <button
-                          className={`${
-                            canSkip ? "w-1/2 sm:w-auto" : "w-full sm:w-auto"
-                          } inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-secondary transition-all shadow-sm`}
-                          type="button"
-                          onClick={advance}
-                        >
-                          <span>
-                            {current + 1 === count
-                              ? "Lihat Hasil"
-                              : "Selanjutnya"}
-                          </span>
-                          <span className="material-symbols-outlined text-[18px]">
-                            {current + 1 === count
-                              ? "check_circle"
-                              : "arrow_forward"}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-                  </section>
-                </>
-              )}
-            </div>
-
-            {/* RIGHT COLUMN: Minimalist Live Triage & SafeConnect 119 (4 Columns) */}
-            <aside className="lg:col-span-4 flex flex-col gap-4">
-              {/* Live Triage Indicator Card */}
-              <div className="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col gap-3.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">
-                    Live Triase Psikologis
-                  </span>
-                  <span className="relative flex h-2.5 w-2.5">
-                    <span
-                      className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping ${liveTriage.dotClass}`}
-                    />
-                    <span
-                      className={`relative inline-flex rounded-full h-2.5 w-2.5 ${liveTriage.dotClass}`}
-                    />
-                  </span>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-surface-container-low flex items-center gap-3.5">
-                  <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${liveTriage.badgeClass}`}
-                  >
-                    <span className="material-symbols-outlined text-[24px]">
-                      {liveTriage.icon}
-                    </span>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-headline-sm text-headline-sm font-bold text-primary leading-tight">
-                      {liveTriage.title}
-                    </p>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant leading-snug">
-                      {liveTriage.subtitle}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2 font-body-sm text-body-sm text-on-surface-variant bg-surface-container/50 p-3 rounded-xl">
-                  <span className="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">
-                    security
-                  </span>
-                  <span className="leading-snug">
-                    Jawaban dienkripsi di browser tanpa menyimpan nama lengkap.
-                  </span>
-                </div>
-              </div>
-
-              {/* Compact SafeConnect 119 Emergency Card */}
-              <div
-                className={`bg-error-container text-on-error-container rounded-xl p-5 shadow-sm flex flex-col gap-3 transition-all ${
-                  liveTriage.isAlert || needsSupport
-                    ? "ring-2 ring-error shadow-md"
-                    : ""
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full bg-error text-on-error flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-[16px]">
-                        call
+                  {/* Validation Alert */}
+                  {validationError && (
+                    <div
+                      id="screening-error"
+                      role="alert"
+                      className="flex items-center gap-2 rounded-xl bg-error-container px-3.5 py-2.5 font-label-md text-label-md text-on-error-container"
+                    >
+                      <span className="material-symbols-outlined text-[18px] shrink-0">
+                        info
                       </span>
+                      <span>{validationError}</span>
                     </div>
-                    <h4 className="font-label-md text-label-md font-bold text-on-error-container">
-                      Siaga SafeConnect 119
-                    </h4>
+                  )}
+
+                  {/* Quick Submit Notice when all 21 answered before last index */}
+                  {allAnswered && current < count - 1 && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl bg-secondary-fixed/40 px-3.5 py-2.5 text-primary">
+                      <span className="font-body-sm text-body-sm font-medium leading-snug">
+                        Semua {count} pertanyaan sudah terjawab. Kamu bisa
+                        langsung melihat hasil skrining sekarang.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => submitScreening(answers)}
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-on-primary font-label-sm text-label-sm font-semibold hover:bg-secondary transition-colors shrink-0"
+                      >
+                        <span>Lihat Hasil</span>
+                        <span className="material-symbols-outlined text-[16px]">
+                          check_circle
+                        </span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Bottom Navigation Action Bar */}
+                  <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <button
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                      type="button"
+                      disabled={current === 0}
+                      onClick={() => goTo(current - 1)}
+                    >
+                      <span className="material-symbols-outlined text-[18px]">
+                        arrow_back
+                      </span>
+                      <span>Sebelumnya</span>
+                    </button>
+
+                    <div className="w-full sm:w-auto flex items-center gap-2.5">
+                      {canSkip && (
+                        <button
+                          className="w-1/2 sm:w-auto px-4 py-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label-md text-label-md font-medium transition-colors"
+                          type="button"
+                          onClick={skipForNow}
+                        >
+                          Lewati Sementara
+                        </button>
+                      )}
+                      <button
+                        className={`${
+                          canSkip ? "w-1/2 sm:w-auto" : "w-full sm:w-auto"
+                        } inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-secondary transition-all shadow-sm`}
+                        type="button"
+                        onClick={advance}
+                      >
+                        <span>
+                          {current + 1 === count
+                            ? "Lihat Hasil"
+                            : "Selanjutnya"}
+                        </span>
+                        <span className="material-symbols-outlined text-[18px]">
+                          {current + 1 === count
+                            ? "check_circle"
+                            : "arrow_forward"}
+                        </span>
+                      </button>
+                    </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-on-error-container text-error-container text-[11px] font-bold shrink-0">
-                    24 Jam
-                  </span>
-                </div>
-                <p className="font-body-sm text-body-sm text-on-error-container/90 leading-snug">
-                  Butuh bantuan segera untuk serangan panik atau sesak
-                  emosional?
-                </p>
-                <a
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-error text-on-error font-label-md text-label-md font-bold shadow-sm hover:opacity-95 transition-opacity"
-                  href="tel:119"
-                >
-                  <span className="material-symbols-outlined text-[18px]">
-                    emergency
-                  </span>
-                  <span>Hubungi SafeConnect 119</span>
-                </a>
-              </div>
-            </aside>
+                </section>
+              </>
+            )}
           </div>
         </div>
       </main>
@@ -1140,10 +857,7 @@ export default function TeleScreening() {
               "hover:text-primary transition-colors",
               "Pohon Harapan",
             )}
-            <a
-              className="hover:text-primary transition-colors"
-              href="tel:119"
-            >
+            <a className="hover:text-primary transition-colors" href="tel:119">
               SafeConnect 119
             </a>
           </div>

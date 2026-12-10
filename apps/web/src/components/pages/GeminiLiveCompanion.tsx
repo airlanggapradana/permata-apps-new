@@ -7,12 +7,10 @@ import { experimental_useRealtime } from "@ai-sdk/react";
 import type { AiPersona } from "@/lib/aiPersonas";
 import { detectCrisisInput } from "@/lib/aiRules";
 
-const DEFAULT_LIVE_MODEL = "gemini-3.8-live";
+const DEFAULT_LIVE_MODEL = "gemini-4-live";
 
 function getEnvLiveModel(): string {
-  return (
-    process.env.NEXT_PUBLIC_GEMINI_LIVE_MODEL ?? DEFAULT_LIVE_MODEL
-  );
+  return process.env.NEXT_PUBLIC_GEMINI_LIVE_MODEL ?? DEFAULT_LIVE_MODEL;
 }
 
 function messageText(
@@ -99,7 +97,8 @@ export default function GeminiLiveCompanion({
     },
     onEvent: (event) => {
       if (event.type === "input-transcription-completed") {
-        const text = "transcript" in event ? String(event.transcript ?? "") : "";
+        const text =
+          "transcript" in event ? String(event.transcript ?? "") : "";
         if (text && detectCrisisInput(text)) setToolCrisis(true);
       }
       if (event.type === "custom") {
@@ -109,8 +108,8 @@ export default function GeminiLiveCompanion({
     },
     onError: () => {
       // Keep a more specific mic-permission error if one is already shown.
-      setError((prev) =>
-        prev ?? "Tidak bisa Live. Coba lagi atau kembali ke chat.",
+      setError(
+        (prev) => prev ?? "Tidak bisa Live. Coba lagi atau kembali ke chat.",
       );
     },
   });
