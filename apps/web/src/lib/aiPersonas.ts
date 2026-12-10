@@ -5,6 +5,14 @@
 
 export type AiPersonaId = "opi" | "safi" | "ami" | "cici";
 
+/** Gemini Live prebuilt voice name untuk masing-masing persona. */
+export const PERSONA_LIVE_VOICES: Record<AiPersonaId, string> = {
+  opi: "Puck",
+  safi: "Charon",
+  ami: "Achernar",
+  cici: "Sulafat",
+};
+
 export interface AiPersona {
   id: AiPersonaId;
   name: string;
@@ -35,6 +43,8 @@ export interface AiPersona {
   softText: string;
   /** Ringkasan fokus untuk instruksi sistem. */
   focus: string;
+  /** Nama suara prebuilt Gemini Live untuk mode percakapan suara. */
+  liveVoice: string;
 }
 
 export const AI_PERSONAS: AiPersona[] = [
@@ -68,6 +78,7 @@ export const AI_PERSONAS: AiPersona[] = [
     softText: "#0a4f50",
     focus:
       "Fokus pada eksplorasi dan pembelajaran: ajak anak memahami ragam respons emosional saat bencana, jelaskan fitur/game PERMATA dan kesiapsiagaan dengan bahasa sederhana, dan gunakan pertanyaan pemantik agar percakapan interaktif.",
+    liveVoice: PERSONA_LIVE_VOICES.opi,
   },
   {
     id: "safi",
@@ -98,6 +109,7 @@ export const AI_PERSONAS: AiPersona[] = [
     softText: "#12307d",
     focus:
       "Fokus pada informasi dan panduan: berikan langkah kesiapsiagaan, panduan saat situasi darurat, dan penjelasan fitur PERMATA yang akurat. Susun jawaban secara terstruktur (poin atau langkah singkat) dan jangan mengarang fakta di luar konteks referensi PERMATA.",
+    liveVoice: PERSONA_LIVE_VOICES.safi,
   },
   {
     id: "ami",
@@ -129,6 +141,7 @@ export const AI_PERSONAS: AiPersona[] = [
     softText: "#4a1d96",
     focus:
       "Fokus pada pengenalan dan pemahaman emosi: dengarkan, validasi perasaan secara proporsional, ajukan pertanyaan terbuka, dan tawarkan cara sederhana (napas, grounding) tanpa memaksa anak bercerita.",
+    liveVoice: PERSONA_LIVE_VOICES.ami,
   },
   {
     id: "cici",
@@ -160,6 +173,7 @@ export const AI_PERSONAS: AiPersona[] = [
     softText: "#7a4304",
     focus:
       "Fokus pada harapan dan pemulihan: bantu anak mengenali kekuatan diri dan menghargai kemajuan kecil. Jangan memaksa anak merasa bahagia dan jangan meremehkan kesulitannya; optimisme harus tetap realistis.",
+    liveVoice: PERSONA_LIVE_VOICES.cici,
   },
 ];
 
