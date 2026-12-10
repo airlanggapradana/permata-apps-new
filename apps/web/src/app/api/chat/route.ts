@@ -13,15 +13,33 @@ import {
 } from "@/lib/rag";
 
 import { getPersona } from "@/lib/aiPersonas";
+import { getSessionUser } from "@/lib/auth";
+import {
+  buildPersonalDataFallbackReply,
+  buildUserContextBlock,
+  loadChatUserContext,
+  type ChatUserContext,
+} from "@/lib/chatUserContext";
 
+export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+const PRIVATE_NO_STORE_HEADERS = { "Cache-Control": "private, no-store" };
 
 function getFallbackReply(
   message: string,
   culture: string,
   personaId?: string,
+  userContext?: ChatUserContext | null,
 ): string {
   const persona = getPersona(personaId);
+  const personalReply = buildPersonalDataFallbackReply(
+    message,
+    userContext ?? null,
+  );
+  if (personalReply) {
+    return `${persona.fallbackLead}\n\n${personalReply}`;
+  }
   return `${persona.fallbackLead}\n\n${getBaseFallbackReply(message, culture)}`;
 }
 
@@ -80,15 +98,22 @@ function getBaseFallbackReply(message: string, culture: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  let userContext: ChatUserContext | null = null;
+  let parsedMessage = "";
+  let parsedCulture = "aceh";
+  let parsedPersona: string | undefined;
   try {
     const body = await req.json();
     const { message, culture = "aceh", history = [] } = body;
+    parsedMessage = typeof message === "string" ? message : "";
+    parsedCulture = typeof culture === "string" ? culture : "aceh";
+    parsedPersona = typeof body.persona === "string" ? body.persona : undefined;
     const persona = getPersona(body.persona);
 
     if (!message || typeof message !== "string" || !message.trim()) {
       return NextResponse.json(
         { success: false, status: "rejected", reply: "Pesan tidak boleh kosong." },
-        { status: 400 },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
       );
     }
 
@@ -101,7 +126,7 @@ export async function POST(req: NextRequest) {
           crisis: preflight,
           reply: preflight.immediateResponse,
         },
-        { status: 422 },
+        { status: 422, headers: PRIVATE_NO_STORE_HEADERS },
       );
     }
     if (preflight?.status === "rejected") {
@@ -113,33 +138,61 @@ export async function POST(req: NextRequest) {
           message: preflight.message,
           reply: preflight.message,
         },
-        { status: 422 },
+        { status: 422, headers: PRIVATE_NO_STORE_HEADERS },
       );
     }
 
     const apiKey = process.env.GEMINI_API_KEY || process.env.AI_API_KEY;
 
-    let ragContext = "";
-    try {
-      const chunks = await retrieveRelevantChunks(message.trim());
-      ragContext = buildRagContextBlock(chunks);
-    } catch {
-      ragContext = "";
-    }
+    const [ragContext, loadedUserContext] = await Promise.all([
+      (async () => {
+        try {
+          const chunks = await retrieveRelevantChunks(message.trim());
+          return buildRagContextBlock(chunks);
+        } catch {
+          return "";
+        }
+      })(),
+      (async () => {
+        try {
+          const session = await getSessionUser(req.headers);
+          if (!session) return null;
+          return await loadChatUserContext(session);
+        } catch (err) {
+          console.warn("CHAT USER CONTEXT LOAD WARNING:", err);
+          return null;
+        }
+      })(),
+    ]);
+
+    userContext = loadedUserContext;
+    const userContextBlock = buildUserContextBlock(userContext);
 
     if (!apiKey) {
-      const fallback = getFallbackReply(message, culture, persona.id);
-      return NextResponse.json({
-        success: true,
-        status: "accepted",
-        reply: fallback,
-      });
+      const fallback = getFallbackReply(
+        message,
+        culture,
+        persona.id,
+        userContext,
+      );
+      return NextResponse.json(
+        {
+          success: true,
+          status: "accepted",
+          reply: fallback,
+        },
+        { headers: PRIVATE_NO_STORE_HEADERS },
+      );
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({
       model: "gemini-3.8-flash",
-      systemInstruction: buildChatSystemInstruction(culture, persona.id),
+      systemInstruction: buildChatSystemInstruction(
+        culture,
+        persona.id,
+        userContextBlock,
+      ),
     });
 
     // Construct conversation prompt
@@ -207,11 +260,14 @@ export async function POST(req: NextRequest) {
       }
 
       if (typeof parsed.reply === "string" && parsed.reply.trim()) {
-        return NextResponse.json({
-          success: true,
-          status: "accepted",
-          reply: parsed.reply.trim(),
-        });
+        return NextResponse.json(
+          {
+            success: true,
+            status: "accepted",
+            reply: parsed.reply.trim(),
+          },
+          { headers: PRIVATE_NO_STORE_HEADERS },
+        );
       }
     }
 
@@ -225,23 +281,24 @@ export async function POST(req: NextRequest) {
           message: trimmedRaw,
           reply: trimmedRaw,
         },
-        { status: 422 },
+        { status: 422, headers: PRIVATE_NO_STORE_HEADERS },
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      status: "accepted",
-      reply: trimmedRaw || getFallbackReply(message, culture, persona.id),
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        status: "accepted",
+        reply:
+          trimmedRaw ||
+          getFallbackReply(message, culture, persona.id, userContext),
+      },
+      { headers: PRIVATE_NO_STORE_HEADERS },
+    );
   } catch (error) {
     console.error("CHAT ERROR:", error);
     try {
-      const body = await req
-        .clone()
-        .json()
-        .catch(() => ({}));
-      const msg = typeof body.message === "string" ? body.message : "";
+      const msg = parsedMessage;
       const preflight = preflightGuardrail(msg, "chat");
       if (preflight?.status === "rejected") {
         return NextResponse.json(
@@ -252,19 +309,23 @@ export async function POST(req: NextRequest) {
             message: preflight.message,
             reply: preflight.message,
           },
-          { status: 422 },
+          { status: 422, headers: PRIVATE_NO_STORE_HEADERS },
         );
       }
       const fallback = getFallbackReply(
         msg,
-        body.culture || "aceh",
-        typeof body.persona === "string" ? body.persona : undefined,
+        parsedCulture,
+        parsedPersona,
+        userContext,
       );
-      return NextResponse.json({
-        success: true,
-        status: "accepted",
-        reply: fallback,
-      });
+      return NextResponse.json(
+        {
+          success: true,
+          status: "accepted",
+          reply: fallback,
+        },
+        { headers: PRIVATE_NO_STORE_HEADERS },
+      );
     } catch {
       return NextResponse.json(
         {
@@ -273,7 +334,7 @@ export async function POST(req: NextRequest) {
           reply:
             "Terima kasih sudah berbagi ceritamu hari ini. Kamu sangat berani. Ingatlah bahwa kamu tidak sendirian di sini, dan kita akan melangkah bersama satu demi satu menuju ketenangan jiwa.",
         },
-        { status: 200 },
+        { status: 200, headers: PRIVATE_NO_STORE_HEADERS },
       );
     }
   }

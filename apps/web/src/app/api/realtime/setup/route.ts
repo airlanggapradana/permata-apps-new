@@ -1,24 +1,20 @@
 import { createGoogle } from "@ai-sdk/google";
-import {
-  experimental_getRealtimeToolDefinitions,
-  tool,
-} from "ai";
+import { experimental_getRealtimeToolDefinitions, tool } from "ai";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
+import { getPersona, isAiPersonaId, type AiPersonaId } from "@/lib/aiPersonas";
+import { REJECTED_MESSAGES, buildChatSystemInstruction } from "@/lib/aiRules";
+import { getSessionUser } from "@/lib/auth";
 import {
-  getPersona,
-  isAiPersonaId,
-  type AiPersonaId,
-} from "@/lib/aiPersonas";
-import {
-  REJECTED_MESSAGES,
-  buildChatSystemInstruction,
-} from "@/lib/aiRules";
+  buildUserContextBlock,
+  loadChatUserContext,
+} from "@/lib/chatUserContext";
 
+export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const DEFAULT_LIVE_MODEL = "gemini-3.8-live";
+const DEFAULT_LIVE_MODEL = "gemini-4-live";
 
 /** Server-locked voice per persona (Gemini prebuilt voice names). */
 const PERSONA_VOICES: Record<AiPersonaId, string> = {
@@ -47,8 +43,12 @@ const tools = {
  * reuse persona + crisis protocol + cultural focus, strip the JSON-schema
  * section, and append live-only constraints (free text, short turns).
  */
-function buildLiveInstruction(culture: string, personaId: AiPersonaId): string {
-  const base = buildChatSystemInstruction(culture, personaId);
+function buildLiveInstruction(
+  culture: string,
+  personaId: AiPersonaId,
+  userContextBlock?: string,
+): string {
+  const base = buildChatSystemInstruction(culture, personaId, userContextBlock);
 
   // Strip the JSON output schema section; Live speaks free text.
   const formatMarker = "FORMAT OUTPUT";
@@ -137,12 +137,10 @@ export async function POST(req: NextRequest) {
     const urlCulture = req.nextUrl.searchParams.get("culture");
     const personaRaw = urlPersona ?? body.persona;
     const cultureRaw =
-      urlCulture ?? (typeof body.culture === "string" ? body.culture : undefined);
+      urlCulture ??
+      (typeof body.culture === "string" ? body.culture : undefined);
 
-    if (
-      personaRaw != null &&
-      typeof personaRaw !== "string"
-    ) {
+    if (personaRaw != null && typeof personaRaw !== "string") {
       return NextResponse.json(
         { success: false, error: "Persona tidak valid." },
         { status: 400 },
@@ -154,7 +152,11 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
-    if (cultureRaw != null && cultureRaw !== "aceh" && cultureRaw !== "kalimantan") {
+    if (
+      cultureRaw != null &&
+      cultureRaw !== "aceh" &&
+      cultureRaw !== "kalimantan"
+    ) {
       return NextResponse.json(
         { success: false, error: "Culture tidak valid." },
         { status: 400 },
@@ -174,7 +176,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "Fitur Live belum terkonfigurasi. Kembali ke chat untuk lanjut.",
+          error:
+            "Fitur Live belum terkonfigurasi. Kembali ke chat untuk lanjut.",
         },
         { status: 500 },
       );
@@ -186,13 +189,31 @@ export async function POST(req: NextRequest) {
       DEFAULT_LIVE_MODEL;
 
     const google = createGoogle({ apiKey });
-    const toolDefinitions =
-      await experimental_getRealtimeToolDefinitions({ tools });
+    const [toolDefinitions, userContextBlock] = await Promise.all([
+      experimental_getRealtimeToolDefinitions({
+        tools,
+      }),
+      (async () => {
+        try {
+          const session = await getSessionUser(req.headers);
+          if (!session) return buildUserContextBlock(null, { compact: true });
+          const context = await loadChatUserContext(session);
+          return buildUserContextBlock(context, { compact: true });
+        } catch (err) {
+          console.warn("REALTIME USER CONTEXT LOAD WARNING:", err);
+          return buildUserContextBlock(null, { compact: true });
+        }
+      })(),
+    ]);
 
     const setup = await google.experimental_realtime.getToken({
       model,
       sessionConfig: {
-        instructions: buildLiveInstruction(culture, personaId),
+        instructions: buildLiveInstruction(
+          culture,
+          personaId,
+          userContextBlock,
+        ),
         voice: PERSONA_VOICES[personaId],
         inputAudioTranscription: {},
         outputAudioTranscription: {},
@@ -221,13 +242,16 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({
-      ...setup,
-      tools: toolDefinitions,
-      voice: PERSONA_VOICES[personaId],
-      personaName: persona.name,
-      model,
-    });
+    return NextResponse.json(
+      {
+        ...setup,
+        tools: toolDefinitions,
+        voice: PERSONA_VOICES[personaId],
+        personaName: persona.name,
+        model,
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
     console.error("REALTIME SETUP ERROR:", error);
     return NextResponse.json(
