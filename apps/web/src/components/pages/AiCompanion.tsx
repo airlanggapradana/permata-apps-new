@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useCulture } from "@/context/CultureContext";
+import { useAuth } from "@/context/AuthContext";
 import { TreeStats, calculateTreeStats } from "@/lib/treeProgress";
 import { AnimatedSection } from "@/components/PageMotion";
 import RichText from "@/components/RichText";
@@ -105,7 +106,18 @@ function buildGreetingMessage(
 
 export default function AiCompanion() {
   const { culture, setCulture } = useCulture();
+  const { user, treeStats: authTreeStats, isLoading: authLoading } = useAuth();
   const msgCountRef = useRef(1);
+
+  const userDisplayName = user ? user.childName || user.fullName : "Kamu";
+  const userInitials = user
+    ? userDisplayName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? "")
+        .join("") || "KM"
+    : "KM";
 
   const [personaId, setPersonaId] = useState<AiPersonaId>(DEFAULT_PERSONA_ID);
   const persona = getPersona(personaId);
@@ -170,12 +182,14 @@ export default function AiCompanion() {
     return () => vv.removeEventListener("resize", handleViewportResize);
   }, []);
 
-  // Fetch real Hope Tree stats on mount
+  // Fetch real Hope Tree stats on mount if logged in and not yet loaded in AuthContext
   useEffect(() => {
+    if (!user || authTreeStats) return;
     let isMounted = true;
     async function loadStats() {
       try {
         const res = await fetch("/api/journal");
+        if (!res.ok) return;
         const data = await res.json();
         if (isMounted && data.stats?.treeStats) {
           setTreeStats(data.stats.treeStats);
@@ -188,9 +202,10 @@ export default function AiCompanion() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [user, authTreeStats]);
 
   const activeTreeStats: TreeStats =
+    authTreeStats ||
     treeStats ||
     calculateTreeStats({
       journalCount: 4,
@@ -455,6 +470,14 @@ ${buildPersonaGreeting(persona)}`,
   };
 
   const promptStarters = [
+    ...(user
+      ? [
+          {
+            label: "Cek data & progresku",
+            text: "Tolong rangkum data profil akun, progres Pohon Harapan, dan Safety Passport saya saat ini.",
+          },
+        ]
+      : []),
     {
       label: "Cemas suara gemuruh",
       text: "Saya merasa cemas jika mendengar suara keras seperti gemuruh angin di posko.",
@@ -764,7 +787,7 @@ ${buildPersonaGreeting(persona)}`,
                   </div>
 
                   {/* Safe Space Psychological Affirmation Banner */}
-                  <div className="px-3.5 sm:px-6 py-2 bg-tint flex items-center justify-between gap-3 text-fg-brand font-label-sm text-xs border-b border-line shrink-0">
+                  <div className="px-3.5 sm:px-6 py-2 bg-tint flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-fg-brand font-label-sm text-xs border-b border-line shrink-0">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="material-symbols-outlined text-fg-brand text-[18px] shrink-0">
                         spa
@@ -774,9 +797,28 @@ ${buildPersonaGreeting(persona)}`,
                         rasakan, perasaanmu valid, nyata, dan kamu berharga.
                       </span>
                     </div>
-                    <span className="hidden md:inline font-semibold text-fg-brand shrink-0">
-                      Protokol PFA Anak
-                    </span>
+                    {user ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/80 text-fg-brand font-semibold shrink-0 border border-line">
+                        <span className="material-symbols-outlined text-[14px]">
+                          verified_user
+                        </span>
+                        <span>Terhubung: {userDisplayName}</span>
+                      </span>
+                    ) : !authLoading ? (
+                      <Link
+                        href="/login?next=/ai-companion"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/80 hover:bg-white text-fg-brand font-semibold shrink-0 border border-line transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[14px]">
+                          login
+                        </span>
+                        <span>Masuk agar chat mengenal datamu</span>
+                      </Link>
+                    ) : (
+                      <span className="hidden md:inline font-semibold text-fg-brand shrink-0">
+                        Protokol PFA Anak
+                      </span>
+                    )}
                   </div>
 
                   {liveMode ? (
@@ -969,7 +1011,7 @@ ${buildPersonaGreeting(persona)}`,
                                 {msg.timeStr}
                               </span>
                               <span className="font-headline-sm text-sm text-[#012d1d] font-semibold">
-                                Kamu
+                                {userDisplayName}
                               </span>
                             </div>
                             <div className="bg-[#012d1d] text-white p-4 rounded-xl rounded-tr-sm shadow-sm font-body-md text-body-md max-w-xl">
@@ -985,7 +1027,7 @@ ${buildPersonaGreeting(persona)}`,
                             </span>
                           </div>
                           <div className="w-9 h-9 rounded-full bg-[#92f7c3] text-[#005235] flex items-center justify-center shrink-0 mt-1 font-bold text-sm">
-                            KM
+                            {userInitials}
                           </div>
                         </div>
                       );
