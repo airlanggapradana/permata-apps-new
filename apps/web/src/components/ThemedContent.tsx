@@ -421,8 +421,9 @@ export default function ThemedContent({
 
   const isAuthRoute =
     displayedPath === "/login" || displayedPath === "/register";
+  const isDashboardRoute = displayedPath === "/dashboard";
   const isGameRoute = displayedPath.startsWith("/game-");
-  const hasMobileBottomNav = !isAuthRoute && !isGameRoute;
+  const hasMobileBottomNav = !isAuthRoute && !isGameRoute && !isDashboardRoute;
 
   return (
     <div
@@ -438,8 +439,10 @@ export default function ThemedContent({
         kind={transitionKind}
         transitionId={transitionId}
       />
-      {/* Halaman login & register punya header merek sendiri (layout split-screen). */}
-      {!isAuthRoute && <Navbar currentPath={displayedPath} />}
+      {/* Halaman login, register, dan dashboard punya header sendiri. */}
+      {!isAuthRoute && !isDashboardRoute && (
+        <Navbar currentPath={displayedPath} />
+      )}
       <OfflineRuntime currentPath={displayedPath} />
       <PageMotionProvider transitionPhase={transitionPhase}>
         {renderPage()}
