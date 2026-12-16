@@ -161,8 +161,8 @@ export function HopeTree({
           />
         )}
       </div>
-      <figcaption className="text-sm font-semibold text-fg" aria-live="polite">
-        {tree.name} · Lv {level} · {stage}
+      <figcaption className="text-center text-sm font-semibold text-fg" aria-live="polite">
+        {tree.name}
       </figcaption>
     </figure>
   );
