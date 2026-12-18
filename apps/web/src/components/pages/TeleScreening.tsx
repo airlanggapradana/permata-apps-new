@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 import { useCulture } from "@/context/CultureContext";
 import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
@@ -31,6 +32,8 @@ const DASS_OPTIONS = [
     desc: "Sangat sesuai dengan saya, atau sering sekali.",
   },
 ] as const;
+
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 function getLevelStyle(level: string) {
   switch (level) {
@@ -66,12 +69,14 @@ export default function TeleScreening() {
   const { culture } = useCulture();
   const { setTreeStats } = useAuth();
   const submission = useActivitySubmission();
+  const prefersReducedMotion = Boolean(useReducedMotion());
 
   const count = dassQuestions.length;
   const [answers, setAnswers] = useState<(number | null)[]>(() =>
     Array(count).fill(null),
   );
   const [current, setCurrent] = useState(0);
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [resultAnswers, setResultAnswers] = useState<number[] | null>(null);
   const [validationError, setValidationError] = useState("");
   const [saveStatus, setSaveStatus] = useState<
@@ -82,17 +87,28 @@ export default function TeleScreening() {
 
   const heading = useRef<HTMLHeadingElement>(null);
   const leaveDialog = useRef<HTMLDialogElement>(null);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initial = useRef(true);
 
   const answeredCount = answers.filter((answer) => answer !== null).length;
   const hasDraft = !resultAnswers && answeredCount > 0;
   const progressPercent = Math.round((answeredCount / count) * 100);
-  const allAnswered = answeredCount === count;
+
+  function clearAdvanceTimer() {
+    if (advanceTimer.current !== null) {
+      clearTimeout(advanceTimer.current);
+      advanceTimer.current = null;
+    }
+  }
 
   useEffect(() => {
-    if (initial.current && current === 0 && !resultAnswers) return;
-    heading.current?.focus();
-  }, [current, resultAnswers]);
+    return () => clearAdvanceTimer();
+  }, []);
+
+  useEffect(() => {
+    if (!resultAnswers) return;
+    heading.current?.focus({ preventScroll: true });
+  }, [resultAnswers]);
 
   useEffect(() => {
     if (!hasDraft) return;
@@ -134,6 +150,7 @@ export default function TeleScreening() {
   }
 
   function goTo(index: number) {
+    if (index <= current || index >= count) return;
     initial.current = false;
     setCurrent(index);
     setValidationError("");
@@ -143,7 +160,9 @@ export default function TeleScreening() {
     const firstMissing = nextAnswers.indexOf(null);
     if (firstMissing !== -1) {
       const remaining = nextAnswers.filter((a) => a === null).length;
-      goTo(firstMissing);
+      if (firstMissing > current) {
+        goTo(firstMissing);
+      }
       setValidationError(
         `Jawab pertanyaan ini sebelum mengirim hasil. Masih ada ${remaining} soal yang belum terjawab.`,
       );
@@ -157,44 +176,42 @@ export default function TeleScreening() {
     void save(completed);
   }
 
-  function advance() {
-    if (answers[current] === null) {
-      setValidationError("Pilih satu jawaban untuk melanjutkan.");
-      return;
-    }
-    if (current < count - 1) {
-      goTo(current + 1);
-      return;
-    }
-    submitScreening(answers);
-  }
+  function selectAnswer(score: number) {
+    if (selectedOption !== null) return;
 
-  function skipForNow() {
-    const nextUnansweredAfter = answers.findIndex(
-      (answer, idx) => idx > current && answer === null,
+    const nextAnswers = answers.map((answer, idx) =>
+      idx === current ? score : answer,
     );
-    if (nextUnansweredAfter !== -1) {
-      goTo(nextUnansweredAfter);
-      return;
-    }
-    const firstUnansweredBefore = answers.findIndex(
-      (answer, idx) => idx < current && answer === null,
-    );
-    if (firstUnansweredBefore !== -1) {
-      goTo(firstUnansweredBefore);
-      return;
-    }
-    if (current < count - 1) {
-      goTo(current + 1);
-    }
+    setSelectedOption(score);
+    setAnswers(nextAnswers);
+    setValidationError("");
+
+    clearAdvanceTimer();
+    const delayMs = prefersReducedMotion ? 80 : 260;
+
+    advanceTimer.current = setTimeout(() => {
+      advanceTimer.current = null;
+      setSelectedOption(null);
+
+      if (current < count - 1) {
+        goTo(current + 1);
+        return;
+      }
+
+      submitScreening(nextAnswers);
+    }, delayMs);
   }
 
   function restart() {
+    clearAdvanceTimer();
+    initial.current = false;
+    setSelectedOption(null);
     setAnswers(Array(count).fill(null));
     setResultAnswers(null);
     setSaveStatus("idle");
     setXp(0);
-    goTo(0);
+    setValidationError("");
+    setCurrent(0);
   }
 
   function openLeaveDialog(href: string) {
@@ -236,9 +253,6 @@ export default function TeleScreening() {
   );
 
   const currentQuestion = dassQuestions[current];
-  const canSkip =
-    answers.some((answer, idx) => idx !== current && answer === null) ||
-    current < count - 1;
 
   const resultDomains = result
     ? [
@@ -369,48 +383,27 @@ export default function TeleScreening() {
             </div>
           </div>
 
-          {/* Compact Single-Row Hero Header */}
-          <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-primary to-primary-container px-5 py-3.5 text-on-primary shadow-sm mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-white/10 backdrop-blur-md flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[20px] text-primary-fixed">
-                  {result ? "verified" : "psychology"}
-                </span>
-              </div>
-              <div>
-                <h1 className="font-headline-sm text-headline-sm font-bold tracking-tight text-white leading-tight">
-                  {result
-                    ? "Hasil Triase & Ringkasan Kondisi Emosional"
-                    : "Tele-Screening & Deteksi Emosi Mandiri"}
-                </h1>
-                <p className="font-body-sm text-body-sm text-primary-fixed-dim leading-snug">
-                  {result
-                    ? "Ringkasan kondisi depresi, kecemasan, dan stres sepekan terakhir. Diagnosis memerlukan penilaian profesional."
-                    : "Asesmen psikometrik ramah anak untuk mengenali kecemasan, stres, dan kelelahan emosi pascabencana."}
-                </p>
-              </div>
-            </div>
-            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-lg shrink-0 self-start sm:self-center">
-              <span className="material-symbols-outlined text-[16px] text-secondary-fixed">
-                {result ? "military_tech" : "schedule"}
-              </span>
-              <span className="font-label-sm text-label-sm text-white font-semibold">
-                {result
-                  ? saveStatus === "saved" && xp > 0
-                    ? `+${xp} XP Pohon Harapan`
-                    : `${count}/${count} Terjawab`
-                  : `${count} Pertanyaan • 4-6 Menit`}
-              </span>
-            </div>
-          </div>
-
           {/* Full-Width Layout Aligned with Hero Header */}
           <div className="w-full flex flex-col gap-4">
-            {result && resultAnswers && rawScores ? (
-              <section
-                aria-labelledby="screening-heading"
-                className="relative overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-5"
-              >
+            <AnimatePresence mode="wait" initial={false}>
+              {result && resultAnswers && rawScores ? (
+                <motion.section
+                  key="screening-results"
+                  aria-labelledby="screening-heading"
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: 16, scale: 0.985 }
+                  }
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: -12 }
+                  }
+                  transition={{ duration: 0.32, ease: EASE_OUT }}
+                  className="relative overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-5"
+                >
                 <CultureOrnamentLayer
                   variant="tile"
                   className="opacity-[0.05] bg-action"
@@ -618,16 +611,20 @@ export default function TeleScreening() {
                     </button>
                   )}
                 </div>
-              </section>
-            ) : (
-              <>
-                {/* Question Container */}
-                <section
+                </motion.section>
+              ) : (
+                <motion.section
+                  key="screening-question-card"
                   aria-labelledby="screening-heading"
-                  className="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-4"
+                  initial={false}
+                  animate={{ opacity: 1 }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
+                  transition={{ duration: 0.24, ease: EASE_OUT }}
+                  className="overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-4"
                 >
+                  {/* Sementara saya matikan */}
                   {/* Step indicator & Progress */}
-                  <div className="flex flex-col gap-1.5">
+                  {/* <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-label-sm font-label-sm">
                       <div className="flex items-center gap-2">
                         <span className="px-2.5 py-0.5 rounded-full bg-secondary-fixed text-primary font-bold">
@@ -654,190 +651,220 @@ export default function TeleScreening() {
                         style={{ width: `${progressPercent}%` }}
                       />
                     </div>
-                  </div>
+                  </div> */}
 
-                  {/* Question Prompt */}
-                  <div>
-                    <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold mb-1 block">
-                      Refleksi Sepekan Terakhir
-                    </span>
-                    <h2
-                      id="screening-heading"
-                      ref={heading}
-                      tabIndex={-1}
-                      className="font-headline-sm text-headline-sm font-bold text-on-surface leading-snug outline-none"
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={current}
+                      variants={{
+                        initial: prefersReducedMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, x: 28 },
+                        enter: {
+                          opacity: 1,
+                          x: 0,
+                          transition: {
+                            duration: prefersReducedMotion ? 0.12 : 0.28,
+                            ease: EASE_OUT,
+                          },
+                        },
+                        exit: prefersReducedMotion
+                          ? { opacity: 0, transition: { duration: 0.1 } }
+                          : {
+                              opacity: 0,
+                              x: -28,
+                              transition: { duration: 0.2, ease: EASE_OUT },
+                            },
+                      }}
+                      initial="initial"
+                      animate="enter"
+                      exit="exit"
+                      onAnimationStart={(definition) => {
+                        if (definition === "enter" && !initial.current) {
+                          heading.current?.focus({ preventScroll: true });
+                        }
+                      }}
+                      className="flex flex-col gap-4"
                     >
-                      “{currentQuestion.text}”
-                    </h2>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                      Pilihlah salah satu jawaban yang paling sesuai dengan
-                      keadaan Anda dalam satu minggu terakhir ini. Isilah dengan
-                      cepat berdasarkan jawaban pertama yang terlintas dalam
-                      pikiran Anda.
-                    </p>
-                  </div>
-
-                  {/* 4 Compact Interactive Option Cards */}
-                  <fieldset
-                    aria-labelledby="screening-heading"
-                    aria-describedby={
-                      validationError ? "screening-error" : undefined
-                    }
-                    className="flex flex-col gap-2.5 border-0 p-0 m-0"
-                  >
-                    <legend className="sr-only">Skala Pilihan Respon</legend>
-                    {DASS_OPTIONS.map((option) => {
-                      const isSelected = answers[current] === option.score;
-                      return (
-                        <label
-                          key={option.score}
-                          className={`group relative flex items-start gap-3 p-3 rounded-xl cursor-pointer transition-all focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-secondary ${
-                            isSelected
-                              ? "bg-surface-container-lowest ring-2 ring-secondary shadow-sm"
-                              : "bg-surface-container-low hover:bg-surface-container"
-                          }`}
+                      {/* Question Prompt */}
+                      <div>
+                        <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold mb-1 block">
+                          Refleksi Sepekan Terakhir
+                        </span>
+                        <h2
+                          id="screening-heading"
+                          ref={heading}
+                          tabIndex={-1}
+                          className="font-headline-sm text-headline-sm font-bold text-on-surface leading-snug outline-none"
                         >
-                          <div className="pt-0.5">
-                            <input
-                              className="sr-only peer"
-                              name={`dass_q${current + 1}`}
-                              type="radio"
-                              value={option.score}
-                              checked={isSelected}
-                              onChange={() => {
-                                setAnswers((previous) =>
-                                  previous.map((answer, idx) =>
-                                    idx === current ? option.score : answer,
-                                  ),
-                                );
-                                setValidationError("");
+                          “{currentQuestion.text}”
+                        </h2>
+                        <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                          Pilihlah salah satu jawaban yang paling sesuai dengan
+                          keadaan Anda dalam satu minggu terakhir ini. Isilah
+                          dengan cepat berdasarkan jawaban pertama yang terlintas
+                          dalam pikiran Anda.
+                        </p>
+                      </div>
+
+                      {/* 4 Compact Interactive Option Cards */}
+                      <fieldset
+                        role="radiogroup"
+                        aria-labelledby="screening-heading"
+                        aria-describedby={
+                          validationError ? "screening-error" : undefined
+                        }
+                        className="flex flex-col gap-2.5 border-0 p-0 m-0"
+                      >
+                        <legend className="sr-only">Skala Pilihan Respon</legend>
+                        {DASS_OPTIONS.map((option, idx) => {
+                          const isSelected =
+                            selectedOption === option.score ||
+                            (selectedOption === null &&
+                              answers[current] === option.score);
+                          const isDimmed =
+                            selectedOption !== null &&
+                            selectedOption !== option.score;
+
+                          return (
+                            <motion.button
+                              key={option.score}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelected}
+                              disabled={selectedOption !== null}
+                              onClick={() => selectAnswer(option.score)}
+                              initial={
+                                prefersReducedMotion
+                                  ? false
+                                  : { opacity: 0, y: 10 }
+                              }
+                              animate={{
+                                opacity: isDimmed ? 0.55 : 1,
+                                y: 0,
+                                scale:
+                                  isSelected && !prefersReducedMotion
+                                    ? [1, 1.015, 1]
+                                    : 1,
                               }}
-                            />
-                            <div
-                              className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
+                              transition={{
+                                opacity: { duration: 0.18 },
+                                y: {
+                                  duration: 0.24,
+                                  delay: prefersReducedMotion ? 0 : idx * 0.035,
+                                  ease: EASE_OUT,
+                                },
+                                scale: {
+                                  duration: 0.24,
+                                  ease: EASE_OUT,
+                                },
+                              }}
+                              whileHover={
+                                selectedOption === null && !prefersReducedMotion
+                                  ? { y: -1.5 }
+                                  : undefined
+                              }
+                              whileTap={
+                                selectedOption === null && !prefersReducedMotion
+                                  ? { scale: 0.985 }
+                                  : undefined
+                              }
+                              className={`group relative flex items-start gap-3 p-3 rounded-xl text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary ${
+                                selectedOption !== null
+                                  ? "cursor-default"
+                                  : "cursor-pointer"
+                              } ${
                                 isSelected
-                                  ? "bg-primary"
-                                  : "bg-surface-container-lowest"
+                                  ? "bg-surface-container-lowest ring-2 ring-secondary shadow-sm"
+                                  : "bg-surface-container-low hover:bg-surface-container"
                               }`}
                             >
-                              <div
-                                className={`w-2 h-2 rounded-full bg-white transition-opacity ${
-                                  isSelected ? "opacity-100" : "opacity-0"
-                                }`}
-                              />
-                            </div>
-                          </div>
+                              <div className="pt-0.5">
+                                <div
+                                  className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors duration-200 ${
+                                    isSelected
+                                      ? "bg-primary"
+                                      : "bg-surface-container-lowest"
+                                  }`}
+                                >
+                                  <motion.div
+                                    initial={false}
+                                    animate={{
+                                      scale: isSelected ? 1 : 0,
+                                      opacity: isSelected ? 1 : 0,
+                                    }}
+                                    transition={{
+                                      type: "spring",
+                                      stiffness: 500,
+                                      damping: 26,
+                                    }}
+                                    className="w-2 h-2 rounded-full bg-white"
+                                  />
+                                </div>
+                              </div>
 
-                          <div className="flex-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span
-                                className={`font-label-md text-label-md ${
-                                  isSelected
-                                    ? "text-primary font-bold"
-                                    : "text-on-surface font-semibold"
-                                }`}
-                              >
-                                {option.title}
-                              </span>
-                              {isSelected && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-primary text-xs font-semibold">
-                                  <span className="material-symbols-outlined text-[13px]">
-                                    check
+                              <div className="flex-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span
+                                    className={`font-label-md text-label-md transition-colors ${
+                                      isSelected
+                                        ? "text-primary font-bold"
+                                        : "text-on-surface font-semibold"
+                                    }`}
+                                  >
+                                    {option.title}
                                   </span>
-                                  Terpilih
-                                </span>
-                              )}
-                            </div>
-                            <p className="font-body-sm text-body-sm text-on-surface-variant leading-snug mt-0.5">
-                              {option.desc}
-                            </p>
-                          </div>
-                        </label>
-                      );
-                    })}
-                  </fieldset>
+                                  <AnimatePresence>
+                                    {isSelected && (
+                                      <motion.span
+                                        initial={
+                                          prefersReducedMotion
+                                            ? { opacity: 0 }
+                                            : { opacity: 0, scale: 0.85, x: -4 }
+                                        }
+                                        animate={{ opacity: 1, scale: 1, x: 0 }}
+                                        exit={{ opacity: 0, scale: 0.85 }}
+                                        transition={{
+                                          duration: 0.18,
+                                          ease: EASE_OUT,
+                                        }}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-primary text-xs font-semibold"
+                                      >
+                                        <span className="material-symbols-outlined text-[13px]">
+                                          check
+                                        </span>
+                                        Terpilih
+                                      </motion.span>
+                                    )}
+                                  </AnimatePresence>
+                                </div>
+                                <p className="font-body-sm text-body-sm text-on-surface-variant leading-snug mt-0.5">
+                                  {option.desc}
+                                </p>
+                              </div>
+                            </motion.button>
+                          );
+                        })}
+                      </fieldset>
 
-                  {/* Validation Alert */}
-                  {validationError && (
-                    <div
-                      id="screening-error"
-                      role="alert"
-                      className="flex items-center gap-2 rounded-xl bg-error-container px-3.5 py-2.5 font-label-md text-label-md text-on-error-container"
-                    >
-                      <span className="material-symbols-outlined text-[18px] shrink-0">
-                        info
-                      </span>
-                      <span>{validationError}</span>
-                    </div>
-                  )}
-
-                  {/* Quick Submit Notice when all 21 answered before last index */}
-                  {allAnswered && current < count - 1 && (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl bg-secondary-fixed/40 px-3.5 py-2.5 text-primary">
-                      <span className="font-body-sm text-body-sm font-medium leading-snug">
-                        Semua {count} pertanyaan sudah terjawab. Kamu bisa
-                        langsung melihat hasil skrining sekarang.
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => submitScreening(answers)}
-                        className="inline-flex min-h-9 items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-on-primary font-label-sm text-label-sm font-semibold hover:bg-secondary transition-colors shrink-0"
-                      >
-                        <span>Lihat Hasil</span>
-                        <span className="material-symbols-outlined text-[16px]">
-                          check_circle
-                        </span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Bottom Navigation Action Bar */}
-                  <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <button
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
-                      type="button"
-                      disabled={current === 0}
-                      onClick={() => goTo(current - 1)}
-                    >
-                      <span className="material-symbols-outlined text-[18px]">
-                        arrow_back
-                      </span>
-                      <span>Sebelumnya</span>
-                    </button>
-
-                    <div className="w-full sm:w-auto flex items-center gap-2.5">
-                      {canSkip && (
-                        <button
-                          className="w-1/2 sm:w-auto px-4 py-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label-md text-label-md font-medium transition-colors"
-                          type="button"
-                          onClick={skipForNow}
+                      {/* Validation Alert */}
+                      {validationError && (
+                        <div
+                          id="screening-error"
+                          role="alert"
+                          className="flex items-center gap-2 rounded-xl bg-error-container px-3.5 py-2.5 font-label-md text-label-md text-on-error-container"
                         >
-                          Lewati Sementara
-                        </button>
+                          <span className="material-symbols-outlined text-[18px] shrink-0">
+                            info
+                          </span>
+                          <span>{validationError}</span>
+                        </div>
                       )}
-                      <button
-                        className={`${
-                          canSkip ? "w-1/2 sm:w-auto" : "w-full sm:w-auto"
-                        } inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-secondary transition-all shadow-sm`}
-                        type="button"
-                        onClick={advance}
-                      >
-                        <span>
-                          {current + 1 === count
-                            ? "Lihat Hasil"
-                            : "Selanjutnya"}
-                        </span>
-                        <span className="material-symbols-outlined text-[18px]">
-                          {current + 1 === count
-                            ? "check_circle"
-                            : "arrow_forward"}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-                </section>
-              </>
-            )}
+                    </motion.div>
+                  </AnimatePresence>
+                </motion.section>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </main>
