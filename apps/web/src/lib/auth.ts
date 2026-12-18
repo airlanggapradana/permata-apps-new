@@ -21,7 +21,6 @@ import {
 import {
   calculateTreeStats,
   isTreeSpecies,
-  MOOD_FOOD_JOURNAL_PREFIX,
   TreeStats,
 } from "@/lib/treeProgress";
 
@@ -495,20 +494,17 @@ export async function getUserTreeStats(
 ): Promise<TreeStats> {
   const [stats] = await getDb()<{
     journalCount: number;
-    journalXpCount: number;
     waterCount: number;
     breatheCount: number;
     screeningCount: number;
     screeningXpCount: number;
-    moodFoodCount: number;
     wateredToday: boolean;
     gameXp: number;
     species: unknown;
     snapshotAt: number;
   }>`
     WITH journal AS (
-      SELECT COUNT(*)::int AS "journalCount",
-        COUNT(*) FILTER (WHERE "id" NOT LIKE ${`${MOOD_FOOD_JOURNAL_PREFIX}%`})::int AS "journalXpCount"
+      SELECT COUNT(*)::int AS "journalCount"
       FROM "RecoveryJournalEntry"
       WHERE "childId" = ${childId} AND "deletedAt" IS NULL
     ), activities AS (
@@ -519,11 +515,10 @@ export async function getUserTreeStats(
         COUNT(*) FILTER (
           WHERE "action" = 'TELESCREENING_DASS21' AND "metadata"->>'xp' IS DISTINCT FROM '0'
         )::int AS "screeningXpCount",
-        COUNT(*) FILTER (WHERE "action" = 'MOOD_FOOD_ANALYSIS')::int AS "moodFoodCount",
         COUNT(*) FILTER (WHERE "action" = 'WATER_HOPE_TREE' AND "createdAt" >= CURRENT_DATE) > 0 AS "wateredToday"
       FROM "AuditLog"
       WHERE "actorId" = ${userId} AND "resourceId" = ${childId}
-        AND "action" IN ('WATER_HOPE_TREE', 'BREATHING_EXERCISE', 'TELESCREENING_DASS21', 'MOOD_FOOD_ANALYSIS')
+        AND "action" IN ('WATER_HOPE_TREE', 'BREATHING_EXERCISE', 'TELESCREENING_DASS21')
     ), game AS (
       SELECT COALESCE(SUM(r."xp"), 0)::int AS "gameXp"
       FROM "GameDailyReward" r

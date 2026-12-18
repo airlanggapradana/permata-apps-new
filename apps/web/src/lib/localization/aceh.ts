@@ -5,7 +5,6 @@ import passportIllustration from "@/assets/localization/Aceh/SafetyPassport.png"
 import jurnalIllustration from "@/assets/localization/Aceh/JurnalHikmah.png";
 import screeningIllustration from "@/assets/localization/Aceh/ScreeningTriase.png";
 import companionIllustration from "@/assets/localization/Aceh/SahabatAi.png";
-import moodFoodIllustration from "@/assets/localization/Aceh/MoodFood.png";
 import type { CultureConfig } from "./types";
 
 export const acehCulture: CultureConfig = {
@@ -26,7 +25,6 @@ export const acehCulture: CultureConfig = {
     jurnal: jurnalIllustration.src,
     screening: screeningIllustration.src,
     companion: companionIllustration.src,
-    moodFood: moodFoodIllustration.src,
   },
   copy: {
     philosophy:
@@ -64,11 +62,6 @@ export const acehCulture: CultureConfig = {
         title: "Sahabat AI",
         subtitle: "Teman bicara yang mendengarkan dengan penuh kasih.",
         actionLabel: "Mulai Bicara",
-      },
-      moodFood: {
-        title: "Mood & Nutrisi",
-        subtitle: "Pahami hubungan asupan harian dan ketenangan hati.",
-        actionLabel: "Cek Nutrisi",
       },
       roleplay: {
         title: "Simulasi PFA",

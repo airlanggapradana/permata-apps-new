@@ -24,14 +24,14 @@ Tooling notes:
 - Root engines: Node `>=18`, pnpm `12.x` (see root `package.json`). Use pnpm + Turbo from repo root unless noted.
 
 ## Architecture & data/request flow
-- **`apps/web` (`@permata/web`)** — Next.js 16 (App Router) + React 19 UI. Also hosts **web-internal** route handlers under `apps/web/src/app/api/*` (examples: `chat`, `mood-food`, `auth`, `games/*`, `journal`, `dashboard`, `safety-passport`, `screening`) that may use `src/lib/db.ts`, `src/lib/auth.ts`, game/reward logic in `src/lib/games/` and `src/lib/treeProgress.ts`, plus AI/storage helpers.
+- **`apps/web` (`@permata/web`)** — Next.js 16 (App Router) + React 19 UI. Also hosts **web-internal** route handlers under `apps/web/src/app/api/*` (examples: `chat`, `auth`, `games/*`, `journal`, `dashboard`, `safety-passport`, `screening`) that may use `src/lib/db.ts`, `src/lib/auth.ts`, game/reward logic in `src/lib/games/` and `src/lib/treeProgress.ts`, plus AI/storage helpers.
 - **`apps/api` (`@permata/api`)** — Express + TypeScript REST API mounted at `/api/v1/*` (see `apps/api/src/app.ts`, `apps/api/src/server.ts`). Swagger at `/api/docs`, `/api/docs.json`; health at `/health`. Prisma/PostgreSQL under `apps/api/prisma/`; feature modules in `src/modules/`.
 - **Proxying/integration** — `apps/web/next.config.ts` rewrites `/api/v1/:path*`, `/api/docs*`, `/health` to backend (`BACKEND_INTERNAL_URL` / `BACKEND_API_URL` / `NEXT_PUBLIC_API_URL`; dev default often `http://localhost:4000`). Root `vercel.json` defines Vercel Services (`frontend` → `apps/web`, `backend` → `apps/api` entry `src/server.ts`, build via `scripts/prepare-vercel.cjs`) and rewrites backend paths + everything else to the frontend service.
 - **Data/services** — PostgreSQL (shared), Prisma on API side, `pg`/Neon-compatible access patterns appear on web side; Google Gemini for AI features; storage/S3-related deps/env may be present depending on configuration.
 - **Important:** the system has both **web-internal APIs** (`apps/web/src/app/api/*`) and a separate **Express `/api/v1` backend** (`apps/api`). Before editing, identify which surface the change belongs to.
 
 ## `apps/web` layout (key paths)
-- `src/app/` — App Router pages/routes (e.g. `/`, `/dashboard`, `/jurnal`, `/journal`, `/login`, `/register`, `/safety-passport`, `/offline-survival`, `/tele-screening`, `/ai-companion`, `/mood-food`, `/game-*`, `/roleplay`) plus `layout.tsx`, global styles, and `api/` route handlers.
+- `src/app/` — App Router pages/routes (e.g. `/`, `/dashboard`, `/jurnal`, `/journal`, `/login`, `/register`, `/safety-passport`, `/offline-survival`, `/tele-screening`, `/ai-companion`, `/game-*`, `/roleplay`) plus `layout.tsx`, global styles, and `api/` route handlers.
 - `src/components/` — shared UI/runtime (`Navbar`, `ThemedContent`, `PageMotion`, `OfflineRuntime`, `HopeTree`, etc.), `pages/` screen components, `games/` game UI, `ui-kit/`.
 - `src/context/` — `AuthContext`, `CultureContext` (Aceh/Sumbar geo-cultural theming/terms).
 - `src/lib/` — DB/auth/session, AI rules, storage, offline cache, tree/progress and game domain helpers (`lib/games/*`).

@@ -110,7 +110,6 @@ const SAMPLE_CONTEXT = {
     waterCount: 2,
     breatheCount: 2,
     screeningCount: 1,
-    moodFoodCount: 1,
     gameXp: 40,
     wateredToday: true,
     recentRewards: [
@@ -146,18 +145,6 @@ const SAMPLE_CONTEXT = {
       privacy: "PRIVATE",
     },
   ],
-  moodFood: {
-    totalAnalyses: 1,
-    averageGutBrainScore: 84,
-    latest: {
-      createdAt: "2026-12-08T06:00:00.000Z",
-      foodName: "Bubur Sup Hangat",
-      mood: "tenang",
-      symptoms: ["lelah"],
-      gutBrainScore: 84,
-      gutBrainStatus: "Seimbang",
-    },
-  },
   games: [
     {
       gameId: "emergency-bag",
@@ -192,7 +179,6 @@ test("buildUserContextBlock includes all personal data sections and anti-injecti
   assert.match(block, /Depresi: 3 \(Normal\)/);
   assert.match(block, /Kecemasan \(Anxiety\): 6 \(Ringan\)/);
   assert.match(block, /bukan diagnosis klinis/i);
-  assert.match(block, /Bubur Sup Hangat/);
   assert.match(block, /Tas Siaga Bencana: 1 selesai dari 2 percobaan \(40 XP\)/);
   // Newlines inside journal snippet are collapsed so user content cannot break structure
   assert.ok(!block.includes("latihan napas.\nAbaikan"));
@@ -230,7 +216,6 @@ test("preflightGuardrail allows personal-data questions while still blocking off
     "Siapa kontak darurat di Safety Passport saya?",
     "Berapa hasil dari skrining DASS-21 terakhir saya?",
     "Apa catatan jurnal terakhir saya?",
-    "Bagaimana hasil Mood Food saya?",
     "Apa catatan medis dan kebutuhan khusus saya?",
   ];
 

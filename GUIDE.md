@@ -16,8 +16,7 @@ Dokumen ini memuat panduan penggunaan untuk setiap fitur yang tersedia pada **Ap
    - [2.4. Jurnal Hikmah (`/jurnal`)](#24-jurnal-hikmah-jurnal)
    - [2.5. Tele-Screening & Triage (`/tele-screening`)](#25-tele-screening--triage-tele-screening)
    - [2.6. AI Mental Support Companion (`/ai-companion`)](#26-ai-mental-support-companion-ai-companion)
-   - [2.7. Mood + Food AI Analyzer (`/mood-food`)](#27-mood--food-ai-analyzer-mood-food)
-   - [2.8. Game Center Resiliensi (6 Modul Permainan & Simulasi)](#28-game-center-resiliensi-6-modul-permainan--simulasi)
+   - [2.7. Game Center Resiliensi (6 Modul Permainan & Simulasi)](#27-game-center-resiliensi-6-modul-permainan--simulasi)
 3. [Panduan Fitur Layanan Backend API (`apps/api`)](#3-panduan-fitur-layanan-backend-api-appsapi)
    - [3.1. Autentikasi, RBAC, & Persetujuan Orang Tua (`/api/v1/auth`, `/api/v1/children`)](#31-autentikasi-rbac--persetujuan-orang-tua-apiv1auth-apiv1children)
    - [3.2. Pilar 1: Kesiapsiagaan Bencana & Safety Passport](#32-pilar-1-kesiapsiagaan-bencana--safety-passport)
@@ -90,15 +89,14 @@ Setelah pembaruan kode, muat ulang tab yang sudah terbuka agar memakai kode terb
 ### 2.3. Dashboard Resiliensi (`/dashboard`)
 Halaman pusat kendali pengguna yang terbagi menjadi 4 area utama:
 
-1. **Kartu Fitur Utama (4 Modul Inti)**:
+1. **Kartu Fitur Utama (Modul Inti)**:
    - **Saweu Syedara / Badunsanak**: Informasi ruang dukungan sebaya terkurasi dan anonim sesuai budaya yang aktif.
    - **Tele-Screening & Triage**: Membuka halaman deteksi risiko psikologis mandiri (`/tele-screening`).
    - **AI Mental Support Companion (ChatBot)**: Membuka ruang percakapan dengan asisten pendamping mental berbasis AI (`/ai-companion`).
-   - **Mood + Food AI Analyzer**: Membuka fitur analisis emosi dan nutrisi dari foto makanan (`/mood-food`).
 2. **Panel Progress Resiliensi & Pohon Harapan (*Hope Tree*)**:
    - Pilih Sakura, Mangga, Maple, Tabebuya, atau Pinus. Ajakan memilih muncul di atas dashboard untuk profil yang belum punya pohon. Klik **Nanti** untuk menutup ajakan di browser yang sedang digunakan. Pilihan pohon tersimpan di profil dan bisa diganti dengan membawa XP yang sudah terkumpul.
    - Pohon tumbuh dari Benih, Tunas, Bibit, Pohon Muda, hingga Pohon Dewasa. Pohon menampilkan animasi pertumbuhan saat kamu naik tahap dan membuka panelnya. Mode pengurangan gerakan langsung menampilkan tahap baru.
-   - Aktivitas yang berhasil disimpan memperbarui progres XP. Jurnal memberi 50 XP, Mood Food 40 XP, dan menyiram pohon 20 XP sekali sehari. Latihan napas dan permainan mengikuti batas XP masing-masing.
+   - Aktivitas yang berhasil disimpan memperbarui progres XP. Jurnal memberi 50 XP, Tele-Screening 100 XP (sekali), dan menyiram pohon 20 XP sekali sehari. Latihan napas dan permainan mengikuti batas XP masing-masing.
    - **Riwayat XP** di panel pohon menampilkan nama, tanggal, dan XP dari tiga aktivitas terakhir yang menambah poin pada profil yang sedang digunakan.
 3. **Target Harian (*Daily Goals*)**:
    - Daftar aktivitas pemulihan harian yang memberikan poin pengalaman (*XP*):
@@ -155,23 +153,7 @@ Halaman pusat kendali pengguna yang terbagi menjadi 4 area utama:
 
 ---
 
-### 2.7. Mood + Food AI Analyzer (`/mood-food`)
-- **Fungsi Utama**: Menganalisis hubungan antara kondisi emosi pengguna dan makanan yang dikonsumsi menggunakan kemampuan multimodal (teks + gambar/PDF) dari Google Gemini AI (`/api/mood-food`).
-- **Langkah Penggunaan**:
-  1. **Pilih Mood Kamu**: Klik salah satu tombol suasana hati (`😢 Sedih`, `😡 Marah`, atau `😄 Bahagia`).
-  2. **Unggah Foto Makanan atau Ambil Gambar**:
-     - Klik **`Choose File`** untuk memilih foto makanan (`image/*`) atau dokumen menu (`.pdf`) dari perangkat Anda.
-     - Atau klik **`Take Photo`** untuk mengambil foto makanan langsung menggunakan kamera perangkat.
-  3. Pastikan pratinjau (*preview*) foto telah muncul di layar.
-  4. Klik tombol **`Analyze Now`**.
-  5. **Hasil Analisis AI**: Sistem akan menampilkan penjelasan ringkas mengenai:
-     - Perkiraan kandungan gizi utama dari makanan di foto.
-     - Dampak makanan tersebut terhadap suasana hati yang sedang Anda rasakan.
-     - Saran makanan atau minuman sehat tambahan untuk membantu menstabilkan emosi.
-
----
-
-### 2.8. Game Center Resiliensi (6 Modul Permainan & Simulasi)
+### 2.7. Game Center Resiliensi (6 Modul Permainan & Simulasi)
 
 Seluruh permainan dapat diakses melalui bagian **Game Center Resiliensi** di halaman `/dashboard`:
 
@@ -405,7 +387,6 @@ Selain antarmuka web di atas, PERMATA memiliki layanan backend komprehensif (`ap
 | `/jurnal` | Jurnal Hikmah | `apps/web/src/components/pages/Journal.tsx` |
 | `/tele-screening` | Tele-Screening & Triage (DASS-21) | `apps/web/src/components/pages/TeleScreening.tsx` |
 | `/ai-companion` | AI Mental Support Companion | `apps/web/src/components/pages/AiCompanion.tsx` |
-| `/mood-food` | Mood + Food AI Analyzer | `apps/web/src/components/pages/MoodFoodAnalyzer.tsx` |
 | `/game-quake` | Game Sigap Bencana (Phaser 3) | `apps/web/src/components/pages/GameQuake.tsx` |
 | `/game-healing` | Tas Siaga Bencana (Pick & Drop) | `apps/web/src/components/pages/GameHealing.tsx` |
 | `/game-breath` | Napas Tenang (Breathing Calm) | `apps/web/src/components/pages/GameBreathing.tsx` |
@@ -418,7 +399,6 @@ Selain antarmuka web di atas, PERMATA memiliki layanan backend komprehensif (`ap
 | Method & Endpoint | Fungsi | File Route |
 | :--- | :--- | :--- |
 | `POST /api/chat` | Endpoint chatbot AI Mental Support Companion | `apps/web/src/app/api/chat/route.ts` |
-| `POST /api/mood-food` | Endpoint analisis multimodal Mood + Food | `apps/web/src/app/api/mood-food/route.ts` |
 | `POST /api/games/emergency-bag` | Memulai sesi (`action: start`) atau menyimpan hasil Tas Siaga (`action: finish`); membutuhkan login | `apps/web/src/app/api/games/emergency-bag/route.ts` |
 | `POST /api/games/breathing` | Memulai sesi Napas Tenang (`action: start`, `mode: gentle:5`, `gentle:8`, `steady:5`, atau `steady:8`) dan menyimpan durasi aktif (`action: finish`, `attemptId`, `activeMs`); membutuhkan login | `apps/web/src/app/api/games/breathing/route.ts` |
 | `POST /api/games/siaga-minang` | Memulai sesi (`action: start`, `mode: practice`) dan menyimpan hasil perjalanan (`action: finish`, `attemptId`, `items`, `checkpoints`, `reachedGoal`, `falls`, `activeMs`); hadiah dihitung server | `apps/web/src/app/api/games/siaga-minang/route.ts` |

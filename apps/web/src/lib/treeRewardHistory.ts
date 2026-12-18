@@ -6,8 +6,6 @@ import { MINANG_GAME_ID } from "@/lib/games/siagaMinang";
 import { QUAKE_GAME_ID } from "@/lib/games/sigapBencana";
 import {
   JOURNAL_XP,
-  MOOD_FOOD_JOURNAL_PREFIX,
-  MOOD_FOOD_XP,
   SCREENING_XP,
   WATER_XP,
 } from "@/lib/treeProgress";
@@ -20,8 +18,6 @@ export type TreeRewardEntry = {
 
 const activityLabels = {
   JOURNAL: "Jurnal Hikmah",
-  MOOD_FOOD_JOURNAL: "Catatan Mood Food",
-  MOOD_FOOD_ANALYSIS: "Mood Food",
   WATER_HOPE_TREE: "Siram Pohon",
   BREATHING_EXERCISE: "Latihan Napas",
   TELESCREENING_DASS21: "Tele-Screening",
@@ -49,11 +45,10 @@ export async function getRecentTreeRewards(
     SELECT activity, "gameId", xp, "createdAt"
     FROM (
       SELECT
-        CASE WHEN "activityType" = 'MOOD_FOOD' THEN 'MOOD_FOOD_JOURNAL' ELSE 'JOURNAL' END AS activity,
+        'JOURNAL' AS activity,
         NULL::text AS "gameId", ${JOURNAL_XP}::int AS xp, "createdAt", "id"
       FROM "RecoveryJournalEntry"
       WHERE "childId" = ${childId} AND "deletedAt" IS NULL
-        AND "id" NOT LIKE ${`${MOOD_FOOD_JOURNAL_PREFIX}%`}
 
       UNION ALL
 
@@ -62,14 +57,13 @@ export async function getRecentTreeRewards(
         CASE "action"
           WHEN 'WATER_HOPE_TREE' THEN ${WATER_XP}::int
           WHEN 'BREATHING_EXERCISE' THEN ${BREATHING_XP}::int
-          WHEN 'MOOD_FOOD_ANALYSIS' THEN ${MOOD_FOOD_XP}::int
           WHEN 'TELESCREENING_DASS21' THEN ${SCREENING_XP}::int
         END AS xp,
         "createdAt", "id"
       FROM "AuditLog"
       WHERE "actorId" = ${userId} AND "resourceId" = ${childId}
         AND (
-          "action" IN ('WATER_HOPE_TREE', 'BREATHING_EXERCISE', 'MOOD_FOOD_ANALYSIS')
+          "action" IN ('WATER_HOPE_TREE', 'BREATHING_EXERCISE')
           OR ("action" = 'TELESCREENING_DASS21' AND "metadata"->>'xp' IS DISTINCT FROM '0')
         )
 

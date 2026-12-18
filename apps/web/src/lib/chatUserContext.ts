@@ -5,10 +5,7 @@ import {
   type SessionUser,
 } from "@/lib/auth";
 import { getRecentTreeRewards } from "@/lib/treeRewardHistory";
-import {
-  MOOD_FOOD_JOURNAL_PREFIX,
-  TREE_SPECIES,
-} from "@/lib/treeProgress";
+import { TREE_SPECIES } from "@/lib/treeProgress";
 import { BREATHING_GAME_ID } from "@/lib/games/breathing";
 import { BAG_GAME_ID } from "@/lib/games/emergencyBag";
 import { ROLEPLAY_GAME_ID } from "@/lib/games/roleplay";
@@ -88,7 +85,6 @@ export async function loadChatUserContext(
     breatheTodayRows,
     recentJournalRows,
     screeningRows,
-    moodFoodRows,
     gameRows,
     treeStats,
     recentRewards,
@@ -206,7 +202,6 @@ export async function loadChatUserContext(
         FROM "RecoveryJournalEntry"
         WHERE "childId" = ${session.childId}
           AND "deletedAt" IS NULL
-          AND "id" NOT LIKE ${`${MOOD_FOOD_JOURNAL_PREFIX}%`}
           AND "createdAt" >= CURRENT_DATE;
       ` as Promise<Array<{ count: number }>>,
       [],
@@ -228,7 +223,6 @@ export async function loadChatUserContext(
         FROM "RecoveryJournalEntry"
         WHERE "childId" = ${session.childId}
           AND "deletedAt" IS NULL
-          AND "id" NOT LIKE ${`${MOOD_FOOD_JOURNAL_PREFIX}%`}
         ORDER BY "createdAt" DESC
         LIMIT 5;
       ` as Promise<
@@ -252,18 +246,6 @@ export async function loadChatUserContext(
           AND "action" = 'TELESCREENING_DASS21'
         ORDER BY "createdAt" DESC
         LIMIT 1;
-      ` as Promise<Array<{ metadata: unknown; createdAt: string | Date }>>,
-      [],
-    ),
-    safeQuery(
-      sql`
-        SELECT "metadata", "createdAt"
-        FROM "AuditLog"
-        WHERE "actorId" = ${session.userId}
-          AND "resourceId" = ${session.childId}
-          AND "action" = 'MOOD_FOOD_ANALYSIS'
-        ORDER BY "createdAt" DESC
-        LIMIT 10;
       ` as Promise<Array<{ metadata: unknown; createdAt: string | Date }>>,
       [],
     ),
@@ -365,43 +347,6 @@ export async function loadChatUserContext(
     privacy: r.privacy,
   }));
 
-  // Map Mood + Food summary
-  const parsedMoodFoods = moodFoodRows.map((r) => {
-    const meta = parseJsonMeta(r.metadata);
-    const analysis = parseJsonMeta(meta.analysis);
-    const score =
-      typeof meta.gutBrainScore === "number"
-        ? meta.gutBrainScore
-        : typeof analysis.gutBrainScore === "number"
-          ? analysis.gutBrainScore
-          : null;
-    return {
-      createdAt: toIsoStringOrNull(r.createdAt) ?? new Date().toISOString(),
-      foodName:
-        (typeof meta.foodName === "string" && meta.foodName) ||
-        (typeof analysis.detectedFood === "string" && analysis.detectedFood) ||
-        "Santapan Posko",
-      mood: typeof meta.mood === "string" ? meta.mood : "netral",
-      symptoms: Array.isArray(meta.symptoms)
-        ? meta.symptoms.filter((s): s is string => typeof s === "string")
-        : [],
-      gutBrainScore: score,
-      gutBrainStatus:
-        typeof analysis.gutBrainStatus === "string"
-          ? analysis.gutBrainStatus
-          : null,
-    };
-  });
-  const numericScores = parsedMoodFoods
-    .map((m) => m.gutBrainScore)
-    .filter((s): s is number => typeof s === "number");
-  const averageGutBrainScore =
-    numericScores.length > 0
-      ? Math.round(
-          numericScores.reduce((sum, s) => sum + s, 0) / numericScores.length,
-        )
-      : null;
-
   // Map Games
   const games: ChatUserGameSummary[] = gameRows.map((g) => ({
     gameId: g.gameId,
@@ -467,7 +412,6 @@ export async function loadChatUserContext(
       waterCount: treeStats?.waterCount ?? 0,
       breatheCount: treeStats?.breatheCount ?? 0,
       screeningCount: treeStats?.screeningCount ?? 0,
-      moodFoodCount: treeStats?.moodFoodCount ?? 0,
       gameXp: treeStats?.gameXp ?? 0,
       wateredToday: treeStats?.wateredToday ?? false,
       recentRewards,
@@ -479,14 +423,6 @@ export async function loadChatUserContext(
     },
     latestScreening,
     recentJournals,
-    moodFood: {
-      totalAnalyses: Math.max(
-        treeStats?.moodFoodCount ?? 0,
-        parsedMoodFoods.length,
-      ),
-      averageGutBrainScore,
-      latest: parsedMoodFoods[0] ?? null,
-    },
     games,
   };
 }

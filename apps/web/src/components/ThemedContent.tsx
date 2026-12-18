@@ -17,7 +17,6 @@ import LandingPage from "./pages/LandingPage";
 import Dashboard from "./pages/Dashboard";
 import Journal from "./pages/Journal";
 import AiCompanion from "./pages/AiCompanion";
-import MoodFoodAnalyzer from "./pages/MoodFoodAnalyzer";
 import TeleScreening from "./pages/TeleScreening";
 import RoleplayPsy from "./pages/RoleplayPsy";
 import GameAdventure from "./pages/GameAdventure";
@@ -45,7 +44,6 @@ const KNOWN_ROUTES = new Set([
   "/jurnal",
   "/journal",
   "/ai-companion",
-  "/mood-food",
   "/tele-screening",
   "/roleplay",
   "/game-adventure",
@@ -390,8 +388,6 @@ export default function ThemedContent({
         return <Journal />;
       case "/ai-companion":
         return <AiCompanion />;
-      case "/mood-food":
-        return <MoodFoodAnalyzer />;
       case "/tele-screening":
         return <TeleScreening />;
       case "/roleplay":

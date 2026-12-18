@@ -12,7 +12,6 @@ export interface CultureIllustrations {
   jurnal: string;
   screening: string;
   companion: string;
-  moodFood: string;
 }
 
 export interface CultureFeatureCopy {
@@ -31,7 +30,6 @@ export interface CultureCopy {
     journal: CultureFeatureCopy;
     screening: CultureFeatureCopy;
     companion: CultureFeatureCopy;
-    moodFood: CultureFeatureCopy;
     roleplay: CultureFeatureCopy;
   };
 }

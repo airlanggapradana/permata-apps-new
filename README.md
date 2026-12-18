@@ -43,7 +43,7 @@ Repositori ini dikelola sebagai **Turborepo Monorepo** menggunakan **pnpm** (`ap
 ```mermaid
 flowchart LR
   User["Pengguna / Relawan (Browser &amp; PWA)"] --> Web["@permata/web (Next.js 16)"]
-  Web -->|"/api/* (Auth, Chat, Mood-Food, Games)"| WebAPI["Web Internal Route Handlers"]
+  Web -->|"/api/* (Auth, Chat, Games)"| WebAPI["Web Internal Route Handlers"]
   Web -->|"/api/v1/* &amp; /api/docs (Proxy Rewrite)"| API["@permata/api (Express + Prisma 7)"]
   WebAPI --> DB[("PostgreSQL + pgvector")]
   API --> DB
@@ -68,7 +68,6 @@ flowchart LR
 | **Jurnal Hikmah**              | `/jurnal`, `/journal`     | Ruang refleksi emosional harian, pelacakan aktivitas menenangkan (_breathing_ &amp; hidrasi), dan riwayat refleksi.                                       |
 | **Tele-Screening DASS-21**     | `/tele-screening`         | Skrining mandiri menggunakan instrumen **DASS-21** dengan kategori tingkat keparahan dan rekomendasi tindak lanjut.                                       |
 | **AI Support Companion**       | `/ai-companion`           | Asisten percakapan berbasis **Google Gemini** + **RAG (`pgvector`)** (`POST /api/chat`) lengkap dengan _guardrails_, deteksi krisis, dan fallback budaya. |
-| **Mood + Food Analyzer**       | `/mood-food`              | Analisis multimodal foto makanan dan suasana hati berbasis **Google Gemini** (`POST /api/mood-food`) untuk melihat keterkaitan nutrisi &amp; emosi.       |
 
 ### Game Center Resiliensi (`apps/web`)
 
@@ -177,7 +176,7 @@ permata-apps-new/
 - **Node.js** `22 LTS` (minimum `>=18`, disarankan `22` untuk Next.js 16 dan Prisma 7)
 - **pnpm** `12.x` (`packageManager: pnpm@12.18.0`)
 - **PostgreSQL** (disarankan dengan ekstensi `pgvector` untuk RAG, atau PostgreSQL lokal / Neon)
-- **Google Gemini API Key** (untuk fitur AI Companion, RAG embedding, dan Mood + Food Analyzer)
+- **Google Gemini API Key** (untuk fitur AI Companion, AI Jurnal Hikmah, dan RAG embedding)
 
 ### 1. Clone &amp; Instalasi Dependensi
 
@@ -217,7 +216,7 @@ Salin file template sesuai workspace:
 | `AUTH_SESSION_SECRET`                                     | `apps/web/.env.local`                          | Secret acak minimal 32 karakter untuk menandatangani sesi login web                                            |
 | `ACCESS_TOKEN_SECRET`                                     | `apps/api/.env`                                | Secret JWT access token minimal 32 karakter                                                                    |
 | `REFRESH_TOKEN_SECRET`                                    | `apps/api/.env`                                | Secret JWT refresh token minimal 32 karakter                                                                   |
-| `GEMINI_API_KEY`                                          | `apps/web/.env.local`                          | API key Google Gemini untuk rute `/api/chat` &amp; `/api/mood-food`                                            |
+| `GEMINI_API_KEY`                                          | `apps/web/.env.local`                          | API key Google Gemini untuk rute `/api/chat` &amp; `/api/journal`                                                 |
 | `AI_PROVIDER` / `AI_API_KEY` / `AI_MODEL`                 | `apps/api/.env`                                | Konfigurasi AI backend (`gemini`, API key, `gemini-2.5-flash`)                                                 |
 | `NEXT_PUBLIC_API_URL` / `BACKEND_API_URL`                 | `apps/web/.env.local`                          | Opsional di lokal; saat development `next.config.ts` otomatis mem-proxy `/api/v1/*` ke `http://localhost:4000` |
 | `RAG_EMBEDDING_MODEL` / `RAG_EMBEDDING_DIM` / `RAG_TOP_K` | `.env`, `apps/web/.env.local`, `apps/api/.env` | Konfigurasi RAG AI Companion (default `gemini-embedding-001`, `768`, `4`)                                      |
@@ -316,7 +315,7 @@ Tes integrasi web membaca konfigurasi dari `apps/web/.env.local`. Gunakan `PERMA
 
 Repositori ini dikonfigurasi untuk men-deploy **Frontend (`apps/web`)** dan **Backend (`apps/api`)** dalam **satu proyek Vercel** melalui **Vercel Services** pada [`vercel.json`](vercel.json):
 
-- **Service `frontend` (`apps/web`)**: Melayani halaman Next.js serta API internal (`/api/chat`, `/api/mood-food`, `/api/auth/*`, dll.) dan terhubung ke backend melalui _service binding_ `BACKEND_INTERNAL_URL`.
+- **Service `frontend` (`apps/web`)**: Melayani halaman Next.js serta API internal (`/api/chat`, `/api/journal`, `/api/auth/*`, dll.) dan terhubung ke backend melalui _service binding_ `BACKEND_INTERNAL_URL`.
 - **Service `backend` (`apps/api`)**: Dibundle oleh [`apps/api/scripts/prepare-vercel.cjs`](apps/api/scripts/prepare-vercel.cjs) untuk melayani endpoint `/api/v1/*`, `/api/docs`, `/api/docs.json`, dan `/health`.
 
 > [!IMPORTANT]

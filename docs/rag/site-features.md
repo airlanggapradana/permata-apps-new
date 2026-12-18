@@ -16,7 +16,6 @@ PERMATA (Platform Integrasi Pendidikan Resiliensi Mental & Pendampingan Anak dal
 - `/dashboard` — Dashboard Resiliensi. Menampilkan Pohon Harapan (Hope Tree), progres/XP, target harian, kartu fitur utama, dan Game Center.
 - `/jurnal` dan `/journal` — Jurnal Hikmah. Ruang refleksi emosional harian: pilih suasana hati, tulis cerita, simpan, dan dapatkan refleksi berbasis budaya. Riwayat refleksi tersimpan.
 - `/ai-companion` — AI Mental Support Companion (Sahabat Dengar). Percakapan pendampingan empatik pascabencana berbasis AI dengan protokol keamanan/krisis dan respons yang menyesuaikan konteks budaya.
-- `/mood-food` — Mood + Food AI Analyzer. Unggah/tangkap foto makanan atau minuman, tulis mood/gejala/catatan, lalu dapatkan analisis psiko-nutrisi yang relevan dengan pemulihan emosi.
 - `/tele-screening` — Tele-Screening & Triage (DASS-21). Skrining mandiri 21 pertanyaan untuk memetakan tingkat depresi, kecemasan, dan stres dengan kategori tingkat keparahan dan rekomendasi tindak lanjut.
 - `/safety-passport` — Safety Passport (Kartu Keselamatan Keluarga). Kelola kontak darurat, anggota keluarga, titik kumpul, kebutuhan darurat, dan catatan penting untuk kesiapan keluarga.
 - `/offline-survival` — Offline Survival Mode & PWA. Panduan darurat yang dapat diakses tanpa koneksi internet dan tanpa login: keselamatan fisik, prinsip PFA, grounding, napas tenang, go-bag, nomor darurat, dan ekspor kartu keselamatan.
@@ -36,8 +35,8 @@ Alamat lama `/PickAndDrop.html`, `/Breathing.html`, dan `/SiagaMinang.html` meng
 ## Fitur Pendukung di Dashboard
 - Pohon Harapan (Hope Tree) dan progres XP/resiliensi.
 - Target harian (daily goals), termasuk jurnal, latihan napas, dan aktivitas penenang lain sesuai tampilan dashboard.
-- Akses cepat ke Tele-Screening, AI Companion, Mood + Food, dan modul dukungan budaya (Aceh/Sumbar).
+- Akses cepat ke Tele-Screening, AI Companion, dan modul dukungan budaya (Aceh/Sumbar).
 
 ## Catatan Penggunaan
 - Beberapa fitur (seperti penyimpanan progres/XP, jurnal tersinkron, safety passport) memerlukan akun/login dan koneksi sesuai implementasi.
-- Fitur AI chat, jurnal AI, dan mood-food memerlukan kunci AI yang dikonfigurasi; bila tidak tersedia, aplikasi menyediakan respons/fallback lokal yang aman.
+- Fitur AI chat dan jurnal AI memerlukan kunci AI yang dikonfigurasi; bila tidak tersedia, aplikasi menyediakan respons/fallback lokal yang aman.

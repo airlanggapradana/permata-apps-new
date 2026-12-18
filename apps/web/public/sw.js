@@ -105,12 +105,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Auth-gated pages must always hit the server so the login check runs;
-  // never store or replay them from the cache.
-  if (url.pathname === "/mood-food" || url.pathname.startsWith("/mood-food/")) {
-    return;
-  }
-
   // Page navigation: network first, fallback to cached route or /offline-survival
   if (request.mode === "navigate") {
     event.respondWith(

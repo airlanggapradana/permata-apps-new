@@ -42,19 +42,6 @@ export interface ChatUserJournalSummary {
   privacy: string;
 }
 
-export interface ChatUserMoodFoodSummary {
-  totalAnalyses: number;
-  averageGutBrainScore: number | null;
-  latest: {
-    createdAt: string;
-    foodName: string;
-    mood: string;
-    symptoms: string[];
-    gutBrainScore: number | null;
-    gutBrainStatus: string | null;
-  } | null;
-}
-
 export interface ChatUserGameSummary {
   gameId: string;
   label: string;
@@ -120,7 +107,6 @@ export interface ChatUserContext {
     waterCount: number;
     breatheCount: number;
     screeningCount: number;
-    moodFoodCount: number;
     gameXp: number;
     wateredToday: boolean;
     recentRewards: ChatUserRewardSummary[];
@@ -132,7 +118,6 @@ export interface ChatUserContext {
   };
   latestScreening: ChatUserScreeningSummary | null;
   recentJournals: ChatUserJournalSummary[];
-  moodFood: ChatUserMoodFoodSummary;
   games: ChatUserGameSummary[];
 }
 
@@ -187,7 +172,7 @@ export function buildUserContextBlock(
   if (!context) {
     return `STATUS AKUN PENGGUNA SAAT INI:
 - Pengguna BELUM LOGIN (mode tamu / anonim).
-- Kamu TIDAK memiliki data pribadi pengguna (nama, email, peran akun, Safety Passport, Pohon Harapan, hasil skrining, jurnal, Mood Food, atau progres game).
+- Kamu TIDAK memiliki data pribadi pengguna (nama, email, peran akun, Safety Passport, Pohon Harapan, hasil skrining, jurnal, atau progres game).
 - Jika pengguna menanyakan data pribadi mereka, sampaikan dengan lembut dan jujur bahwa mereka belum masuk ke akun PERMATA, lalu arahkan untuk login melalui halaman /login agar kamu dapat membantu menjawab berdasarkan data akun mereka. JANGAN PERNAH mengarang data pribadi.`;
   }
 
@@ -200,7 +185,6 @@ export function buildUserContextBlock(
     dailyStatus,
     latestScreening,
     recentJournals,
-    moodFood,
     games,
   } = context;
 
@@ -331,7 +315,7 @@ export function buildUserContextBlock(
     `Jenis pohon: ${hopeTree.speciesName ? sanitizeField(hopeTree.speciesName, 40) : "Belum dipilih"}`,
     `Level & tahap: ${sanitizeField(hopeTree.levelName, 60)} — ${sanitizeField(hopeTree.stageName, 60)} (Target berikutnya: ${sanitizeField(hopeTree.nextLevelName, 60)})`,
     `Total XP: ${hopeTree.totalXp} XP dari target ${hopeTree.targetXp} XP (${hopeTree.progressPercent}%)`,
-    `Rincian aktivitas: ${hopeTree.journalCount} jurnal, ${hopeTree.waterCount} kali siram pohon, ${hopeTree.breatheCount} sesi latihan napas, ${hopeTree.screeningCount} kali skrining, ${hopeTree.moodFoodCount} analisis Mood Food, ${hopeTree.gameXp} XP dari game`,
+    `Rincian aktivitas: ${hopeTree.journalCount} jurnal, ${hopeTree.waterCount} kali siram pohon, ${hopeTree.breatheCount} sesi latihan napas, ${hopeTree.screeningCount} kali skrining, ${hopeTree.gameXp} XP dari game`,
     `Status hari ini: ${dailyStatus.journaledToday ? "sudah" : "belum"} menulis jurnal, ${dailyStatus.breathedToday ? "sudah" : "belum"} latihan napas, ${dailyStatus.wateredToday ? "sudah" : "belum"} menyiram pohon`,
   ];
   if (!compact && hopeTree.recentRewards.length > 0) {
@@ -377,23 +361,7 @@ export function buildUserContextBlock(
     lines.push("[Catatan Jurnal Hikmah Terbaru]\n- Belum ada catatan Jurnal Hikmah.");
   }
 
-  // 7. Mood + Food Analyzer
-  if (moodFood.totalAnalyses > 0 && moodFood.latest) {
-    const mfDate = formatIndonesianDate(moodFood.latest.createdAt) || moodFood.latest.createdAt;
-    const symptomsStr =
-      moodFood.latest.symptoms.length > 0
-        ? moodFood.latest.symptoms.map((s) => sanitizeField(s, 40)).join(", ")
-        : "tidak ada";
-    const mfLines = [
-      `Total analisis: ${moodFood.totalAnalyses} kali${moodFood.averageGutBrainScore != null ? `, rata-rata skor Gut-Brain: ${moodFood.averageGutBrainScore}/100` : ""}`,
-      `Analisis terbaru (${mfDate}): ${sanitizeField(moodFood.latest.foodName, 90)} | Mood: ${sanitizeField(moodFood.latest.mood, 30)} | Gejala: ${symptomsStr} | Skor Gut-Brain: ${moodFood.latest.gutBrainScore ?? "-"}/100 (${sanitizeField(moodFood.latest.gutBrainStatus, 40) || "-"})`,
-    ];
-    lines.push(`[Riwayat Mood + Food Analyzer]\n- ${mfLines.join("\n- ")}`);
-  } else {
-    lines.push("[Riwayat Mood + Food Analyzer]\n- Belum ada riwayat analisis Mood + Food.");
-  }
-
-  // 8. Progres Game Edukasi
+  // 7. Progres Game Edukasi
   if (games.length > 0) {
     const gameLines = games
       .slice(0, compact ? 4 : 6)
@@ -410,7 +378,7 @@ export function buildUserContextBlock(
 }
 
 const PERSONAL_DATA_INTENT_PATTERN =
-  /\b(nama\s+(saya|ku|aku|lengkapku|panggilanku)|siapa\s+(saya|aku|namaku|nama\s+saya)|email\s*(saya|ku|aku)|akun\s*(saya|ku|aku)|profil\s*(saya|ku|aku)|peran\s*(saya|ku|aku)|role\s*(saya|ku|aku)|data\s+pribadi|data\s*(saya|ku|aku)|paspor|passport|kontak\s+darurat|titik\s+kumpul|anggota\s+keluarga|kebutuhan\s+darurat|catatan\s+medis|kebutuhan\s+khusus|pohon\s+harapan|xp\s*(saya|ku|aku)|level\s*(saya|ku|aku)|skrining|screening|dass[\s-]*21|jurnal\s*(saya|ku|aku|terakhir)|mood\s*[\+&]?\s*food|progres\s+(game|permainan|saya|ku|aku))\b/i;
+  /\b(nama\s+(saya|ku|aku|lengkapku|panggilanku)|siapa\s+(saya|aku|namaku|nama\s+saya)|email\s*(saya|ku|aku)|akun\s*(saya|ku|aku)|profil\s*(saya|ku|aku)|peran\s*(saya|ku|aku)|role\s*(saya|ku|aku)|data\s+pribadi|data\s*(saya|ku|aku)|paspor|passport|kontak\s+darurat|titik\s+kumpul|anggota\s+keluarga|kebutuhan\s+darurat|catatan\s+medis|kebutuhan\s+khusus|pohon\s+harapan|xp\s*(saya|ku|aku)|level\s*(saya|ku|aku)|skrining|screening|dass[\s-]*21|jurnal\s*(saya|ku|aku|terakhir)|progres\s+(game|permainan|saya|ku|aku))\b/i;
 
 /**
  * Deterministic personal-data reply for fallback mode (when Gemini API key is
@@ -492,7 +460,7 @@ export function buildPersonalDataFallbackReply(
         `- Jenis pohon: **${ht.speciesName || "Belum dipilih"}**\n` +
         `- Tingkat: **${ht.levelName}** (${ht.stageName})\n` +
         `- Total XP: **${ht.totalXp} / ${ht.targetXp} XP** (${ht.progressPercent}%)\n` +
-        `- Aktivitas tercatat: ${ht.journalCount} jurnal, ${ht.waterCount}x siram pohon, ${ht.breatheCount}x latihan napas, ${ht.screeningCount}x skrining, ${ht.moodFoodCount}x Mood Food, dan ${ht.gameXp} XP dari game.`,
+        `- Aktivitas tercatat: ${ht.journalCount} jurnal, ${ht.waterCount}x siram pohon, ${ht.breatheCount}x latihan napas, ${ht.screeningCount}x skrining, dan ${ht.gameXp} XP dari game.`,
     );
   }
 
@@ -526,21 +494,6 @@ export function buildPersonalDataFallbackReply(
     } else {
       sections.push(
         "Kamu belum menulis catatan di Jurnal Hikmah. Kamu bisa mulai menulis ceritamu di halaman Jurnal (/journal).",
-      );
-    }
-  }
-
-  if (/mood\s*[\+&]?\s*food/.test(lower)) {
-    if (context.moodFood.totalAnalyses > 0 && context.moodFood.latest) {
-      const mf = context.moodFood.latest;
-      const dateStr = formatIndonesianDate(mf.createdAt) || mf.createdAt;
-      sections.push(
-        `Riwayat Mood + Food Analyzer milikmu (${context.moodFood.totalAnalyses} analisis):\n` +
-          `- Terakhir (${dateStr}): **${mf.foodName}** | Mood: ${mf.mood} | Skor Gut-Brain: **${mf.gutBrainScore ?? "-"}/100** (${mf.gutBrainStatus ?? "-"}).`,
-      );
-    } else {
-      sections.push(
-        "Kamu belum memiliki riwayat analisis Mood + Food. Kamu bisa mencobanya di halaman Mood + Food (/mood-food).",
       );
     }
   }

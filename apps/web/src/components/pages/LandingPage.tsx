@@ -30,7 +30,6 @@ type IconName =
   | "pin"
   | "wind"
   | "users"
-  | "bowl"
   | "star"
   | "home"
   | "compass"
@@ -171,13 +170,6 @@ const ICONS: Record<IconName, React.ReactNode> = {
   ),
   activity: (
     <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
-  ),
-  bowl: (
-    <>
-      <path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z" />
-      <path d="M7 21h10" />
-      <path d="M8 3c.5 1 .5 2 0 3M12 3c.5 1 .5 2 0 3M16 3c.5 1 .5 2 0 3" />
-    </>
   ),
 };
 
@@ -783,16 +775,6 @@ const MODULES: {
       href: "/ai-companion",
       cta: "Mulai percakapan",
     },
-    {
-      icon: "bowl",
-      iconBoxClass: "bg-amber-50 text-amber-600 ring-1 ring-amber-200/70",
-      title: "Mood + Food Analyzer",
-      tag: "Analisis foto menu dapur umum",
-      desc: "Memindai foto makanan darurat dengan kecerdasan buatan untuk menganalisis ketersediaan mikronutrien (Omega-3, zinc, rempah) yang bermanfaat menenangkan ketegangan saraf anak di lokasi bencana.",
-      note: "Multimodal AI",
-      href: "/mood-food",
-      cta: "Analisis menu",
-    },
   ];
 
 const GAMES: {
@@ -857,7 +839,6 @@ const FOOTER_MODULES = [
   { label: "Safety Passport", href: "/safety-passport" },
   { label: "Game Center", href: "#game-showcase" },
   { label: "Hope Tree", href: "#calculator" },
-  { label: "Mood + Food Analyzer", href: "/mood-food" },
 ];
 
 const FOOTER_SERVICES = [

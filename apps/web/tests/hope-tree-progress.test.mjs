@@ -55,10 +55,9 @@ test("history and XP can count different numbers of records without reducing leg
     ...empty,
     journalCount: 2,
     screeningCount: 3,
-    moodFoodCount: 1,
   };
   const legacy = calculateTreeStats(history);
-  assert.equal(legacy.totalXp, 590);
+  assert.equal(legacy.totalXp, 550);
   const tracked = calculateTreeStats({
     ...history,
     journalXpCount: 1,
@@ -68,7 +67,7 @@ test("history and XP can count different numbers of records without reducing leg
   assert.equal(tracked.screeningCount, 3);
   assert.equal(tracked.journalXp, 50);
   assert.equal(tracked.screeningXp, 100);
-  assert.equal(tracked.totalXp, 340);
+  assert.equal(tracked.totalXp, 300);
 });
 
 test("activity retries are stable and isolated by activity, account, and profile", () => {

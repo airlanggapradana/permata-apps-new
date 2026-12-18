@@ -6,7 +6,6 @@ import passportIllustration from "@/assets/localization/Kalimantan/SafetyPasspor
 import jurnalIllustration from "@/assets/localization/Kalimantan/JurnalHikmah.png";
 import screeningIllustration from "@/assets/localization/Kalimantan/ScreeningTriase.png";
 import companionIllustration from "@/assets/localization/Kalimantan/SahabatAi.png";
-import moodFoodIllustration from "@/assets/localization/Kalimantan/MoodFood.png";
 import type { CultureConfig } from "./types";
 
 export const kalimantanCulture: CultureConfig = {
@@ -34,7 +33,6 @@ export const kalimantanCulture: CultureConfig = {
     jurnal: jurnalIllustration.src,
     screening: screeningIllustration.src,
     companion: companionIllustration.src,
-    moodFood: moodFoodIllustration.src,
   },
   copy: {
     philosophy:
@@ -72,11 +70,6 @@ export const kalimantanCulture: CultureConfig = {
         title: "Sahabat AI",
         subtitle: "Teman bicara yang mendengarkan dengan penuh kasih.",
         actionLabel: "Mulai Bicara",
-      },
-      moodFood: {
-        title: "Mood & Nutrisi",
-        subtitle: "Pahami hubungan asupan harian dan ketenangan hati.",
-        actionLabel: "Cek Nutrisi",
       },
       roleplay: {
         title: "Simulasi PFA",

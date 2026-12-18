@@ -77,7 +77,6 @@ const MOBILE_BOTTOM_NAV = [
 
 const MOBILE_EXTRA_LINKS = [
   { href: "/tele-screening", label: "Tele-Screening DASS-21" },
-  { href: "/mood-food", label: "Mood + Food Analyzer" },
   { href: "/roleplay", label: "Roleplay Psikoedukasi" },
 ];
 

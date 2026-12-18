@@ -51,8 +51,6 @@ export function isTreeSpecies(value: unknown): value is TreeSpecies {
 
 export const SCREENING_XP = 100;
 export const JOURNAL_XP = 50;
-export const MOOD_FOOD_XP = 40;
-export const MOOD_FOOD_JOURNAL_PREFIX = "mood-food-v2-journal-";
 export const WATER_XP = 20;
 
 export interface TreeLevelInfo {
@@ -77,7 +75,6 @@ export interface TreeStats extends TreeLevelInfo {
   breatheCount: number;
   screeningCount?: number;
   screeningXp?: number;
-  moodFoodCount?: number;
   gameXp?: number;
   wateredToday: boolean;
 }
@@ -145,7 +142,6 @@ export function calculateTreeStats(params: {
   breatheCount: number;
   screeningCount?: number;
   screeningXpCount?: number;
-  moodFoodCount?: number;
   gameXp?: number;
   wateredToday: boolean;
 }): TreeStats {
@@ -154,7 +150,6 @@ export function calculateTreeStats(params: {
     waterCount,
     breatheCount,
     screeningCount = 0,
-    moodFoodCount = 0,
     wateredToday,
   } = params;
 
@@ -165,7 +160,6 @@ export function calculateTreeStats(params: {
   const breatheXp = breatheCount * 15;
   const screeningXp =
     (params.screeningXpCount ?? screeningCount) * SCREENING_XP;
-  const moodFoodXp = moodFoodCount * MOOD_FOOD_XP;
 
   const gameXp = params.gameXp ?? 0;
   const totalXp =
@@ -174,7 +168,6 @@ export function calculateTreeStats(params: {
     waterXp +
     breatheXp +
     screeningXp +
-    moodFoodXp +
     gameXp;
 
   // Find level tier
@@ -204,7 +197,6 @@ export function calculateTreeStats(params: {
     breatheCount,
     screeningCount,
     screeningXp,
-    moodFoodCount,
     gameXp,
     wateredToday,
   };

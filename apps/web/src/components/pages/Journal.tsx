@@ -1469,14 +1469,6 @@ export default function Journal() {
                     Pohon Harapan (Hope Tree Interaktif)
                   </Link>
                 </li>
-                <li>
-                  <Link
-                    href="/mood-food"
-                    className="hover:text-[#012d1d] transition-colors"
-                  >
-                    Mood Tracker &amp; Nutrisi Emosional (Food Log)
-                  </Link>
-                </li>
               </ul>
             </div>
 

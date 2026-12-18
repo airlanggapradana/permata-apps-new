@@ -10,7 +10,6 @@ import {
   Award,
   Backpack,
   BadgeCheck,
-  Camera,
   CheckCircle2,
   ChevronRight,
   CloudCheck,
@@ -588,7 +587,7 @@ export default function Dashboard({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* LEFT / MAIN COLUMN (8 Columns) */}
           <div className="lg:col-span-8 space-y-10">
-            {/* SECTION 1: 6 Core Feature Cards */}
+            {/* SECTION 1: 5 Core Feature Cards */}
             <section
               aria-labelledby="section-ruang-siaga"
               className="space-y-4"
@@ -609,7 +608,7 @@ export default function Dashboard({
                   </h2>
                 </div>
                 <span className="text-xs font-medium text-fg-subtle">
-                  6 Modul Utama
+                  5 Modul Utama
                 </span>
               </div>
 
@@ -767,49 +766,8 @@ export default function Dashboard({
                   </Link>
                 </AnimatedCard>
 
-                {/* Card 5: Mood & Food AI */}
+                {/* Card 5: Offline Survival Mode */}
                 <AnimatedCard index={5} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
-                  <Link
-                    href="/mood-food"
-                    prefetch={false}
-                    className={`group h-full p-5 rounded-lg bg-surface border border-line shadow-xs hover:border-line-strong hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between min-h-[170px] ${focusRing}`}
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="w-10 h-10 rounded-md bg-tint flex items-center justify-center text-fg-brand">
-                          <Camera
-                            size={20}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                          />
-                        </div>
-                        <span className="px-2.5 py-0.5 rounded-full bg-accent-50 border border-accent-200 text-fg-accent text-xs font-semibold">
-                          +40 XP
-                        </span>
-                      </div>
-                      <div>
-                        <h3 className="text-base font-semibold text-fg group-hover:text-fg-brand transition-colors">
-                          Mood &amp; Food AI
-                        </h3>
-                        <p className="text-xs text-fg-muted mt-1 leading-relaxed">
-                          Analisis Emosi Harian &amp; Nutrisi Pangan Lokal
-                        </p>
-                      </div>
-                    </div>
-                    <div className="pt-3 flex items-center gap-1 text-fg-brand text-xs font-semibold">
-                      <span>Unggah Foto</span>
-                      <ArrowRight
-                        size={14}
-                        strokeWidth={1.75}
-                        className="group-hover:translate-x-0.5 transition-transform"
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </Link>
-                </AnimatedCard>
-
-                {/* Card 6: Offline Survival Mode */}
-                <AnimatedCard index={6} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
                   <Link
                     href="/offline-survival"
                     prefetch={false}
