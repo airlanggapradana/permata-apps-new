@@ -1,6 +1,15 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import {
+  Headset,
+  Leaf,
+  Lightbulb,
+  Mic,
+  Send,
+  Smile,
+  TreePine,
+} from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useCulture } from "@/context/CultureContext";
@@ -162,25 +171,45 @@ export default function AiCompanion() {
 
   // Real tree stats from database
   const [treeStats, setTreeStats] = useState<TreeStats | null>(null);
-  const [mobileChatHeight, setMobileChatHeight] = useState<number | null>(null);
+  const [keyboardViewportHeight, setKeyboardViewportHeight] = useState<
+    number | null
+  >(null);
+  const keyboardOpen = keyboardViewportHeight !== null && !liveMode;
 
   const streamRef = useRef<HTMLDivElement>(null);
   const chatCardRef = useRef<HTMLDivElement>(null);
 
-  // SSR-safe visualViewport resize listener for mobile virtual keyboard
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
     const handleViewportResize = () => {
-      if (window.innerWidth < 1024 && window.innerHeight - vv.height > 120) {
-        setMobileChatHeight(Math.max(300, Math.floor(vv.height - 84)));
-      } else {
-        setMobileChatHeight(null);
-      }
+      const isKeyboardVisible =
+        window.innerWidth < 1024 &&
+        vv.scale === 1 &&
+        window.innerHeight - vv.height > 120;
+      setKeyboardViewportHeight(
+        isKeyboardVisible ? Math.floor(vv.height) : null,
+      );
     };
     vv.addEventListener("resize", handleViewportResize);
     return () => vv.removeEventListener("resize", handleViewportResize);
   }, []);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const chatCard = chatCardRef.current;
+    if (!keyboardOpen || !vv || !chatCard) return;
+
+    // Measure after the compact layout renders and account for Safari's viewport offset.
+    const frame = requestAnimationFrame(() => {
+      const visibleBottom = vv.offsetTop + vv.height - 8;
+      window.scrollBy({
+        top: chatCard.getBoundingClientRect().bottom - visibleBottom,
+        behavior: "instant",
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [keyboardOpen, keyboardViewportHeight]);
 
   // Fetch real Hope Tree stats on mount if logged in and not yet loaded in AuthContext
   useEffect(() => {
@@ -506,7 +535,7 @@ ${buildPersonaGreeting(persona)}`,
     <div className="w-full bg-canvas text-[#191c1e] antialiased selection:bg-action selection:text-white min-h-screen-safe flex flex-col justify-between">
       {/* MAIN CONTENT */}
       <main className="w-full bg-canvas min-h-[calc(100dvh-20rem)] py-5 sm:py-8">
-        <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-12 flex flex-col gap-5 sm:gap-8 pb-8 sm:pb-12">
+        <div className="max-w-7xl mx-auto w-full px-[max(1rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))] sm:px-[max(1.5rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))] lg:px-12 flex flex-col gap-5 sm:gap-8 pb-8 sm:pb-12">
           {/* Section 1: Header, Breadcrumbs & Security Badges */}
           <AnimatedSection index={0}>
             <div className="flex flex-col gap-3 sm:gap-4">
@@ -700,19 +729,23 @@ ${buildPersonaGreeting(persona)}`,
           {/* Section 2: Main Two-Column Interactive Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* COLUMN 1: Interaktif Chat Workspace (Col-span-8) */}
-            <section className="lg:col-span-8 flex flex-col gap-4">
+            <section className="min-w-0 lg:col-span-8 flex flex-col gap-4">
               <AnimatedSection index={2}>
                 <div
                   ref={chatCardRef}
+                  data-keyboard-open={keyboardOpen}
                   style={
-                    mobileChatHeight
-                      ? { height: `${mobileChatHeight}px` }
+                    keyboardOpen
+                      ? {
+                          height: `calc(${keyboardViewportHeight}px - 5rem - env(safe-area-inset-top, 0px))`,
+                          minHeight: "5.25rem",
+                        }
                       : undefined
                   }
-                  className="bg-white rounded-xl shadow-sm border border-line flex flex-col overflow-hidden h-[calc(100dvh-10.5rem)] min-h-[460px] lg:h-auto lg:min-h-0"
+                  className="group/chat bg-white rounded-xl shadow-sm border border-line flex flex-col overflow-hidden h-[calc(100dvh-10.5rem)] min-h-[460px] transition-none lg:h-auto lg:min-h-0"
                 >
                   {/* Workspace Header & Cultural Selector */}
-                  <div className="bg-[#f2f4f6]/80 px-3.5 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 border-b border-line shrink-0">
+                  <div className="bg-[#f2f4f6]/80 px-3.5 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 border-b border-line shrink-0 group-data-[keyboard-open=true]/chat:hidden">
                     <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                       <div className="relative shrink-0">
                         <PersonaAvatar persona={persona} size={40} className="sm:w-11 sm:h-11" />
@@ -787,7 +820,7 @@ ${buildPersonaGreeting(persona)}`,
                   </div>
 
                   {/* Safe Space Psychological Affirmation Banner */}
-                  <div className="px-3.5 sm:px-6 py-2 bg-tint flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-fg-brand font-label-sm text-xs border-b border-line shrink-0">
+                  <div className="px-3.5 sm:px-6 py-2 bg-tint flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-fg-brand font-label-sm text-xs border-b border-line shrink-0 group-data-[keyboard-open=true]/chat:hidden">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="material-symbols-outlined text-fg-brand text-[18px] shrink-0">
                         spa
@@ -798,11 +831,13 @@ ${buildPersonaGreeting(persona)}`,
                       </span>
                     </div>
                     {user ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/80 text-fg-brand font-semibold shrink-0 border border-line">
-                        <span className="material-symbols-outlined text-[14px]">
+                      <span className="inline-flex max-w-full items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/80 text-fg-brand font-semibold border border-line">
+                        <span className="material-symbols-outlined text-[14px] shrink-0">
                           verified_user
                         </span>
-                        <span>Terhubung: {userDisplayName}</span>
+                        <span className="wrap-anywhere">
+                          Terhubung: {userDisplayName}
+                        </span>
                       </span>
                     ) : !authLoading ? (
                       <Link
@@ -832,7 +867,7 @@ ${buildPersonaGreeting(persona)}`,
                   {/* Conversation Stream Area */}
                   <div
                     ref={streamRef}
-                    className="flex-1 min-h-0 p-3.5 sm:p-6 md:p-8 flex flex-col gap-4 sm:gap-6 overflow-y-auto lg:max-h-[640px] bg-canvas lg:min-h-[380px]"
+                    className="flex-1 min-h-0 p-3.5 sm:p-6 md:p-8 flex flex-col gap-4 sm:gap-6 overflow-y-auto lg:max-h-[640px] bg-canvas lg:min-h-[380px] group-data-[keyboard-open=true]/chat:p-2"
                   >
                     {/* Context Date Indicator */}
                     <div className="flex items-center justify-center">
@@ -1003,18 +1038,18 @@ ${buildPersonaGreeting(persona)}`,
                       return (
                         <div
                           key={msg.id}
-                          className="flex items-start justify-end gap-3.5 max-w-2xl ml-auto animate-fade-in"
+                          className="flex items-start justify-end gap-3.5 max-w-full sm:max-w-2xl ml-auto animate-fade-in"
                         >
-                          <div className="flex flex-col items-end gap-1.5">
-                            <div className="flex items-center gap-2">
+                          <div className="min-w-0 flex flex-col items-end gap-1.5">
+                            <div className="max-w-full flex flex-wrap items-center justify-end gap-2">
                               <span className="font-label-sm text-label-sm text-[#414844]">
                                 {msg.timeStr}
                               </span>
-                              <span className="font-headline-sm text-sm text-[#012d1d] font-semibold">
+                              <span className="font-headline-sm text-sm text-[#012d1d] font-semibold wrap-anywhere">
                                 {userDisplayName}
                               </span>
                             </div>
-                            <div className="bg-[#012d1d] text-white p-4 rounded-xl rounded-tr-sm shadow-sm font-body-md text-body-md max-w-xl">
+                            <div className="bg-[#012d1d] text-white p-4 rounded-xl rounded-tr-sm shadow-sm font-body-md text-body-md max-w-[min(100%,var(--container-xl))] wrap-anywhere">
                               <p className="whitespace-pre-line leading-relaxed">
                                 {msg.content}
                               </p>
@@ -1112,7 +1147,7 @@ ${buildPersonaGreeting(persona)}`,
                   </div>
 
                   {/* Quick Suggestion Action Pills (Prompt Starters) */}
-                  <div className="px-3.5 sm:px-6 py-2 bg-white flex items-center gap-2 overflow-x-auto border-t border-line no-scrollbar shrink-0">
+                  <div className="px-3.5 sm:px-6 py-2 bg-white flex items-center gap-2 overflow-x-auto border-t border-line no-scrollbar shrink-0 group-data-[keyboard-open=true]/chat:hidden">
                     <span className="font-label-sm text-label-sm text-[#414844] shrink-0 flex items-center gap-1 font-semibold">
                       <span className="material-symbols-outlined text-[14px]">
                         tips_and_updates
@@ -1132,7 +1167,7 @@ ${buildPersonaGreeting(persona)}`,
                   </div>
 
                   {/* Chat Input Area */}
-                  <div className="p-3 sm:p-4 md:p-6 bg-[#f2f4f6] flex flex-col gap-2 border-t border-line shrink-0">
+                  <div className="p-3 sm:p-4 md:p-6 bg-[#f2f4f6] flex flex-col gap-2 border-t border-line shrink-0 group-data-[keyboard-open=true]/chat:p-2">
                     <div className="relative flex items-center gap-2 sm:gap-3">
                       <button
                         type="button"
@@ -1141,25 +1176,17 @@ ${buildPersonaGreeting(persona)}`,
                         className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-all bg-white text-[#414844] hover:text-fg-brand"
                         title="Gunakan Catatan Suara (Voice Note)"
                       >
-                        <span className="material-symbols-outlined text-[22px]">
-                          mic
-                        </span>
+                        <Mic size={22} aria-hidden="true" />
                       </button>
 
                       <div className="relative flex-1 min-w-0">
                         <input
                           type="text"
+                          aria-label="Tulis pesan"
+                          enterKeyHint="send"
                           value={input}
                           onChange={(e) => setInput(e.target.value)}
                           onKeyDown={handleKeyDown}
-                          onFocus={() => {
-                            if (window.innerWidth < 1024) {
-                              chatCardRef.current?.scrollIntoView({
-                                behavior: "smooth",
-                                block: "nearest",
-                              });
-                            }
-                          }}
                           disabled={loading}
                           placeholder={`Tulis pesan untuk ${persona.name}...`}
                           className="w-full h-12 pl-3.5 sm:pl-4 pr-11 rounded-xl bg-white text-[#191c1e] text-base font-body-md placeholder:text-[#414844]/60 shadow-sm focus:outline-none focus:ring-2 focus:ring-action/50 border border-slate-200"
@@ -1177,9 +1204,7 @@ ${buildPersonaGreeting(persona)}`,
                           className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center text-[#414844] hover:text-fg-brand rounded-lg"
                           title="Simbol Emosi Alami"
                         >
-                          <span className="material-symbols-outlined text-[20px]">
-                            spa
-                          </span>
+                          <Leaf size={20} aria-hidden="true" />
                         </button>
                       </div>
 
@@ -1195,13 +1220,15 @@ ${buildPersonaGreeting(persona)}`,
                         }`}
                         title="Kirim Pesan"
                       >
-                        <span className="material-symbols-outlined text-[22px] group-hover:translate-x-0.5 transition-transform">
-                          send
-                        </span>
+                        <Send
+                          size={22}
+                          aria-hidden="true"
+                          className="group-hover:translate-x-0.5 transition-transform"
+                        />
                       </button>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between text-xs text-[#414844] px-1 pt-1 gap-2">
+                    <div className="flex flex-wrap items-center justify-between text-xs text-[#414844] px-1 pt-1 gap-2 group-data-[keyboard-open=true]/chat:hidden">
                       <span className="flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-[14px] text-[#006c48]">
                           shield
@@ -1265,9 +1292,7 @@ ${buildPersonaGreeting(persona)}`,
                 <AnimatedSection index={4} className="h-full">
                   <div className="h-full p-4 rounded-xl bg-white shadow-sm border border-slate-100 flex items-start gap-3">
                     <div className="w-8 h-8 rounded-lg bg-[#ffdcc3] text-[#2f1500] flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-[18px]">
-                        emoji_objects
-                      </span>
+                      <Lightbulb size={18} aria-hidden="true" />
                     </div>
                     <div className="flex flex-col">
                       <span className="font-headline-sm text-sm text-[#012d1d] font-semibold">
@@ -1284,15 +1309,17 @@ ${buildPersonaGreeting(persona)}`,
             </section>
 
             {/* COLUMN 2: Sidebar Panel Pendamping & Keselamatan (Col-span-4) */}
-            <aside className="lg:col-span-4 flex flex-col gap-6">
+            <aside className="min-w-0 lg:col-span-4 flex flex-col gap-6">
               {/* Widget 1: Radar Emosi Sesi */}
               <AnimatedSection index={2}>
                 <div className="bg-white rounded-xl p-5 shadow-sm border border-slate-100 flex flex-col gap-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[#006c48] text-[22px]">
-                        sentiment_neutral
-                      </span>
+                      <Smile
+                        size={22}
+                        aria-hidden="true"
+                        className="shrink-0 text-[#006c48]"
+                      />
                       <h2 className="font-headline-sm text-headline-sm text-[#012d1d] font-semibold">
                         Radar Emosi Sesi
                       </h2>
@@ -1359,11 +1386,13 @@ ${buildPersonaGreeting(persona)}`,
               {/* Widget 2: Grounding 5-4-3-2-1 Guide */}
               <AnimatedSection index={3}>
                 <div className="bg-white rounded-xl p-5 shadow-sm border border-slate-100 flex flex-col gap-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[#006c48] text-[22px]">
-                        nature_people
-                      </span>
+                      <TreePine
+                        size={22}
+                        aria-hidden="true"
+                        className="shrink-0 text-[#006c48]"
+                      />
                       <h2 className="font-headline-sm text-headline-sm text-[#012d1d] font-semibold">
                         Teknik Grounding 5-4-3-2-1
                       </h2>
@@ -1537,9 +1566,7 @@ ${buildPersonaGreeting(persona)}`,
                 <div className="bg-[#ffdad6] rounded-xl p-5 shadow-sm border border-red-200 flex flex-col gap-3">
                   <div className="flex items-center gap-2.5 text-[#93000a]">
                     <div className="w-8 h-8 rounded-full bg-[#ba1a1a] text-white flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-[18px]">
-                        support_agent
-                      </span>
+                      <Headset size={18} aria-hidden="true" />
                     </div>
                     <div className="flex flex-col">
                       <span className="font-headline-sm text-sm font-bold text-[#93000a]">
