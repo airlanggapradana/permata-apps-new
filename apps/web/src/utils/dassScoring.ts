@@ -16,8 +16,10 @@ export const calculateDASS = (answers: number[]): DassScores => {
   const anxietyIndexes = [1, 3, 6, 8, 14, 18, 19];
   const stressIndexes = [0, 5, 7, 10, 11, 13, 17];
 
+  // DASS-21 subscales are doubled so scores (0-42) are comparable with the
+  // kategori bands in kategorisasi-dass.md.
   const sum = (indexes: number[]) =>
-    indexes.reduce((total, i) => total + answers[i], 0);
+    indexes.reduce((total, i) => total + answers[i], 0) * 2;
 
   return {
     depression: sum(depressionIndexes),
@@ -27,17 +29,20 @@ export const calculateDASS = (answers: number[]): DassScores => {
 };
 
 export const interpretDASS = (scores: DassScores): DassInterpretation => {
-  const getLevel = (score: number) => {
-    if (score <= 4) return "Normal";
-    if (score <= 6) return "Ringan";
-    if (score <= 10) return "Sedang";
-    if (score <= 13) return "Berat";
+  // Upper bounds per kategorisasi-dass.md:
+  //   Depression: 9 / 13 / 20 / 27, Anxiety: 7 / 9 / 14 / 19,
+  //   Stress: 14 / 18 / 25 / 33 (above the last bound is "Sangat Berat").
+  const getLevel = (score: number, limits: [number, number, number, number]) => {
+    if (score <= limits[0]) return "Normal";
+    if (score <= limits[1]) return "Ringan";
+    if (score <= limits[2]) return "Sedang";
+    if (score <= limits[3]) return "Berat";
     return "Sangat Berat";
   };
 
-  const depressionLevel = getLevel(scores.depression);
-  const anxietyLevel = getLevel(scores.anxiety);
-  const stressLevel = getLevel(scores.stress);
+  const depressionLevel = getLevel(scores.depression, [9, 13, 20, 27]);
+  const anxietyLevel = getLevel(scores.anxiety, [7, 9, 14, 19]);
+  const stressLevel = getLevel(scores.stress, [14, 18, 25, 33]);
 
   let motivationMessage = "";
 
