@@ -6,6 +6,9 @@ import { Analytics } from "@vercel/analytics/next";
 import { CultureProvider } from "@/context/CultureContext";
 import { AuthProvider } from "@/context/AuthContext";
 import ThemedContent from "@/components/ThemedContent";
+import { getSiteUrl } from "@/lib/seo/siteUrl";
+import { HOME_DESCRIPTION, SITE_NAME } from "@/lib/seo/routes";
+import { JsonLd } from "@/lib/seo/JsonLd";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -21,11 +24,56 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const siteUrl = getSiteUrl();
+
 export const metadata: Metadata = {
-  title: "PERMATA Nusantara | Ekosistem Resiliensi & PFA Ramah Anak Pascabencana",
-  description:
-    "Mendampingi kesiapsiagaan darurat, Psychological First Aid (PFA), dan pertumbuhan pascatrauma (Post-Traumatic Growth) melalui kearifan lokal Aceh dan Kalimantan yang berakar kasih.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default:
+      "PERMATA Nusantara | Ekosistem Resiliensi & PFA Ramah Anak Pascabencana",
+    template: "%s | PERMATA Nusantara",
+  },
+  description: HOME_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "health",
+  keywords: [
+    "PERMATA Nusantara",
+    "resiliensi bencana",
+    "PFA",
+    "Psychological First Aid",
+    "kesiapsiagaan darurat",
+    "pertumbuhan pascatrauma",
+  ],
   manifest: "/manifest.webmanifest",
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    url: siteUrl,
+    siteName: SITE_NAME,
+    title:
+      "PERMATA Nusantara | Ekosistem Resiliensi & PFA Ramah Anak Pascabencana",
+    description: HOME_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title:
+      "PERMATA Nusantara | Ekosistem Resiliensi & PFA Ramah Anak Pascabencana",
+    description: HOME_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
 };
 
 export const viewport: Viewport = {
@@ -61,6 +109,7 @@ export default async function RootLayout({
             <ThemedContent>{children}</ThemedContent>
           </AuthProvider>
         </CultureProvider>
+        <JsonLd siteUrl={siteUrl} />
         <Analytics />
       </body>
     </html>
