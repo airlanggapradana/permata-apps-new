@@ -6,7 +6,11 @@ import { hasPermission } from "@/lib/rbac";
 import { isSameOriginRequest } from "@/lib/requestOrigin";
 import { SCREENING_XP } from "@/lib/treeProgress";
 import { dassQuestions } from "@/data/dassQuestions";
-import { calculateDASS, interpretDASS } from "@/utils/dassScoring";
+import {
+  calculateFullDASS,
+  interpretDASS,
+  sanitizeDassIdentity,
+} from "@/utils/dassScoring";
 
 export const dynamic = "force-dynamic";
 
@@ -67,9 +71,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const scores = calculateDASS(answers);
+    const fullScores = calculateFullDASS(answers);
+    const scores = fullScores.final;
     const { depressionLevel, anxietyLevel, stressLevel } =
       interpretDASS(scores);
+    const identity = sanitizeDassIdentity(body?.identity);
     const culture = body.culture === "kalimantan" ? "kalimantan" : "aceh";
     let xpAwarded = 0;
     let creditedXp = 0;
@@ -99,11 +105,14 @@ export async function POST(req: NextRequest) {
       const xp = rows[0].alreadyRewarded ? 0 : SCREENING_XP;
       const metadata = {
         ...scores,
+        rawScores: fullScores.raw,
+        multiplier: fullScores.multiplier,
         depressionLevel,
         anxietyLevel,
         stressLevel,
         culture,
         answers,
+        ...(identity ? { identity } : {}),
         xp,
       };
       const result = await client.query(

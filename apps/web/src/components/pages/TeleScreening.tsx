@@ -6,36 +6,62 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 import { useCulture } from "@/context/CultureContext";
 import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
-import { dassQuestions } from "@/data/dassQuestions";
+import {
+  DASS_DOCUMENT_META,
+  DASS_DOMAINS,
+  DASS_EDUCATION_OPTIONS,
+  DASS_GENDER_OPTIONS,
+  DASS_IDENTITY_LABELS,
+  DASS_INSTRUCTIONS,
+  DASS_OPTIONS,
+  dassQuestions,
+  type DassDomain,
+  type DassIdentity,
+  type DassLevel,
+} from "@/data/dassQuestions";
 import { useActivitySubmission } from "@/lib/useActivitySubmission";
-import { calculateDASS, interpretDASS } from "@/utils/dassScoring";
+import {
+  calculateFullDASS,
+  interpretDASS,
+  sanitizeDassIdentity,
+} from "@/utils/dassScoring";
 
-const DASS_OPTIONS = [
-  {
-    score: 0,
-    title: "Tidak Pernah",
-    desc: "Tidak sesuai dengan saya sama sekali, atau tidak pernah.",
-  },
-  {
-    score: 1,
-    title: "Kadang-kadang",
-    desc: "Sesuai dengan saya sampai tingkat tertentu, atau kadang-kadang.",
-  },
-  {
-    score: 2,
-    title: "Cukup Sering",
-    desc: "Sesuai dengan saya sampai batas yang dapat dipertimbangkan, atau lumayan sering.",
-  },
-  {
-    score: 3,
-    title: "Sering Sekali",
-    desc: "Sangat sesuai dengan saya, atau sering sekali.",
-  },
-] as const;
+type ScreeningPhase = "intro" | "questions" | "results";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
-function getLevelStyle(level: string) {
+const EMPTY_IDENTITY: DassIdentity = {
+  nomor: "",
+  nama: "",
+  jenisKelamin: "",
+  usia: "",
+  pendidikanTerakhir: "",
+  pekerjaanSaatIni: "",
+  tanggalPemeriksaan: "",
+  pemeriksa: "",
+};
+
+function getLocalIsoDate(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatExamDate(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
+function getLevelStyle(level: DassLevel) {
   switch (level) {
     case "Normal":
       return {
@@ -67,11 +93,14 @@ function getLevelStyle(level: string) {
 
 export default function TeleScreening() {
   const { culture } = useCulture();
-  const { setTreeStats } = useAuth();
+  const { user, setTreeStats } = useAuth();
   const submission = useActivitySubmission();
   const prefersReducedMotion = Boolean(useReducedMotion());
 
   const count = dassQuestions.length;
+  const [phase, setPhase] = useState<ScreeningPhase>("intro");
+  const [identity, setIdentity] = useState<DassIdentity>(EMPTY_IDENTITY);
+  const [identityError, setIdentityError] = useState("");
   const [answers, setAnswers] = useState<(number | null)[]>(() =>
     Array(count).fill(null),
   );
@@ -89,10 +118,11 @@ export default function TeleScreening() {
   const leaveDialog = useRef<HTMLDialogElement>(null);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initial = useRef(true);
+  const namaTouched = useRef(false);
+  const dateInitialized = useRef(false);
 
   const answeredCount = answers.filter((answer) => answer !== null).length;
-  const hasDraft = !resultAnswers && answeredCount > 0;
-  const progressPercent = Math.round((answeredCount / count) * 100);
+  const hasDraft = phase === "questions" && answeredCount > 0;
 
   function clearAdvanceTimer() {
     if (advanceTimer.current !== null) {
@@ -106,9 +136,30 @@ export default function TeleScreening() {
   }, []);
 
   useEffect(() => {
-    if (!resultAnswers) return;
+    if (dateInitialized.current) return;
+    dateInitialized.current = true;
+    const today = getLocalIsoDate();
+    queueMicrotask(() => {
+      setIdentity((prev) =>
+        prev.tanggalPemeriksaan ? prev : { ...prev, tanggalPemeriksaan: today },
+      );
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!user?.fullName || namaTouched.current) return;
+    const defaultName = user.fullName;
+    queueMicrotask(() => {
+      setIdentity((prev) =>
+        prev.nama || namaTouched.current ? prev : { ...prev, nama: defaultName },
+      );
+    });
+  }, [user?.fullName]);
+
+  useEffect(() => {
+    if (phase !== "results") return;
     heading.current?.focus({ preventScroll: true });
-  }, [resultAnswers]);
+  }, [phase]);
 
   useEffect(() => {
     if (!hasDraft) return;
@@ -120,8 +171,41 @@ export default function TeleScreening() {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [hasDraft]);
 
+  function updateIdentityField<K extends keyof DassIdentity>(
+    field: K,
+    value: DassIdentity[K],
+  ) {
+    if (field === "nama") {
+      namaTouched.current = true;
+    }
+    setIdentity((prev) => ({ ...prev, [field]: value }));
+    if (identityError) setIdentityError("");
+  }
+
+  function startScreening() {
+    const trimmedUsia = identity.usia.trim();
+    if (trimmedUsia) {
+      const parsedAge = Number.parseInt(trimmedUsia, 10);
+      if (!/^\d{1,3}$/.test(trimmedUsia) || parsedAge < 1 || parsedAge > 120) {
+        setIdentityError("Usia harus berupa angka antara 1 sampai 120 tahun.");
+        return;
+      }
+    }
+
+    setIdentityError("");
+    setValidationError("");
+    initial.current = false;
+    setCurrent(0);
+    setPhase("questions");
+  }
+
   async function save(completedAnswers: number[]) {
-    const request = submission.begin({ answers: completedAnswers, culture });
+    const sanitizedIdentity = sanitizeDassIdentity(identity);
+    const request = submission.begin({
+      answers: completedAnswers,
+      culture,
+      ...(sanitizedIdentity ? { identity: sanitizedIdentity } : {}),
+    });
     if (!request) return;
     let saved = false;
     setSaveStatus("saving");
@@ -173,6 +257,7 @@ export default function TeleScreening() {
     initial.current = false;
     setValidationError("");
     setResultAnswers(completed);
+    setPhase("results");
     void save(completed);
   }
 
@@ -211,7 +296,9 @@ export default function TeleScreening() {
     setSaveStatus("idle");
     setXp(0);
     setValidationError("");
+    setIdentityError("");
     setCurrent(0);
+    setPhase("intro");
   }
 
   function openLeaveDialog(href: string) {
@@ -243,35 +330,77 @@ export default function TeleScreening() {
     );
   }
 
-  const rawScores = useMemo(
-    () => (resultAnswers ? calculateDASS(resultAnswers) : null),
+  const fullScores = useMemo(
+    () => (resultAnswers ? calculateFullDASS(resultAnswers) : null),
     [resultAnswers],
   );
   const result = useMemo(
-    () => (rawScores ? interpretDASS(rawScores) : null),
-    [rawScores],
+    () => (fullScores ? interpretDASS(fullScores.final) : null),
+    [fullScores],
   );
+  const sanitizedIdentity = useMemo(
+    () => sanitizeDassIdentity(identity),
+    [identity],
+  );
+
+  const filledIdentityEntries = useMemo(() => {
+    if (!sanitizedIdentity) return [];
+    const order: (keyof DassIdentity)[] = [
+      "nomor",
+      "nama",
+      "jenisKelamin",
+      "usia",
+      "pendidikanTerakhir",
+      "pekerjaanSaatIni",
+      "tanggalPemeriksaan",
+      "pemeriksa",
+    ];
+    return order
+      .map((key) => {
+        const rawValue = sanitizedIdentity[key];
+        if (!rawValue) return null;
+        let displayValue = rawValue;
+        if (key === "usia") displayValue = `${rawValue} tahun`;
+        if (key === "tanggalPemeriksaan") {
+          displayValue = formatExamDate(rawValue);
+        }
+        return {
+          key,
+          label: DASS_IDENTITY_LABELS[key],
+          value: displayValue,
+        };
+      })
+      .filter(
+        (entry): entry is { key: keyof DassIdentity; label: string; value: string } =>
+          entry !== null,
+      );
+  }, [sanitizedIdentity]);
 
   const currentQuestion = dassQuestions[current];
 
-  const resultDomains = result
+  const resultDomains: Array<{
+    key: DassDomain;
+    title: string;
+    icon: string;
+    level: DassLevel;
+  }> = result
     ? [
         {
           key: "depression",
-          title: "Depresi (D)",
-          icon: "cloud",
+          title: DASS_DOMAINS.depression.title,
+          icon: DASS_DOMAINS.depression.icon,
           level: result.depressionLevel,
         },
         {
           key: "anxiety",
-          title: "Kecemasan (A)",
-          icon: "sentiment_neutral",
+          title: DASS_DOMAINS.anxiety.title,
+          icon: DASS_DOMAINS.anxiety.icon,
           level: result.anxietyLevel,
         },
         {
           key: "stress",
-          title: "Stres (S)",
-          icon: "mood_bad",
+          title: DASS_DOMAINS.stress.title,
+          icon: DASS_DOMAINS.stress.icon,
           level: result.stressLevel,
         },
       ]
@@ -280,6 +409,9 @@ export default function TeleScreening() {
   const needsSupport = resultDomains.some(
     ({ level }) => level === "Berat" || level === "Sangat Berat",
   );
+
+  const inputBaseClass =
+    "w-full min-h-11 rounded-xl border border-outline-variant/40 bg-surface-container-low px-3.5 py-2 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/65 focus:border-secondary focus:bg-surface-container-lowest focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary/35 transition-colors";
 
   return (
     <div className="flex flex-col min-h-[calc(100dvh-4.5rem)] w-full bg-canvas text-on-surface">
@@ -369,7 +501,7 @@ export default function TeleScreening() {
                 <span className="material-symbols-outlined text-[14px] text-secondary">
                   lock
                 </span>
-                <span>Sensor PII Aktif (Anonim)</span>
+                <span>Rahasia · Keperluan Terbatas</span>
               </span>
               <a
                 href="tel:119"
@@ -386,7 +518,357 @@ export default function TeleScreening() {
           {/* Full-Width Layout Aligned with Hero Header */}
           <div className="w-full flex flex-col gap-4">
             <AnimatePresence mode="wait" initial={false}>
-              {result && resultAnswers && rawScores ? (
+              {phase === "intro" ? (
+                <motion.section
+                  key="screening-intro"
+                  aria-labelledby="screening-intro-heading"
+                  initial={false}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: -12 }
+                  }
+                  transition={{ duration: 0.24, ease: EASE_OUT }}
+                  className="relative overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-5"
+                >
+                  <CultureOrnamentLayer
+                    variant="tile"
+                    className="opacity-[0.04] bg-action"
+                  />
+
+                  {/* Confidential Header */}
+                  <div className="relative flex flex-wrap items-start justify-between gap-3 border-b border-outline-variant/25 pb-4">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-fixed/75 px-2.5 py-0.5 font-label-sm text-label-sm font-bold tracking-wide text-primary uppercase">
+                        <span className="material-symbols-outlined text-[14px] text-secondary">
+                          shield_lock
+                        </span>
+                        <span>{DASS_DOCUMENT_META.classification}</span>
+                      </span>
+                      <h1
+                        id="screening-intro-heading"
+                        className="mt-2 font-headline-sm text-headline-sm font-bold text-on-surface"
+                      >
+                        Kuesioner {DASS_DOCUMENT_META.title} (DASS-21)
+                      </h1>
+                      <p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">
+                        {DASS_DOCUMENT_META.subtitle} — Lengkapi data identitas
+                        pemeriksaan dan baca petunjuk pengisian sebelum memulai.
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-low px-3 py-1 font-label-sm text-label-sm font-semibold text-on-surface-variant">
+                      <span className="material-symbols-outlined text-[15px] text-secondary">
+                        fact_check
+                      </span>
+                      <span>21 Pernyataan · 3 Domain (D, A, S)</span>
+                    </span>
+                  </div>
+
+                  {/* Two-Column: Identitas Form + Petunjuk Pengisian */}
+                  <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    {/* Left: Formulir Identitas */}
+                    <div className="lg:col-span-7 flex flex-col gap-3.5">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <div className="flex items-center gap-2 text-primary">
+                          <span className="material-symbols-outlined text-[19px] text-secondary">
+                            badge
+                          </span>
+                          <h2 className="font-label-md text-label-md font-bold text-primary">
+                            Identitas
+                          </h2>
+                        </div>
+                        <span className="font-label-sm text-label-sm text-on-surface-variant">
+                          Boleh dikosongkan sebagian untuk pengisian anonim
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {/* Nomor */}
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor="dass-nomor"
+                            className="font-label-sm text-label-sm font-semibold text-on-surface"
+                          >
+                            {DASS_IDENTITY_LABELS.nomor}
+                          </label>
+                          <input
+                            id="dass-nomor"
+                            type="text"
+                            value={identity.nomor}
+                            onChange={(e) =>
+                              updateIdentityField("nomor", e.target.value)
+                            }
+                            placeholder="Contoh: 001 / No. Registrasi"
+                            maxLength={60}
+                            className={inputBaseClass}
+                          />
+                        </div>
+
+                        {/* Nama */}
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor="dass-nama"
+                            className="font-label-sm text-label-sm font-semibold text-on-surface"
+                          >
+                            {DASS_IDENTITY_LABELS.nama}
+                          </label>
+                          <input
+                            id="dass-nama"
+                            type="text"
+                            value={identity.nama}
+                            onChange={(e) =>
+                              updateIdentityField("nama", e.target.value)
+                            }
+                            placeholder="Nama lengkap atau inisial"
+                            maxLength={120}
+                            className={inputBaseClass}
+                          />
+                        </div>
+
+                        {/* Jenis Kelamin */}
+                        <div className="flex flex-col gap-1">
+                          <span
+                            id="dass-gender-label"
+                            className="font-label-sm text-label-sm font-semibold text-on-surface"
+                          >
+                            {DASS_IDENTITY_LABELS.jenisKelamin}
+                          </span>
+                          <div
+                            role="radiogroup"
+                            aria-labelledby="dass-gender-label"
+                            className="grid grid-cols-2 gap-2"
+                          >
+                            {DASS_GENDER_OPTIONS.map((option) => {
+                              const active = identity.jenisKelamin === option;
+                              return (
+                                <button
+                                  key={option}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={active}
+                                  onClick={() =>
+                                    updateIdentityField(
+                                      "jenisKelamin",
+                                      active ? "" : option,
+                                    )
+                                  }
+                                  className={`min-h-11 rounded-xl px-3 py-2 font-label-sm text-label-sm font-semibold transition-colors cursor-pointer ${
+                                    active
+                                      ? "bg-primary text-on-primary shadow-xs"
+                                      : "border border-outline-variant/40 bg-surface-container-low text-on-surface hover:bg-surface-container"
+                                  }`}
+                                >
+                                  {option}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Usia */}
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor="dass-usia"
+                            className="font-label-sm text-label-sm font-semibold text-on-surface"
+                          >
+                            {DASS_IDENTITY_LABELS.usia}
+                          </label>
+                          <div className="relative flex items-center">
+                            <input
+                              id="dass-usia"
+                              type="text"
+                              inputMode="numeric"
+                              value={identity.usia}
+                              onChange={(e) =>
+                                updateIdentityField(
+                                  "usia",
+                                  e.target.value.replace(/[^\d]/g, "").slice(0, 3),
+                                )
+                              }
+                              placeholder="Contoh: 17"
+                              className={`${inputBaseClass} pr-16 tabular-nums`}
+                            />
+                            <span className="pointer-events-none absolute right-3.5 font-label-sm text-label-sm text-on-surface-variant">
+                              tahun
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Pendidikan Terakhir */}
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor="dass-pendidikan"
+                            className="font-label-sm text-label-sm font-semibold text-on-surface"
+                          >
+                            {DASS_IDENTITY_LABELS.pendidikanTerakhir}
+                          </label>
+                          <select
+                            id="dass-pendidikan"
+                            value={identity.pendidikanTerakhir}
+                            onChange={(e) =>
+                              updateIdentityField(
+                                "pendidikanTerakhir",
+                                e.target.value,
+                              )
+                            }
+                            className={inputBaseClass}
+                          >
+                            <option value="">Pilih pendidikan terakhir</option>
+                            {DASS_EDUCATION_OPTIONS.map((edu) => (
+                              <option key={edu} value={edu}>
+                                {edu}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Pekerjaan Saat Ini */}
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor="dass-pekerjaan"
+                            className="font-label-sm text-label-sm font-semibold text-on-surface"
+                          >
+                            {DASS_IDENTITY_LABELS.pekerjaanSaatIni}
+                          </label>
+                          <input
+                            id="dass-pekerjaan"
+                            type="text"
+                            value={identity.pekerjaanSaatIni}
+                            onChange={(e) =>
+                              updateIdentityField(
+                                "pekerjaanSaatIni",
+                                e.target.value,
+                              )
+                            }
+                            placeholder="Contoh: Pelajar, Mahasiswa, Pegawai"
+                            maxLength={100}
+                            className={inputBaseClass}
+                          />
+                        </div>
+
+                        {/* Tanggal Pemeriksaan */}
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor="dass-tanggal"
+                            className="font-label-sm text-label-sm font-semibold text-on-surface"
+                          >
+                            {DASS_IDENTITY_LABELS.tanggalPemeriksaan}
+                          </label>
+                          <input
+                            id="dass-tanggal"
+                            type="date"
+                            value={identity.tanggalPemeriksaan}
+                            onChange={(e) =>
+                              updateIdentityField(
+                                "tanggalPemeriksaan",
+                                e.target.value,
+                              )
+                            }
+                            className={inputBaseClass}
+                          />
+                        </div>
+
+                        {/* Pemeriksa */}
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor="dass-pemeriksa"
+                            className="font-label-sm text-label-sm font-semibold text-on-surface"
+                          >
+                            {DASS_IDENTITY_LABELS.pemeriksa}
+                          </label>
+                          <input
+                            id="dass-pemeriksa"
+                            type="text"
+                            value={identity.pemeriksa}
+                            onChange={(e) =>
+                              updateIdentityField("pemeriksa", e.target.value)
+                            }
+                            placeholder="Mandiri / Nama Pemeriksa"
+                            maxLength={120}
+                            className={inputBaseClass}
+                          />
+                        </div>
+                      </div>
+
+                      {identityError && (
+                        <div
+                          role="alert"
+                          className="flex items-center gap-2 rounded-xl bg-error-container px-3.5 py-2.5 font-label-md text-label-md text-on-error-container"
+                        >
+                          <span className="material-symbols-outlined text-[18px] shrink-0">
+                            info
+                          </span>
+                          <span>{identityError}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Right: Petunjuk Pengisian */}
+                    <div className="lg:col-span-5 rounded-xl bg-surface-container-low p-4 sm:p-5 flex flex-col gap-3">
+                      <div className="flex items-center gap-2 text-primary">
+                        <span className="material-symbols-outlined text-[19px] text-secondary">
+                          menu_book
+                        </span>
+                        <h2 className="font-label-md text-label-md font-bold text-primary">
+                          {DASS_INSTRUCTIONS.heading}
+                        </h2>
+                      </div>
+                      <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                        {DASS_INSTRUCTIONS.intro}
+                      </p>
+
+                      <ul className="flex flex-col gap-2">
+                        {DASS_OPTIONS.map((opt) => (
+                          <li
+                            key={opt.score}
+                            className="flex items-start gap-2.5 rounded-lg bg-surface-container-lowest/90 p-2.5"
+                          >
+                            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary-fixed font-label-sm text-label-sm font-bold text-primary tabular-nums">
+                              {opt.score}
+                            </span>
+                            <div className="min-w-0">
+                              <span className="block font-label-sm text-label-sm font-bold text-on-surface">
+                                {opt.title}
+                              </span>
+                              <span className="block font-body-sm text-xs text-on-surface-variant leading-snug">
+                                {opt.desc}
+                              </span>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                        {DASS_INSTRUCTIONS.guidance}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Start CTA Bar */}
+                  <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-outline-variant/25 pt-4">
+                    <p className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[18px] text-secondary shrink-0">
+                        info
+                      </span>
+                      <span>
+                        Skrining ini merupakan pemetaan awal mandiri (bukan
+                        diagnosis klinis). Estimasi pengisian 3–5 menit.
+                      </span>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={startScreening}
+                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-2.5 font-label-md text-label-md font-semibold text-on-primary shadow-sm hover:bg-secondary transition-colors cursor-pointer shrink-0"
+                    >
+                      <span>Mulai Skrining (21 Pernyataan)</span>
+                      <span className="material-symbols-outlined text-[18px]">
+                        arrow_forward
+                      </span>
+                    </button>
+                  </div>
+                </motion.section>
+              ) : phase === "results" && result && resultAnswers && fullScores ? (
                 <motion.section
                   key="screening-results"
                   aria-labelledby="screening-heading"
@@ -404,221 +886,259 @@ export default function TeleScreening() {
                   transition={{ duration: 0.32, ease: EASE_OUT }}
                   className="relative overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-5"
                 >
-                <CultureOrnamentLayer
-                  variant="tile"
-                  className="opacity-[0.05] bg-action"
-                />
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold block mb-1">
-                      Evaluasi 3 Domain DASS-21
-                    </span>
-                    <h2
-                      id="screening-heading"
-                      ref={heading}
-                      tabIndex={-1}
-                      className="font-headline-sm text-headline-sm font-bold text-on-surface outline-none"
-                    >
-                      Ringkasan Skrining Mandiri
-                    </h2>
-                  </div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
-                    <span className="material-symbols-outlined text-[15px] text-secondary">
-                      check_circle
-                    </span>
-                    <span>21/21 Pernyataan Dianalisis</span>
-                  </span>
-                </div>
+                  <CultureOrnamentLayer
+                    variant="tile"
+                    className="opacity-[0.05] bg-action"
+                  />
 
-                {/* 3 Domain Result Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                  {resultDomains.map((item) => {
-                    const style = getLevelStyle(item.level);
-                    return (
-                      <div
-                        key={item.key}
-                        className="p-4 rounded-xl bg-surface-container-low flex flex-col gap-1.5"
+                  <div className="relative flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold block mb-1">
+                        {DASS_DOCUMENT_META.classification}
+                      </span>
+                      <h2
+                        id="screening-heading"
+                        ref={heading}
+                        tabIndex={-1}
+                        className="font-headline-sm text-headline-sm font-bold text-on-surface outline-none"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 text-primary">
-                            <span className="material-symbols-outlined text-[18px] text-secondary">
-                              {item.icon}
-                            </span>
-                            <h3 className="font-label-md text-label-md font-bold text-primary">
-                              {item.title}
-                            </h3>
-                          </div>
-                          <span
-                            className={`px-2 py-0.5 rounded-full font-label-sm text-label-sm font-bold ${style.badge}`}
-                          >
-                            {item.level}
-                          </span>
-                        </div>
-                        <p className="font-body-sm text-body-sm text-on-surface-variant leading-snug">
-                          {style.desc}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Motivation & Next Steps */}
-                <div
-                  className={`p-4 rounded-xl flex flex-col gap-2.5 ${
-                    needsSupport
-                      ? "bg-error-container/60 text-on-error-container"
-                      : "bg-surface-container-low text-on-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`material-symbols-outlined text-[18px] ${
-                        needsSupport ? "text-error" : "text-secondary"
-                      }`}
-                    >
-                      {needsSupport ? "support_agent" : "volunteer_activism"}
+                        Ringkasan Skrining DASS-21
+                      </h2>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
+                      <span className="material-symbols-outlined text-[15px] text-secondary">
+                        check_circle
+                      </span>
+                      <span>21/21 Pernyataan Dianalisis</span>
                     </span>
-                    <h3 className="font-label-md text-label-md font-bold">
-                      Langkah Selanjutnya
-                    </h3>
                   </div>
-                  <p className="font-body-sm text-body-sm leading-snug">
-                    {result.motivationMessage}
-                  </p>
-                  <p className="font-body-sm text-body-sm opacity-90 leading-snug">
-                    {needsSupport
-                      ? "Ceritakan apa yang kamu rasakan kepada orang dewasa atau pendamping yang kamu percayai. Kamu juga bisa meminta mereka menemanimu berkonsultasi dengan tenaga profesional."
-                      : "Luangkan waktu untuk merawat diri dengan menulis jurnal, berlatih pernapasan tenang, atau berbagi perasaan dengan orang yang kamu percayai."}
-                  </p>
 
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Link
-                      href="/journal"
-                      className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[16px] text-secondary">
-                        edit_note
-                      </span>
-                      <span>Tulis Jurnal</span>
-                    </Link>
-                    <Link
-                      href="/game-breath"
-                      className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[16px] text-secondary">
-                        air
-                      </span>
-                      <span>Latihan Napas</span>
-                    </Link>
-                    <Link
-                      href="/ai-companion"
-                      className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[16px] text-secondary">
-                        forum
-                      </span>
-                      <span>Sahabat AI</span>
-                    </Link>
-                    {needsSupport && (
-                      <a
-                        href="tel:119"
-                        className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-error text-on-error font-label-sm text-label-sm font-semibold shadow-xs hover:opacity-95 transition-opacity"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">
-                          call
+                  {/* Ringkasan Identitas */}
+                  {filledIdentityEntries.length > 0 && (
+                    <div className="relative rounded-xl bg-surface-container-low p-4">
+                      <div className="flex items-center gap-2 text-primary mb-2.5">
+                        <span className="material-symbols-outlined text-[18px] text-secondary">
+                          badge
                         </span>
-                        <span>Bantuan Darurat 119</span>
-                      </a>
+                        <h3 className="font-label-md text-label-md font-bold text-primary">
+                          Identitas Pemeriksaan
+                        </h3>
+                      </div>
+                      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2.5">
+                        {filledIdentityEntries.map((entry) => (
+                          <div key={entry.key} className="min-w-0">
+                            <dt className="font-label-sm text-xs text-on-surface-variant">
+                              {entry.label}
+                            </dt>
+                            <dd className="font-label-md text-label-md font-semibold text-on-surface truncate">
+                              {entry.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  )}
+
+                  {/* 3 Domain Result Cards */}
+                  <div className="relative grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                    {resultDomains.map((item) => {
+                      const style = getLevelStyle(item.level);
+                      return (
+                        <div
+                          key={item.key}
+                          className="p-4 rounded-xl bg-surface-container-low flex flex-col gap-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 text-primary">
+                              <span className="material-symbols-outlined text-[18px] text-secondary">
+                                {item.icon}
+                              </span>
+                              <h3 className="font-label-md text-label-md font-bold text-primary">
+                                {item.title}
+                              </h3>
+                            </div>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full font-label-sm text-label-sm font-bold ${style.badge}`}
+                            >
+                              {item.level}
+                            </span>
+                          </div>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant leading-snug">
+                            {style.desc}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Motivation & Next Steps */}
+                  <div
+                    className={`relative p-4 rounded-xl flex flex-col gap-2.5 ${
+                      needsSupport
+                        ? "bg-error-container/60 text-on-error-container"
+                        : "bg-surface-container-low text-on-surface"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`material-symbols-outlined text-[18px] ${
+                          needsSupport ? "text-error" : "text-secondary"
+                        }`}
+                      >
+                        {needsSupport ? "support_agent" : "volunteer_activism"}
+                      </span>
+                      <h3 className="font-label-md text-label-md font-bold">
+                        Langkah Selanjutnya
+                      </h3>
+                    </div>
+                    <p className="font-body-sm text-body-sm leading-snug">
+                      {result.motivationMessage}
+                    </p>
+                    <p className="font-body-sm text-body-sm opacity-90 leading-snug">
+                      {needsSupport
+                        ? "Ceritakan apa yang kamu rasakan kepada orang dewasa atau pendamping yang kamu percayai. Kamu juga bisa meminta mereka menemanimu berkonsultasi dengan tenaga profesional."
+                        : "Luangkan waktu untuk merawat diri dengan menulis jurnal, berlatih pernapasan tenang, atau berbagi perasaan dengan orang yang kamu percayai."}
+                    </p>
+
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Link
+                        href="/journal"
+                        className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-secondary">
+                          edit_note
+                        </span>
+                        <span>Tulis Jurnal</span>
+                      </Link>
+                      <Link
+                        href="/game-breath"
+                        className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-secondary">
+                          air
+                        </span>
+                        <span>Latihan Napas</span>
+                      </Link>
+                      <Link
+                        href="/ai-companion"
+                        className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-secondary">
+                          forum
+                        </span>
+                        <span>Sahabat AI</span>
+                      </Link>
+                      {needsSupport && (
+                        <a
+                          href="tel:119"
+                          className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-error text-on-error font-label-sm text-label-sm font-semibold shadow-xs hover:opacity-95 transition-opacity"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">
+                            call
+                          </span>
+                          <span>Bantuan Darurat 119</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Save Status Bar */}
+                  <div
+                    className="relative p-3.5 rounded-xl bg-surface-container/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    role="status"
+                  >
+                    <div className="flex items-start sm:items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
+                      <span
+                        className={`material-symbols-outlined text-[18px] shrink-0 ${
+                          saveStatus === "error"
+                            ? "text-error"
+                            : "text-secondary"
+                        }`}
+                      >
+                        {saveStatus === "saving"
+                          ? "sync"
+                          : saveStatus === "saved"
+                            ? "cloud_done"
+                            : saveStatus === "error"
+                              ? "error"
+                              : "info"}
+                      </span>
+                      <span className="leading-snug">
+                        {saveStatus === "saving" && "Menyimpan hasil…"}
+                        {saveStatus === "saved" &&
+                          (xp > 0
+                            ? `Hasil tersimpan. +${xp} XP untuk Pohon Harapan.`
+                            : "Hasil skrining tersimpan ke riwayat akunmu.")}
+                        {saveStatus === "guest" &&
+                          "Hasil tersedia di layar ini. Masuk sebelum skrining berikutnya untuk menyimpannya ke akun."}
+                        {saveStatus === "error" &&
+                          "Penyimpanan hasil belum terkonfirmasi. Kamu bisa mencobanya lagi."}
+                        {saveStatus === "idle" &&
+                          "Hasil skrining siap ditinjau."}
+                      </span>
+                    </div>
+                    {saveStatus === "guest" && (
+                      <Link
+                        href="/login?next=/tele-screening"
+                        className="inline-flex min-h-11 items-center justify-center px-3.5 py-1.5 rounded-xl bg-primary text-on-primary font-label-sm text-label-sm font-semibold hover:bg-secondary transition-colors shrink-0"
+                      >
+                        Masuk Akun
+                      </Link>
                     )}
                   </div>
-                </div>
 
-                {/* Save Status Bar */}
-                <div
-                  className="p-3.5 rounded-xl bg-surface-container/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-                  role="status"
-                >
-                  <div className="flex items-start sm:items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
-                    <span
-                      className={`material-symbols-outlined text-[18px] shrink-0 ${
-                        saveStatus === "error" ? "text-error" : "text-secondary"
-                      }`}
-                    >
-                      {saveStatus === "saving"
-                        ? "sync"
-                        : saveStatus === "saved"
-                          ? "cloud_done"
-                          : saveStatus === "error"
-                            ? "error"
-                            : "info"}
-                    </span>
-                    <span className="leading-snug">
-                      {saveStatus === "saving" && "Menyimpan hasil…"}
-                      {saveStatus === "saved" &&
-                        (xp > 0
-                          ? `Hasil tersimpan. +${xp} XP untuk Pohon Harapan.`
-                          : "Hasil skrining tersimpan ke riwayat akunmu.")}
-                      {saveStatus === "guest" &&
-                        "Hasil tersedia di layar ini. Masuk sebelum skrining berikutnya untuk menyimpannya ke akun."}
-                      {saveStatus === "error" &&
-                        "Penyimpanan hasil belum terkonfirmasi. Kamu bisa mencobanya lagi."}
-                      {saveStatus === "idle" && "Hasil skrining siap ditinjau."}
-                    </span>
-                  </div>
-                  {saveStatus === "guest" && (
+                  {/* Bottom Actions */}
+                  <div className="relative pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                     <Link
-                      href="/login?next=/tele-screening"
-                      className="inline-flex min-h-11 items-center justify-center px-3.5 py-1.5 rounded-xl bg-primary text-on-primary font-label-sm text-label-sm font-semibold hover:bg-secondary transition-colors shrink-0"
+                      href="/dashboard#pohon-harapan"
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-secondary transition-all shadow-sm"
                     >
-                      Masuk Akun
+                      <span className="material-symbols-outlined text-[18px]">
+                        forest
+                      </span>
+                      <span>Kembali ke Dashboard</span>
                     </Link>
-                  )}
-                </div>
-
-                {/* Bottom Actions */}
-                <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                  <Link
-                    href="/dashboard#pohon-harapan"
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-secondary transition-all shadow-sm"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">
-                      forest
-                    </span>
-                    <span>Kembali ke Dashboard</span>
-                  </Link>
-                  {saveStatus === "error" ? (
-                    <button
-                      type="button"
-                      onClick={() => void save(resultAnswers)}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">
-                        refresh
-                      </span>
-                      <span>Coba Simpan Lagi</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={restart}
-                      disabled={saveStatus === "saving"}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors disabled:opacity-50"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">
-                        replay
-                      </span>
-                      <span>Isi Lagi</span>
-                    </button>
-                  )}
-                </div>
+                    {saveStatus === "error" ? (
+                      <button
+                        type="button"
+                        onClick={() => void save(resultAnswers)}
+                        className="inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">
+                          refresh
+                        </span>
+                        <span>Coba Simpan Lagi</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={restart}
+                        disabled={saveStatus === "saving"}
+                        className="inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors disabled:opacity-50"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">
+                          replay
+                        </span>
+                        <span>Isi Lagi</span>
+                      </button>
+                    )}
+                  </div>
                 </motion.section>
               ) : (
                 <motion.section
                   key="screening-question-card"
                   aria-labelledby="screening-heading"
-                  initial={false}
-                  animate={{ opacity: 1 }}
-                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: 12 }
+                  }
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: -12 }
+                  }
                   transition={{ duration: 0.24, ease: EASE_OUT }}
                   className="overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-4"
                 >
@@ -635,7 +1155,7 @@ export default function TeleScreening() {
                         </span>
                       </div>
                       <span className="text-secondary font-semibold tabular-nums">
-                        {progressPercent}% Selesai
+                        {Math.round((answeredCount / count) * 100)}% Selesai
                       </span>
                     </div>
                     <div
@@ -648,7 +1168,7 @@ export default function TeleScreening() {
                     >
                       <div
                         className="bg-secondary h-full rounded-full transition-all duration-300"
-                        style={{ width: `${progressPercent}%` }}
+                        style={{ width: `${Math.round((answeredCount / count) * 100)}%` }}
                       />
                     </div>
                   </div> */}
@@ -700,10 +1220,7 @@ export default function TeleScreening() {
                           “{currentQuestion.text}”
                         </h2>
                         <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                          Pilihlah salah satu jawaban yang paling sesuai dengan
-                          keadaan Anda dalam satu minggu terakhir ini. Isilah
-                          dengan cepat berdasarkan jawaban pertama yang terlintas
-                          dalam pikiran Anda.
+                          {DASS_INSTRUCTIONS.guidance}
                         </p>
                       </div>
 
@@ -716,7 +1233,9 @@ export default function TeleScreening() {
                         }
                         className="flex flex-col gap-2.5 border-0 p-0 m-0"
                       >
-                        <legend className="sr-only">Skala Pilihan Respon</legend>
+                        <legend className="sr-only">
+                          Skala Pilihan Respon
+                        </legend>
                         {DASS_OPTIONS.map((option, idx) => {
                           const isSelected =
                             selectedOption === option.score ||
@@ -751,7 +1270,9 @@ export default function TeleScreening() {
                                 opacity: { duration: 0.18 },
                                 y: {
                                   duration: 0.24,
-                                  delay: prefersReducedMotion ? 0 : idx * 0.035,
+                                  delay: prefersReducedMotion
+                                    ? 0
+                                    : idx * 0.035,
                                   ease: EASE_OUT,
                                 },
                                 scale: {
@@ -760,12 +1281,14 @@ export default function TeleScreening() {
                                 },
                               }}
                               whileHover={
-                                selectedOption === null && !prefersReducedMotion
+                                selectedOption === null &&
+                                !prefersReducedMotion
                                   ? { y: -1.5 }
                                   : undefined
                               }
                               whileTap={
-                                selectedOption === null && !prefersReducedMotion
+                                selectedOption === null &&
+                                !prefersReducedMotion
                                   ? { scale: 0.985 }
                                   : undefined
                               }
@@ -805,6 +1328,9 @@ export default function TeleScreening() {
 
                               <div className="flex-1 min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
+                                  <span className="inline-flex size-5 items-center justify-center rounded bg-surface-container font-label-sm text-xs font-bold text-primary tabular-nums">
+                                    {option.score}
+                                  </span>
                                   <span
                                     className={`font-label-md text-label-md transition-colors ${
                                       isSelected
@@ -847,6 +1373,12 @@ export default function TeleScreening() {
                         })}
                       </fieldset>
 
+                      {current === count - 1 && (
+                        <p className="font-label-sm text-xs text-on-surface-variant text-center">
+                          {DASS_DOCUMENT_META.closingNote}
+                        </p>
+                      )}
+
                       {/* Validation Alert */}
                       {validationError && (
                         <div
@@ -884,7 +1416,10 @@ export default function TeleScreening() {
               "inline-flex items-center min-h-10 sm:min-h-0 hover:text-primary transition-colors",
               "Pohon Harapan",
             )}
-            <a className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-primary transition-colors" href="tel:119">
+            <a
+              className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-primary transition-colors"
+              href="tel:119"
+            >
               SafeConnect 119
             </a>
           </div>

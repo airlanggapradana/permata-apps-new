@@ -1,48 +1,102 @@
-interface DassScores {
+import {
+  DASS_CATEGORY_TABLE,
+  DASS_SCORE_MULTIPLIER,
+  dassQuestions,
+  type DassDomain,
+  type DassIdentity,
+  type DassLevel,
+  type DassScoreRange,
+} from "../data/dassQuestions";
+
+export interface DassScores {
   depression: number;
   anxiety: number;
   stress: number;
 }
 
-interface DassInterpretation {
-  depressionLevel: string;
-  anxietyLevel: string;
-  stressLevel: string;
+export interface DassFullScores {
+  raw: DassScores;
+  final: DassScores;
+  multiplier: number;
+}
+
+export interface DassInterpretation {
+  depressionLevel: DassLevel;
+  anxietyLevel: DassLevel;
+  stressLevel: DassLevel;
   motivationMessage: string;
 }
 
-export const calculateDASS = (answers: number[]): DassScores => {
-  const depressionIndexes = [2, 4, 9, 12, 15, 16, 20];
-  const anxietyIndexes = [1, 3, 6, 8, 14, 18, 19];
-  const stressIndexes = [0, 5, 7, 10, 11, 13, 17];
+const DOMAIN_INDEXES: Record<DassDomain, number[]> = {
+  depression: [],
+  anxiety: [],
+  stress: [],
+};
 
-  // DASS-21 subscales are doubled so scores (0-42) are comparable with the
-  // kategori bands in kategorisasi-dass.md.
-  const sum = (indexes: number[]) =>
-    indexes.reduce((total, i) => total + answers[i], 0) * 2;
+dassQuestions.forEach((question, index) => {
+  DOMAIN_INDEXES[question.domain].push(index);
+});
+
+export const calculateRawDASS = (answers: readonly number[]): DassScores => {
+  const sum = (indexes: readonly number[]) =>
+    indexes.reduce((total, i) => total + (answers[i] ?? 0), 0);
 
   return {
-    depression: sum(depressionIndexes),
-    anxiety: sum(anxietyIndexes),
-    stress: sum(stressIndexes),
+    depression: sum(DOMAIN_INDEXES.depression),
+    anxiety: sum(DOMAIN_INDEXES.anxiety),
+    stress: sum(DOMAIN_INDEXES.stress),
   };
 };
 
-export const interpretDASS = (scores: DassScores): DassInterpretation => {
-  // Upper bounds per kategorisasi-dass.md:
-  //   Depression: 9 / 13 / 20 / 27, Anxiety: 7 / 9 / 14 / 19,
-  //   Stress: 14 / 18 / 25 / 33 (above the last bound is "Sangat Berat").
-  const getLevel = (score: number, limits: [number, number, number, number]) => {
-    if (score <= limits[0]) return "Normal";
-    if (score <= limits[1]) return "Ringan";
-    if (score <= limits[2]) return "Sedang";
-    if (score <= limits[3]) return "Berat";
-    return "Sangat Berat";
+export const calculateDASS = (answers: readonly number[]): DassScores => {
+  // Per DASS-complete.pdf: total skor tiap gangguan dikalikan 2 (rentang 0–42).
+  const raw = calculateRawDASS(answers);
+  return {
+    depression: raw.depression * DASS_SCORE_MULTIPLIER,
+    anxiety: raw.anxiety * DASS_SCORE_MULTIPLIER,
+    stress: raw.stress * DASS_SCORE_MULTIPLIER,
   };
+};
 
-  const depressionLevel = getLevel(scores.depression, [9, 13, 20, 27]);
-  const anxietyLevel = getLevel(scores.anxiety, [7, 9, 14, 19]);
-  const stressLevel = getLevel(scores.stress, [14, 18, 25, 33]);
+export const calculateFullDASS = (
+  answers: readonly number[],
+): DassFullScores => {
+  const raw = calculateRawDASS(answers);
+  return {
+    raw,
+    final: {
+      depression: raw.depression * DASS_SCORE_MULTIPLIER,
+      anxiety: raw.anxiety * DASS_SCORE_MULTIPLIER,
+      stress: raw.stress * DASS_SCORE_MULTIPLIER,
+    },
+    multiplier: DASS_SCORE_MULTIPLIER,
+  };
+};
+
+export const getDassLevel = (domain: DassDomain, score: number): DassLevel => {
+  for (const band of DASS_CATEGORY_TABLE) {
+    const range = band[domain];
+    if (range.max === null || score <= range.max) {
+      return band.level;
+    }
+  }
+  return "Sangat Berat";
+};
+
+export const getDassCategoryRange = (
+  domain: DassDomain,
+  level: DassLevel,
+): DassScoreRange => {
+  const band =
+    DASS_CATEGORY_TABLE.find((item) => item.level === level) ??
+    DASS_CATEGORY_TABLE[DASS_CATEGORY_TABLE.length - 1];
+  return band[domain];
+};
+
+export const interpretDASS = (scores: DassScores): DassInterpretation => {
+  const depressionLevel = getDassLevel("depression", scores.depression);
+  const anxietyLevel = getDassLevel("anxiety", scores.anxiety);
+  const stressLevel = getDassLevel("stress", scores.stress);
 
   let motivationMessage = "";
 
@@ -75,3 +129,55 @@ export const interpretDASS = (scores: DassScores): DassInterpretation => {
     motivationMessage,
   };
 };
+
+function sanitizeText(value: unknown, maxLength = 120): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/\s+/g, " ").trim().slice(0, maxLength);
+}
+
+export function sanitizeDassIdentity(input: unknown): DassIdentity | null {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return null;
+  }
+
+  const raw = input as Record<string, unknown>;
+  const nomor = sanitizeText(raw.nomor, 60);
+  const nama = sanitizeText(raw.nama, 120);
+  const rawGender = sanitizeText(raw.jenisKelamin, 20);
+  const jenisKelamin: DassIdentity["jenisKelamin"] =
+    rawGender === "Laki-laki" || rawGender === "Perempuan" ? rawGender : "";
+
+  let usia = "";
+  const rawUsia =
+    typeof raw.usia === "number"
+      ? String(raw.usia)
+      : sanitizeText(raw.usia, 10);
+  if (/^\d{1,3}$/.test(rawUsia)) {
+    const parsedAge = Number.parseInt(rawUsia, 10);
+    if (parsedAge >= 1 && parsedAge <= 120) {
+      usia = String(parsedAge);
+    }
+  }
+
+  const pendidikanTerakhir = sanitizeText(raw.pendidikanTerakhir, 80);
+  const pekerjaanSaatIni = sanitizeText(raw.pekerjaanSaatIni, 100);
+
+  const rawDate = sanitizeText(raw.tanggalPemeriksaan, 20);
+  const tanggalPemeriksaan = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : "";
+
+  const pemeriksa = sanitizeText(raw.pemeriksa, 120);
+
+  const identity: DassIdentity = {
+    nomor,
+    nama,
+    jenisKelamin,
+    usia,
+    pendidikanTerakhir,
+    pekerjaanSaatIni,
+    tanggalPemeriksaan,
+    pemeriksa,
+  };
+
+  const hasAnyValue = Object.values(identity).some((value) => value.length > 0);
+  return hasAnyValue ? identity : null;
+}
