@@ -13,6 +13,7 @@
     "test:tree": "node --test tests/hope-tree-progress.test.mjs",
     "test:chat": "node --test tests/chat-user-context.test.mjs",
     "test:origin": "node --test tests/request-origin.test.mjs",
+    "test:seo": "node --test tests/seo.test.mjs",
     "test:rbac": "node --test tests/rbac-auth.test.mjs",
     "test:bag-camera": "node --test tests/bag-camera-session.test.mjs",
     "test:minang": "node --test tests/siaga-minang-engine.test.mjs tests/siaga-minang-api.test.mjs",
