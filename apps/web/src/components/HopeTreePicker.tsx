@@ -65,7 +65,7 @@ export default function HopeTreePicker({
         event.preventDefault();
         if (!savingRef.current) onClose();
       }}
-      className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-left text-fg shadow-xl backdrop:bg-black/45 sm:max-h-[88dvh]"
+      className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-0 text-left text-fg shadow-xl backdrop:bg-black/45 sm:max-h-[88dvh]"
     >
       <form
         onSubmit={(event) => {
@@ -73,9 +73,9 @@ export default function HopeTreePicker({
           void saveSpecies();
         }}
       >
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-3 bg-surface px-4 pb-4 pt-5 sm:px-6">
+        <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line bg-surface px-4 pb-3.5 pt-4 sm:px-6 sm:pb-4 sm:pt-5">
           <div>
-            <h2 id="tree-picker-title" className="text-2xl font-bold">
+            <h2 id="tree-picker-title" className="text-xl sm:text-2xl font-bold">
               Pilih Pohonmu
             </h2>
             <p className="mt-1 text-sm text-fg-muted">
@@ -94,7 +94,7 @@ export default function HopeTreePicker({
         </header>
 
         <fieldset
-          className="grid gap-3 px-3 sm:px-6"
+          className="grid gap-3 px-3 py-3 sm:px-6 sm:py-4"
           disabled={saving}
           aria-labelledby="tree-picker-title"
         >
@@ -128,13 +128,13 @@ export default function HopeTreePicker({
                 </span>
               </span>
               <span
-                className="grid grid-cols-5 items-end gap-1.5 text-center"
+                className="grid grid-cols-5 items-end gap-1 sm:gap-1.5 text-center"
                 aria-hidden="true"
               >
                 {TREE_STAGES.map((stage, index) => (
                   <span
                     key={stage}
-                    className="block min-w-0 text-[10px] leading-tight sm:text-xs"
+                    className="block min-w-0 text-[9px] min-[375px]:text-[10px] leading-tight sm:text-xs break-words"
                   >
                     <span className="mx-auto block max-w-20">
                       <TreeSprite species={tree.id} level={index + 1} eager />

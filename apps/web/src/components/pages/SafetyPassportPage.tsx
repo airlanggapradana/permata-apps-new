@@ -305,7 +305,7 @@ export default function SafetyPassportPage() {
           <form onSubmit={handleSave} className="space-y-6">
             {/* Section 1: Identitas Profil Anak */}
             <AnimatedSection index={1}>
-              <section className="bg-surface border border-line rounded-lg p-6 shadow-xs space-y-4">
+              <section className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
               <h2 className="text-lg font-semibold text-fg">
                 Identitas Pemilik Paspor
               </h2>
@@ -373,7 +373,7 @@ export default function SafetyPassportPage() {
 
             {/* Section 2: Kontak Orang Tua / Wali */}
             <AnimatedSection index={2}>
-              <section className="bg-surface border border-line rounded-lg p-6 shadow-xs space-y-4">
+              <section className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Phone
@@ -554,7 +554,7 @@ export default function SafetyPassportPage() {
             <AnimatedSection index={3}>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Anggota Keluarga */}
-              <section className="bg-surface border border-line rounded-lg p-6 shadow-xs space-y-4">
+              <section className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Users
@@ -706,7 +706,7 @@ export default function SafetyPassportPage() {
               </section>
 
               {/* Titik Kumpul Keluarga */}
-              <section className="bg-surface border border-line rounded-lg p-6 shadow-xs space-y-4">
+              <section className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <MapPin
@@ -815,7 +815,7 @@ export default function SafetyPassportPage() {
 
             {/* Section 4: Kebutuhan Darurat */}
             <AnimatedSection index={4}>
-              <section className="bg-surface border border-line rounded-lg p-6 shadow-xs space-y-4">
+              <section className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <HeartPulse
@@ -869,7 +869,7 @@ export default function SafetyPassportPage() {
                           };
                           setPassport({ ...passport, emergencyNeeds: next });
                         }}
-                        className={`sm:w-48 min-h-11 bg-surface border border-line-input rounded-md px-3 text-sm text-fg ${focusRing}`}
+                        className={`w-full sm:w-48 min-h-11 bg-surface border border-line-input rounded-md px-3 text-base sm:text-sm text-fg ${focusRing}`}
                       >
                         <option value="Obat Rutin">Obat Rutin</option>
                         <option value="Alergi">Alergi</option>
@@ -877,40 +877,42 @@ export default function SafetyPassportPage() {
                         <option value="Nutrisi Khusus">Nutrisi Khusus</option>
                         <option value="Lainnya">Lainnya</option>
                       </select>
-                      <input
-                        type="text"
-                        aria-label={`Keterangan kebutuhan darurat ${idx + 1}`}
-                        value={need.description}
-                        onChange={(e) => {
-                          const next = [...passport.emergencyNeeds];
-                          next[idx] = {
-                            ...next[idx],
-                            description: e.target.value,
-                          };
-                          setPassport({ ...passport, emergencyNeeds: next });
-                        }}
-                        placeholder="Deskripsi kebutuhan secara jelas"
-                        className={`flex-1 min-h-11 bg-surface border border-line-input rounded-md px-3 text-sm text-fg ${focusRing}`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPassport({
-                            ...passport,
-                            emergencyNeeds: passport.emergencyNeeds.filter(
-                              (_, nIdx) => nIdx !== idx,
-                            ),
-                          })
-                        }
-                        aria-label="Hapus kebutuhan darurat"
-                        className={`min-h-11 min-w-11 inline-flex items-center justify-center rounded-md text-fg-muted hover:text-danger hover:bg-surface ${focusRing}`}
-                      >
-                        <Trash2
-                          size={16}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <input
+                          type="text"
+                          aria-label={`Keterangan kebutuhan darurat ${idx + 1}`}
+                          value={need.description}
+                          onChange={(e) => {
+                            const next = [...passport.emergencyNeeds];
+                            next[idx] = {
+                              ...next[idx],
+                              description: e.target.value,
+                            };
+                            setPassport({ ...passport, emergencyNeeds: next });
+                          }}
+                          placeholder="Deskripsi kebutuhan secara jelas"
+                          className={`flex-1 min-w-0 min-h-11 bg-surface border border-line-input rounded-md px-3 text-base sm:text-sm text-fg ${focusRing}`}
                         />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPassport({
+                              ...passport,
+                              emergencyNeeds: passport.emergencyNeeds.filter(
+                                (_, nIdx) => nIdx !== idx,
+                              ),
+                            })
+                          }
+                          aria-label="Hapus kebutuhan darurat"
+                          className={`min-h-11 min-w-11 shrink-0 inline-flex items-center justify-center rounded-md text-fg-muted hover:text-danger hover:bg-surface ${focusRing}`}
+                        >
+                          <Trash2
+                            size={16}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -920,8 +922,8 @@ export default function SafetyPassportPage() {
 
             {/* Save Bar */}
             <AnimatedSection index={5}>
-              <div className="bg-surface border border-line rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="text-xs sm:text-sm text-fg-muted">
+              <div className="bg-surface border border-line rounded-lg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="text-xs sm:text-sm text-fg-muted min-w-0">
                 {saveFeedback ? (
                   <span
                     role="status"
@@ -935,8 +937,8 @@ export default function SafetyPassportPage() {
                     <span>{saveFeedback}</span>
                   </span>
                 ) : (
-                  <span>
-                    Setiap perubahan disimpan hanya ke akun {user.email}.
+                  <span className="break-words">
+                    Setiap perubahan disimpan hanya ke akun <span className="break-all">{user.email}</span>.
                   </span>
                 )}
               </div>

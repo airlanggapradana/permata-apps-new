@@ -535,7 +535,7 @@ ${buildPersonaGreeting(persona)}`,
     <div className="w-full bg-canvas text-[#191c1e] antialiased selection:bg-action selection:text-white min-h-screen-safe flex flex-col justify-between">
       {/* MAIN CONTENT */}
       <main className="w-full bg-canvas min-h-[calc(100dvh-20rem)] py-5 sm:py-8">
-        <div className="max-w-7xl mx-auto w-full px-[max(1rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))] sm:px-[max(1.5rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))] lg:px-12 flex flex-col gap-5 sm:gap-8 pb-8 sm:pb-12">
+        <div className="max-w-7xl mx-auto w-full px-[max(1rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))] sm:px-[max(1.5rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))] lg:px-8 xl:px-12 flex flex-col gap-5 sm:gap-8 pb-8 sm:pb-12">
           {/* Section 1: Header, Breadcrumbs & Security Badges */}
           <AnimatedSection index={0}>
             <div className="flex flex-col gap-3 sm:gap-4">
@@ -742,7 +742,7 @@ ${buildPersonaGreeting(persona)}`,
                         }
                       : undefined
                   }
-                  className="group/chat bg-white rounded-xl shadow-sm border border-line flex flex-col overflow-hidden h-[calc(100dvh-10.5rem)] min-h-[460px] transition-none lg:h-auto lg:min-h-0"
+                  className="group/chat bg-white rounded-xl shadow-sm border border-line flex flex-col overflow-hidden h-[calc(100dvh-6.5rem)] min-h-[min(460px,72dvh)] transition-none lg:h-auto lg:min-h-0"
                 >
                   {/* Workspace Header & Cultural Selector */}
                   <div className="bg-[#f2f4f6]/80 px-3.5 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 border-b border-line shrink-0 group-data-[keyboard-open=true]/chat:hidden">
@@ -1329,8 +1329,8 @@ ${buildPersonaGreeting(persona)}`,
                     </span>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#f2f4f6] flex flex-col gap-3">
-                    <div className="flex justify-between items-center text-sm font-label-sm">
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-[#f2f4f6] flex flex-col gap-3">
+                    <div className="flex flex-wrap justify-between items-center gap-x-2 gap-y-1 text-sm font-label-sm">
                       <span className="text-[#414844]">
                         Emosi Teridentifikasi:
                       </span>
@@ -1351,7 +1351,7 @@ ${buildPersonaGreeting(persona)}`,
                       ></div>
                     </div>
 
-                    <div className="flex justify-between items-center text-xs text-[#414844]">
+                    <div className="flex flex-wrap justify-between items-center gap-x-2 gap-y-1 text-xs text-[#414844]">
                       <span>Stabil ({detectedEmotion.stablePercent}%)</span>
                       <span className="text-[#012d1d] font-semibold">
                         Waspada Trauma ({detectedEmotion.alertPercent}%)
@@ -1599,8 +1599,8 @@ ${buildPersonaGreeting(persona)}`,
 
       {/* FOOTER: Matching landing page & design file */}
       <footer className="w-full bg-[#f2f4f6] border-t border-[#c1c8c2]/30 mt-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-10">
-          <div className="mb-8 p-6 rounded-xl bg-[#ffdad6] text-[#93000a] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-red-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-8 sm:py-10">
+          <div className="mb-8 p-4 sm:p-6 rounded-xl bg-[#ffdad6] text-[#93000a] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 border border-red-200">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-[#ba1a1a] text-white flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-[20px]">
@@ -1618,7 +1618,7 @@ ${buildPersonaGreeting(persona)}`,
               </div>
             </div>
             <a
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#ba1a1a] text-white font-label-md text-label-md font-semibold hover:opacity-95 transition-opacity shrink-0"
+              className="inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 rounded-xl bg-[#ba1a1a] text-white font-label-md text-label-md font-semibold hover:opacity-95 transition-opacity shrink-0"
               href="tel:119"
             >
               <span className="material-symbols-outlined text-[18px]">
@@ -1662,11 +1662,11 @@ ${buildPersonaGreeting(persona)}`,
               <h4 className="font-headline-sm text-headline-sm text-[#012d1d] mb-1 font-bold">
                 Modul Resiliensi
               </h4>
-              <ul className="flex flex-col gap-2 font-body-sm text-body-sm text-[#414844]">
+              <ul className="flex flex-col gap-1 sm:gap-2 font-body-sm text-body-sm text-[#414844]">
                 <li>
                   <Link
                     href="/journal"
-                    className="hover:text-[#012d1d] transition-colors"
+                    className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#012d1d] transition-colors"
                   >
                     AI Jurnal Hikmah (Refleksi Kearifan)
                   </Link>
@@ -1674,7 +1674,7 @@ ${buildPersonaGreeting(persona)}`,
                 <li>
                   <Link
                     href="/tele-screening"
-                    className="hover:text-[#012d1d] transition-colors"
+                    className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#012d1d] transition-colors"
                   >
                     Skrining Mandiri DASS-21 Adaptif
                   </Link>
@@ -1682,7 +1682,7 @@ ${buildPersonaGreeting(persona)}`,
                 <li>
                   <Link
                     href="/ai-companion"
-                    className="hover:text-[#012d1d] transition-colors font-medium text-[#006c48]"
+                    className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#012d1d] transition-colors font-medium text-[#006c48]"
                   >
                     AI Mental Support Companion
                   </Link>
@@ -1690,7 +1690,7 @@ ${buildPersonaGreeting(persona)}`,
                 <li>
                   <a
                     href="tel:119"
-                    className="hover:text-[#012d1d] transition-colors"
+                    className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#012d1d] transition-colors"
                   >
                     SafeConnect 119 &amp; Rujukan Faskes
                   </a>
@@ -1698,7 +1698,7 @@ ${buildPersonaGreeting(persona)}`,
                 <li>
                   <Link
                     href="/journal"
-                    className="hover:text-[#012d1d] transition-colors"
+                    className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#012d1d] transition-colors"
                   >
                     Pohon Harapan (Hope Tree Interaktif)
                   </Link>

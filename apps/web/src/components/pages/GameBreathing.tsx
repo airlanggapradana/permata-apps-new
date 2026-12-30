@@ -365,7 +365,7 @@ export default function GameBreathing() {
         {phase === "intro" && (
           <AnimatedSection index={0}>
             <section className="grid gap-6 md:grid-cols-2">
-              <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8">
+              <div className="rounded-2xl border border-line bg-surface p-4 sm:p-6 lg:p-8">
                 <h2 className="text-xl font-semibold">
                   Ruang kecil untuk bernapas
                 </h2>
@@ -416,7 +416,7 @@ export default function GameBreathing() {
                   </p>
                 )}
               </div>
-              <div className="space-y-6 rounded-2xl border border-line bg-surface p-6">
+              <div className="space-y-6 rounded-2xl border border-line bg-surface p-4 sm:p-6">
                 <fieldset disabled={starting}>
                   <legend className="mb-3 font-semibold">
                     Pilih ritme napas
@@ -666,7 +666,7 @@ export default function GameBreathing() {
 
         {phase === "result" && result && (
           <AnimatedSection index={0}>
-            <section className="rounded-2xl border border-line bg-surface p-6 text-center sm:p-8">
+            <section className="rounded-2xl border border-line bg-surface p-4 text-center sm:p-8">
               <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-tint text-fg-brand">
                 <Check size={30} />
               </span>

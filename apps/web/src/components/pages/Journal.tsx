@@ -49,13 +49,18 @@ export default function Journal() {
 
   useEffect(() => {
     if (!selectedEntry) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setSelectedEntry(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [selectedEntry]);
 
   // Toast notification state
@@ -440,7 +445,7 @@ export default function Journal() {
     <div className="w-full bg-canvas text-[#191c1e] antialiased selection:bg-[#006c48] selection:text-white min-h-screen-safe flex flex-col justify-between">
       {/* Interactive Notification Toast */}
       <div
-        className={`fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 transform transition-all duration-300 flex items-center gap-3 px-4 py-3.5 rounded-xl bg-emphasis text-white shadow-xl ${
+        className={`fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 transform transition-all duration-300 flex items-center gap-3 px-4 py-3.5 rounded-xl bg-emphasis text-white shadow-xl ${
           toast.visible
             ? "translate-y-0 opacity-100 pointer-events-auto"
             : "translate-y-24 opacity-0 pointer-events-none"
@@ -460,7 +465,7 @@ export default function Journal() {
       {/* MAIN CONTENT AREA */}
       <main className="w-full bg-canvas min-h-[calc(100dvh-20rem)] py-5 sm:py-8">
         <div className="flex flex-col w-full">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 w-full flex flex-col gap-6 md:gap-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 w-full flex flex-col gap-6 md:gap-8">
             {/* Breadcrumb & Protocol Badges */}
             <AnimatedSection index={0}>
               <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
@@ -836,8 +841,8 @@ export default function Journal() {
                   </div>
 
                   {/* Cultural Wisdom Card (Proverb / Hikmah) */}
-                  <div className="p-6 rounded-xl bg-gradient-to-br from-[#eceef0] to-[#f2f4f6] flex flex-col gap-3 relative">
-                    <div className="flex items-center justify-between text-[#414844] font-label-sm text-label-sm">
+                  <div className="p-4 sm:p-6 rounded-xl bg-gradient-to-br from-[#eceef0] to-[#f2f4f6] flex flex-col gap-3 relative">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[#414844] font-label-sm text-label-sm">
                       <span className="font-semibold text-[#006c48] uppercase tracking-wider">
                         Petuah Hikmah Nusantara
                       </span>
@@ -881,7 +886,7 @@ export default function Journal() {
                           type="button"
                           onClick={handleStartBreathing}
                           disabled={breathingStatus === "breathing" || breathingStatus === "saving"}
-                          className="min-h-11 px-4 py-2 rounded-lg bg-action text-white font-label-sm text-label-sm font-semibold hover:bg-action-hover transition-colors shrink-0"
+                          className="w-full sm:w-auto min-h-11 px-4 py-2 rounded-lg bg-action text-white font-label-sm text-label-sm font-semibold hover:bg-action-hover transition-colors shrink-0"
                         >
                           {breathingStatus === "saving"
                             ? "Menyimpan…"
@@ -916,7 +921,7 @@ export default function Journal() {
                           type="button"
                           disabled={treeWatered || watering}
                           onClick={handleWaterTree}
-                          className={`min-h-11 px-4 py-2 rounded-lg font-label-sm text-label-sm font-semibold transition-opacity shrink-0 ${
+                          className={`w-full sm:w-auto min-h-11 px-4 py-2 rounded-lg font-label-sm text-label-sm font-semibold transition-opacity shrink-0 ${
                             treeWatered
                               ? "bg-[#eceef0] text-[#717973] cursor-not-allowed opacity-70"
                               : "bg-action text-white hover:bg-action-hover"
@@ -932,8 +937,8 @@ export default function Journal() {
 
                 {/* Cultural Foundation Banner */}
                 <AnimatedSection index={3}>
-                  <section className="p-6 rounded-xl bg-[#f2f4f6] flex flex-col md:flex-row items-center justify-between gap-6">
-                  <div className="flex items-center gap-4">
+                  <section className="p-4 sm:p-6 rounded-xl bg-[#f2f4f6] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6">
+                  <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
                     <div className="w-12 h-12 rounded-xl bg-[#ffdcc3] flex items-center justify-center shrink-0 text-[#2f1500]">
                       <span className="material-symbols-outlined text-[26px]">
                         forest
@@ -954,7 +959,7 @@ export default function Journal() {
                   </div>
                   <Link
                     href="/dashboard"
-                    className="inline-flex items-center gap-1.5 text-[#006c48] hover:text-[#012d1d] font-label-md text-label-md font-semibold whitespace-nowrap"
+                    className="inline-flex items-center min-h-11 gap-1.5 text-[#006c48] hover:text-[#012d1d] font-label-md text-label-md font-semibold whitespace-nowrap"
                   >
                     <span>Pelajari Modul Budaya</span>
                     <span className="material-symbols-outlined text-[18px]">
@@ -969,7 +974,7 @@ export default function Journal() {
               <aside className="lg:col-span-4 flex flex-col gap-6 w-full">
                 {/* WIDGET 1: Pohon Harapan (Hope Tree) Progress Card */}
                 <AnimatedSection index={2}>
-                  <section className="p-6 rounded-xl bg-white shadow-sm flex flex-col gap-5">
+                  <section className="p-4 sm:p-6 rounded-xl bg-white shadow-sm flex flex-col gap-5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="material-symbols-outlined text-[#006c48] text-[22px]">
@@ -1065,7 +1070,7 @@ export default function Journal() {
 
                   {/* Progress Bar & XP */}
                   <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between text-[#414844] font-label-sm text-label-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[#414844] font-label-sm text-label-sm">
                       <span>Progres menuju {activeTreeStats.nextLevelName}</span>
                       <span className="font-semibold text-[#012d1d]">
                         {activeTreeStats.totalXp.toLocaleString("id-ID")} / {activeTreeStats.targetXp.toLocaleString("id-ID")} XP (
@@ -1101,22 +1106,22 @@ export default function Journal() {
                   </div>
 
                   {/* Dynamic XP Activity Sources Breakdown from Database */}
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-line text-center">
-                    <div className="p-2 rounded-lg bg-[#f2f4f6] flex flex-col">
-                      <span className="text-[10px] text-[#414844] font-medium">Refleksi</span>
-                      <span className="text-xs font-bold text-[#006c48]">
+                  <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-2 border-t border-line text-center">
+                    <div className="p-1.5 sm:p-2 rounded-lg bg-[#f2f4f6] flex flex-col min-w-0">
+                      <span className="text-[10px] text-[#414844] font-medium truncate">Refleksi</span>
+                      <span className="text-[11px] sm:text-xs font-bold text-[#006c48]">
                         {activeTreeStats.journalCount}x (+{activeTreeStats.journalXp ?? activeTreeStats.journalCount * JOURNAL_XP} XP)
                       </span>
                     </div>
-                    <div className="p-2 rounded-lg bg-[#f2f4f6] flex flex-col">
-                      <span className="text-[10px] text-[#414844] font-medium">Siram Pohon</span>
-                      <span className="text-xs font-bold text-[#006c48]">
+                    <div className="p-1.5 sm:p-2 rounded-lg bg-[#f2f4f6] flex flex-col min-w-0">
+                      <span className="text-[10px] text-[#414844] font-medium truncate">Siram Pohon</span>
+                      <span className="text-[11px] sm:text-xs font-bold text-[#006c48]">
                         {activeTreeStats.waterCount}x (+{activeTreeStats.waterCount * 20} XP)
                       </span>
                     </div>
-                    <div className="p-2 rounded-lg bg-[#f2f4f6] flex flex-col">
-                      <span className="text-[10px] text-[#414844] font-medium">Napas 4-4-4</span>
-                      <span className="text-xs font-bold text-[#006c48]">
+                    <div className="p-1.5 sm:p-2 rounded-lg bg-[#f2f4f6] flex flex-col min-w-0">
+                      <span className="text-[10px] text-[#414844] font-medium truncate">Napas 4-4-4</span>
+                      <span className="text-[11px] sm:text-xs font-bold text-[#006c48]">
                         {activeTreeStats.breatheCount}x (+{activeTreeStats.breatheCount * 15} XP)
                       </span>
                     </div>
@@ -1126,7 +1131,7 @@ export default function Journal() {
 
                 {/* WIDGET 2: Riwayat Refleksi Terakhir (Journal History from Database) */}
                 <AnimatedSection index={3}>
-                  <section className="p-6 rounded-xl bg-white shadow-sm flex flex-col gap-4">
+                  <section className="p-4 sm:p-6 rounded-xl bg-white shadow-sm flex flex-col gap-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="material-symbols-outlined text-[#006c48] text-[22px]">
@@ -1436,11 +1441,11 @@ export default function Journal() {
               <h4 className="font-headline-sm text-headline-sm text-[#012d1d] mb-1">
                 Modul Resiliensi
               </h4>
-              <ul className="flex flex-col gap-2 font-body-sm text-body-sm text-[#414844]">
+              <ul className="flex flex-col gap-1 sm:gap-2 font-body-sm text-body-sm text-[#414844]">
                 <li>
                   <Link
                     href="/jurnal"
-                    className="hover:text-[#012d1d] transition-colors"
+                    className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#012d1d] transition-colors"
                   >
                     AI Jurnal Hikmah (Refleksi Kearifan)
                   </Link>
@@ -1448,7 +1453,7 @@ export default function Journal() {
                 <li>
                   <Link
                     href="/tele-screening"
-                    className="hover:text-[#012d1d] transition-colors"
+                    className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#012d1d] transition-colors"
                   >
                     Skrining Mandiri DASS-21 Adaptif
                   </Link>
@@ -1456,7 +1461,7 @@ export default function Journal() {
                 <li>
                   <a
                     href="tel:119"
-                    className="hover:text-[#012d1d] transition-colors"
+                    className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#012d1d] transition-colors"
                   >
                     SafeConnect 119 &amp; Rujukan Faskes
                   </a>
@@ -1464,7 +1469,7 @@ export default function Journal() {
                 <li>
                   <Link
                     href="/#calculator"
-                    className="hover:text-[#012d1d] transition-colors"
+                    className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#012d1d] transition-colors"
                   >
                     Pohon Harapan (Hope Tree Interaktif)
                   </Link>

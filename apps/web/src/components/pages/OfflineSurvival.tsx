@@ -691,7 +691,7 @@ export default function OfflineSurvival() {
 
                   {/* Right: Safety Boundaries & Medical Red Flags */}
                   <aside className="lg:col-span-4 space-y-6">
-                    <div className="bg-surface border border-line border-l-4 border-l-warning rounded-lg p-6 shadow-xs space-y-3">
+                    <div className="bg-surface border border-line border-l-4 border-l-warning rounded-lg p-4 sm:p-6 shadow-xs space-y-3">
                       <div className="flex items-center gap-2 text-warning font-semibold text-sm">
                         <AlertTriangle
                           size={18}
@@ -712,7 +712,7 @@ export default function OfflineSurvival() {
                       </ul>
                     </div>
 
-                    <div className="bg-emphasis text-white rounded-lg p-6 shadow-xs space-y-3">
+                    <div className="bg-emphasis text-white rounded-lg p-4 sm:p-6 shadow-xs space-y-3">
                       <div className="flex items-center gap-2 text-sm font-semibold">
                         <Info size={18} strokeWidth={1.75} aria-hidden="true" />
                         <h3>Kapan Segera Cari Bantuan Medis</h3>
@@ -778,7 +778,7 @@ export default function OfflineSurvival() {
               </div>
 
               {/* 3-Step PFA Guide */}
-              <div className="bg-surface border border-line rounded-lg p-6 shadow-xs space-y-5">
+              <div className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-5">
                 <div className="space-y-1">
                   <h2 className="text-xl font-semibold text-fg">
                     Pertolongan Pertama Psikologis (PFA): 3 Langkah
@@ -834,7 +834,7 @@ export default function OfflineSurvival() {
               </div>
 
               {/* Acute Stress Scenarios Accordion */}
-              <div className="bg-surface border border-line rounded-lg p-6 shadow-xs space-y-4">
+              <div className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
                 <div className="space-y-1">
                   <h2 className="text-xl font-semibold text-fg">
                     Penanganan Kondisi Psikologis Saat Darurat
@@ -960,7 +960,7 @@ export default function OfflineSurvival() {
             {/* Right Column: Interactive Offline Calming Tools */}
             <aside className="lg:col-span-5 space-y-6">
               {/* Interactive 4-4-6 Breathing Tool */}
-              <div className="bg-surface border border-line rounded-lg p-6 shadow-xs space-y-5">
+              <div className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-fg-brand">
@@ -1035,7 +1035,7 @@ export default function OfflineSurvival() {
               </div>
 
               {/* Interactive 5-4-3-2-1 Grounding */}
-              <div className="bg-surface border border-line rounded-lg p-6 shadow-xs space-y-4">
+              <div className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-fg-brand">
@@ -1135,7 +1135,7 @@ export default function OfflineSurvival() {
             className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
           >
             {/* Left: Go-Bag Checklist */}
-            <div className="lg:col-span-6 bg-surface border border-line rounded-lg p-6 shadow-xs space-y-5">
+            <div className="lg:col-span-6 bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
                   <h2 className="text-xl font-semibold text-fg">
@@ -1207,7 +1207,7 @@ export default function OfflineSurvival() {
             {/* Right: Local Family Safety Card + Official Emergency Numbers */}
             <div className="lg:col-span-6 space-y-6">
               {/* Local Safety Card (Client-Only LocalStorage) */}
-              <div className="bg-surface border border-line rounded-lg p-6 shadow-xs space-y-4">
+              <div className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-tint text-fg-brand text-xs font-medium">
                     <CheckCircle2
@@ -1339,7 +1339,7 @@ export default function OfflineSurvival() {
                         <span>Hapus Data Lokal</span>
                       </button>
                     ) : (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={handleClearSafetyCard}
@@ -1370,7 +1370,7 @@ export default function OfflineSurvival() {
               </div>
 
               {/* Official Emergency Directory */}
-              <div className="bg-surface border border-line rounded-lg p-6 shadow-xs space-y-4">
+              <div className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
                 <div className="space-y-1">
                   <h2 className="text-xl font-semibold text-fg">
                     Nomor Darurat Resmi Indonesia
@@ -1429,7 +1429,7 @@ export default function OfflineSurvival() {
         <AnimatedSection index={3}>
           <section
             aria-label="Akses cepat modul relaksasi dan kesiapsiagaan"
-            className="bg-surface border border-line rounded-lg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="bg-surface border border-line rounded-lg p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
           >
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-fg">
@@ -1440,22 +1440,22 @@ export default function OfflineSurvival() {
               secara mandiri di peramban setelah paket offline disimpan.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 sm:gap-3">
             <a
               href="/Breathing.html"
-              className={`inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-surface border border-line-strong hover:bg-sunken text-fg text-sm font-medium transition-colors ${focusRing}`}
+              className={`w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-surface border border-line-strong hover:bg-sunken text-fg text-sm font-medium transition-colors ${focusRing}`}
             >
               ZenBreath (HTML)
             </a>
             <a
               href="/PickAndDrop.html"
-              className={`inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-surface border border-line-strong hover:bg-sunken text-fg text-sm font-medium transition-colors ${focusRing}`}
+              className={`w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-surface border border-line-strong hover:bg-sunken text-fg text-sm font-medium transition-colors ${focusRing}`}
             >
               Tas Siaga Game (HTML)
             </a>
             <Link
               href="/dashboard"
-              className={`inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-tint hover:bg-[var(--brand-100)] text-fg-brand text-sm font-medium transition-colors ${focusRing}`}
+              className={`w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-tint hover:bg-[var(--brand-100)] text-fg-brand text-sm font-medium transition-colors ${focusRing}`}
             >
               Ke Dashboard
             </Link>

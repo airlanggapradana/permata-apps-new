@@ -350,6 +350,12 @@
   }
 }
 
+@media (max-width: 767px) {
+  .pm-tree {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pm-tip::after {
     animation: none;

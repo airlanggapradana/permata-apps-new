@@ -289,7 +289,7 @@ export default function TeleScreening() {
           ref={leaveDialog}
           aria-labelledby="screening-leave-title"
           aria-describedby="screening-leave-description"
-          className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 text-on-surface shadow-lg backdrop:bg-black/45"
+          className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 text-on-surface shadow-lg backdrop:bg-black/45"
         >
           <div className="flex items-center gap-2 text-primary">
             <span className="material-symbols-outlined text-[20px] text-secondary">
@@ -312,7 +312,7 @@ export default function TeleScreening() {
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
-              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-primary px-4 py-2 font-label-md text-label-md font-semibold text-on-primary transition-colors hover:bg-secondary"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-primary px-4 py-2 font-label-md text-label-md font-semibold text-on-primary transition-colors hover:bg-secondary"
               onClick={() => leaveDialog.current?.close()}
             >
               Lanjut mengisi
@@ -320,7 +320,7 @@ export default function TeleScreening() {
             <Link
               href={pendingHref}
               onClick={() => leaveDialog.current?.close()}
-              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-surface-container px-4 py-2 font-label-md text-label-md font-semibold text-on-surface transition-colors hover:bg-surface-container-high"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-surface-container px-4 py-2 font-label-md text-label-md font-semibold text-on-surface transition-colors hover:bg-surface-container-high"
             >
               Keluar
             </Link>
@@ -494,7 +494,7 @@ export default function TeleScreening() {
                   <div className="flex flex-wrap gap-2 pt-1">
                     <Link
                       href="/journal"
-                      className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
+                      className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
                     >
                       <span className="material-symbols-outlined text-[16px] text-secondary">
                         edit_note
@@ -503,7 +503,7 @@ export default function TeleScreening() {
                     </Link>
                     <Link
                       href="/game-breath"
-                      className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
+                      className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
                     >
                       <span className="material-symbols-outlined text-[16px] text-secondary">
                         air
@@ -512,7 +512,7 @@ export default function TeleScreening() {
                     </Link>
                     <Link
                       href="/ai-companion"
-                      className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
+                      className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
                     >
                       <span className="material-symbols-outlined text-[16px] text-secondary">
                         forum
@@ -522,7 +522,7 @@ export default function TeleScreening() {
                     {needsSupport && (
                       <a
                         href="tel:119"
-                        className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-error text-on-error font-label-sm text-label-sm font-semibold shadow-xs hover:opacity-95 transition-opacity"
+                        className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-error text-on-error font-label-sm text-label-sm font-semibold shadow-xs hover:opacity-95 transition-opacity"
                       >
                         <span className="material-symbols-outlined text-[16px]">
                           call
@@ -568,7 +568,7 @@ export default function TeleScreening() {
                   {saveStatus === "guest" && (
                     <Link
                       href="/login?next=/tele-screening"
-                      className="inline-flex min-h-9 items-center justify-center px-3.5 py-1.5 rounded-xl bg-primary text-on-primary font-label-sm text-label-sm font-semibold hover:bg-secondary transition-colors shrink-0"
+                      className="inline-flex min-h-11 items-center justify-center px-3.5 py-1.5 rounded-xl bg-primary text-on-primary font-label-sm text-label-sm font-semibold hover:bg-secondary transition-colors shrink-0"
                     >
                       Masuk Akun
                     </Link>
@@ -579,7 +579,7 @@ export default function TeleScreening() {
                 <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   <Link
                     href="/dashboard#pohon-harapan"
-                    className="inline-flex min-h-10 items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-secondary transition-all shadow-sm"
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-secondary transition-all shadow-sm"
                   >
                     <span className="material-symbols-outlined text-[18px]">
                       forest
@@ -590,7 +590,7 @@ export default function TeleScreening() {
                     <button
                       type="button"
                       onClick={() => void save(resultAnswers)}
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors"
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors"
                     >
                       <span className="material-symbols-outlined text-[18px]">
                         refresh
@@ -602,7 +602,7 @@ export default function TeleScreening() {
                       type="button"
                       onClick={restart}
                       disabled={saveStatus === "saving"}
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors disabled:opacity-50"
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors disabled:opacity-50"
                     >
                       <span className="material-symbols-outlined text-[18px]">
                         replay
@@ -873,18 +873,18 @@ export default function TeleScreening() {
       <footer className="w-full bg-surface-container-low border-t border-outline-variant/20 mt-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3.5 flex flex-col md:flex-row items-center justify-between gap-2 text-xs text-on-surface-variant">
           <p>© 2024 PERMATA Nusantara. Seluruh Hak Cipta Dilindungi.</p>
-          <div className="flex flex-wrap items-center justify-center gap-4 font-medium">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-medium">
             {renderGuardedLink(
               "/jurnal",
-              "hover:text-primary transition-colors",
+              "inline-flex items-center min-h-10 sm:min-h-0 hover:text-primary transition-colors",
               "AI Jurnal Hikmah",
             )}
             {renderGuardedLink(
               "/dashboard#pohon-harapan",
-              "hover:text-primary transition-colors",
+              "inline-flex items-center min-h-10 sm:min-h-0 hover:text-primary transition-colors",
               "Pohon Harapan",
             )}
-            <a className="hover:text-primary transition-colors" href="tel:119">
+            <a className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-primary transition-colors" href="tel:119">
               SafeConnect 119
             </a>
           </div>

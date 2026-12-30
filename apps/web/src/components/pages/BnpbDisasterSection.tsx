@@ -76,9 +76,9 @@ export default function BnpbDisasterSection() {
   return (
     <section
       id="data-bencana"
-      className="py-20 bg-slate-50 border-y border-slate-100"
+      className="py-14 sm:py-20 bg-slate-50 border-y border-slate-100"
     >
-      <div className="max-w-7xl mx-auto px-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -96,7 +96,7 @@ export default function BnpbDisasterSection() {
           <div
             role="tablist"
             aria-label="Pilih wilayah data bencana"
-            className="inline-flex p-1 rounded-xl bg-white border border-slate-200 shadow-sm self-start"
+            className="inline-flex flex-wrap p-1 rounded-xl bg-white border border-slate-200 shadow-sm self-start max-w-full"
           >
             {REGION_LABELS.map((item) => {
               const active = region === item.key;
@@ -107,7 +107,7 @@ export default function BnpbDisasterSection() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setRegion(item.key)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  className={`min-h-11 px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
                     active
                       ? "bg-slate-900 text-white"
                       : "text-slate-600 hover:text-slate-900"

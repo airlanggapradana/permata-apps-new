@@ -1090,12 +1090,25 @@
     grid-template-columns: 1fr;
   }
 }
+@media (max-width: 374px) {
+  .tutorialHero {
+    width: 76px;
+    height: 118px;
+    left: -4px;
+  }
+  .inventory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .playerCard {
+    max-width: calc(50% - 14px);
+  }
+  .missionPanel {
+    width: calc(50% - 14px);
+  }
+}
 @media (max-width: 360px) {
   .gameLogo {
     display: none;
-  }
-  .missionPanel {
-    width: 150px;
   }
   .control {
     width: 56px;
@@ -1111,7 +1124,7 @@
     height: 70px;
   }
   .feedback {
-    bottom: 104px;
+    bottom: max(104px, calc(env(safe-area-inset-bottom) + 92px));
   }
 }
 @media (max-height: 500px) and (min-width: 641px) {

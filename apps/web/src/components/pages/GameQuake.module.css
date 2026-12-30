@@ -486,9 +486,29 @@
     padding: 20px;
   }
 }
+@media (max-width: 430px) {
+  .hud {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .actions {
+    order: -1;
+  }
+  .stats {
+    width: calc(100% + 56px);
+    margin-left: -56px;
+    padding: 8px 12px;
+  }
+  .feedback {
+    top: max(144px, calc(env(safe-area-inset-top) + 132px));
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+}
 @media (max-width: 360px) {
   .feedback {
-    top: 164px;
+    top: max(150px, calc(env(safe-area-inset-top) + 138px));
   }
   .controls {
     left: 12px;

@@ -65,16 +65,25 @@ export function AnimatedSection({
   const prefersReducedMotion = Boolean(useReducedMotion());
 
   if (prefersReducedMotion) {
-    return <div className={className}>{children}</div>;
+    return (
+      <div
+        key="reduced"
+        className={className}
+        style={{ opacity: 1, transform: "none" }}
+      >
+        {children}
+      </div>
+    );
   }
 
   return (
     <motion.div
+      key="motion"
       custom={index}
       variants={sectionVariants}
       initial="hidden"
       animate={ready ? "visible" : "hidden"}
-      className={className}
+      className={`${className} motion-reduce:opacity-100! motion-reduce:transform-none!`}
     >
       {children}
     </motion.div>

@@ -385,7 +385,7 @@ export default function RoleplayPsy() {
                   <RoleplayCast />
                 </div>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line bg-sunken/50 px-6 py-4 sm:px-10">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line bg-sunken/50 px-4 py-4 sm:px-10">
                 <p className="text-sm leading-relaxed text-fg-muted">
                   Cerita fiktif. Tidak perlu menceritakan pengalamanmu sendiri.
                   Jeda kapan saja.
@@ -471,7 +471,7 @@ export default function RoleplayPsy() {
                       key={scenario.id}
                       className="animate-fade-in h-full motion-reduce:animate-none"
                     >
-                      <article className="flex h-full flex-col rounded-2xl border border-line bg-surface p-6 transition-shadow hover:shadow-md sm:p-7">
+                      <article className="flex h-full flex-col rounded-2xl border border-line bg-surface p-4 sm:p-6 transition-shadow hover:shadow-md lg:p-7">
                         <div className="mb-5 flex items-center justify-between gap-3">
                           <RoleplayPortrait
                             character={storyCast.friend}
@@ -509,7 +509,7 @@ export default function RoleplayPsy() {
               </div>
             </section>
             <section className="grid gap-5 lg:grid-cols-2">
-              <div className="rounded-2xl bg-emphasis p-6 text-white sm:p-7">
+              <div className="rounded-2xl bg-emphasis p-5 text-white sm:p-7">
                 <h2 className="text-xl font-semibold text-white">
                   Bawa cerita saat tanpa sinyal
                 </h2>
@@ -537,7 +537,7 @@ export default function RoleplayPsy() {
                       : "Gunakan perangkat ini untuk membuka paket yang telah diunduh.")}
                 </p>
               </div>
-              <div className="rounded-2xl border border-line bg-surface p-6 sm:p-7">
+              <div className="rounded-2xl border border-line bg-surface p-5 sm:p-7">
                 <h2 className="text-xl font-semibold">
                   Kamu juga boleh ditemani
                 </h2>
@@ -748,7 +748,7 @@ export default function RoleplayPsy() {
                 </div>
               </div>
             </section>
-            <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:static z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface/95 backdrop-blur-sm p-2 shadow-md md:shadow-none sm:px-5 sm:py-3">
+            <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] md:static z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface/95 backdrop-blur-sm p-2 shadow-md md:shadow-none sm:px-5 sm:py-3">
               <p className="hidden text-sm text-fg-muted sm:block">
                 Butuh ruang sebentar? Cerita boleh menunggu.
               </p>
@@ -790,7 +790,7 @@ export default function RoleplayPsy() {
             className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-line bg-surface"
             aria-labelledby="roleplay-result-title"
           >
-            <div className="bg-tint px-6 pb-7 pt-8 text-center sm:px-10">
+            <div className="bg-tint px-4 pb-6 pt-7 text-center sm:px-10 sm:pb-7 sm:pt-8">
               <RoleplayPortrait
                 character={cast.friend}
                 mood="supported"
@@ -803,15 +803,15 @@ export default function RoleplayPsy() {
                 ref={headingRef}
                 tabIndex={-1}
                 id="roleplay-result-title"
-                className="mt-3 text-3xl font-semibold outline-none"
+                className="mt-3 text-2xl sm:text-3xl font-semibold outline-none"
               >
                 Terima kasih sudah hadir.
               </h1>
-              <p className="mt-4 text-lg leading-relaxed">
+              <p className="mt-4 text-base sm:text-lg leading-relaxed">
                 “{text(replay.node.dialogue)}”
               </p>
             </div>
-            <div className="space-y-6 p-6 sm:p-10">
+            <div className="space-y-6 p-4 sm:p-10">
               <div>
                 <h2 className="text-xl font-semibold">
                   Yang kamu latih hari ini

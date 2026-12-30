@@ -446,7 +446,7 @@ export default function Dashboard({
             reducedMotion={prefersReducedMotion}
             className="lg:col-span-4"
           >
-            <div className="bg-surface border border-line rounded-xl p-8 shadow-xs flex flex-col items-center text-center">
+            <div className="bg-surface border border-line rounded-xl p-5 sm:p-8 shadow-xs flex flex-col items-center text-center">
               <h2 className="text-xs font-semibold tracking-[0.06em] text-fg-subtle uppercase mb-2">
                 Progress Resiliensi
               </h2>
@@ -503,7 +503,7 @@ export default function Dashboard({
 
   return (
     <div className="w-full bg-canvas min-h-screen-safe">
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-12 py-5 sm:py-8 space-y-6 sm:space-y-8">
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-5 sm:py-8 space-y-6 sm:space-y-8">
         {account && treeStats && !treeStats.species && (
           <HopeTreeWelcome key={account} account={account} onPick={() => setTreePickerOpen(true)} />
         )}
@@ -612,7 +612,7 @@ export default function Dashboard({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-4">
                 {/* Card 1: My Safety Passport */}
                 <AnimatedCard index={1} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
                   <Link
@@ -849,7 +849,7 @@ export default function Dashboard({
                 </p>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-4">
                 {/* Target 1: Jurnal Hikmah */}
                 <AnimatedCard index={7} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
                   <div
@@ -1034,7 +1034,7 @@ export default function Dashboard({
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-4">
                 {/* Game 1: Sigap Bencana */}
                 <AnimatedCard index={10} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
                   <div className="h-full rounded-lg bg-surface border border-line p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
@@ -1288,7 +1288,7 @@ export default function Dashboard({
           <aside className="lg:col-span-4 space-y-6">
             {/* Widget 1: Hope Tree Progress Widget */}
             <AnimatedCard index={2} ready={ready} reducedMotion={prefersReducedMotion}>
-              <div id="pohon-harapan" className="scroll-mt-28 bg-surface border border-line rounded-xl p-6 lg:p-7 shadow-sm text-center space-y-5">
+              <div id="pohon-harapan" className="scroll-mt-28 bg-surface border border-line rounded-xl p-4 sm:p-6 lg:p-7 shadow-sm text-center space-y-5">
               <div className="space-y-1">
                 <span className="text-xs text-fg-subtle uppercase tracking-[0.06em] block font-semibold">
                   Progress Resiliensi
@@ -1604,11 +1604,11 @@ export default function Dashboard({
               <span className="text-sm font-semibold text-fg block">
                 Modul &amp; Aktivitas
               </span>
-              <ul className="space-y-2 text-xs sm:text-sm text-fg-muted">
+              <ul className="space-y-1 sm:space-y-2 text-xs sm:text-sm text-fg-muted">
                 <li>
                   <Link
                     href="/jurnal"
-                    className={`hover:text-fg-brand ${focusRing}`}
+                    className={`inline-flex items-center min-h-10 sm:min-h-0 hover:text-fg-brand ${focusRing}`}
                   >
                     Jurnal Hikmah
                   </Link>
@@ -1616,7 +1616,7 @@ export default function Dashboard({
                 <li>
                   <Link
                     href="/safety-passport"
-                    className={`hover:text-fg-brand ${focusRing}`}
+                    className={`inline-flex items-center min-h-10 sm:min-h-0 hover:text-fg-brand ${focusRing}`}
                   >
                     My Safety Passport
                   </Link>
@@ -1624,7 +1624,7 @@ export default function Dashboard({
                 <li>
                   <Link
                     href="/tele-screening"
-                    className={`hover:text-fg-brand ${focusRing}`}
+                    className={`inline-flex items-center min-h-10 sm:min-h-0 hover:text-fg-brand ${focusRing}`}
                   >
                     Tele-Screening DASS-21
                   </Link>
@@ -1632,7 +1632,7 @@ export default function Dashboard({
                 <li>
                   <Link
                     href="/offline-survival"
-                    className={`hover:text-fg-brand ${focusRing}`}
+                    className={`inline-flex items-center min-h-10 sm:min-h-0 hover:text-fg-brand ${focusRing}`}
                   >
                     Offline Survival Mode
                   </Link>

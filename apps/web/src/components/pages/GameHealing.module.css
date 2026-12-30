@@ -455,7 +455,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  flex: 1;
+  flex: 1 1 120px;
   padding: 10px;
   min-height: 46px;
   border: 2px solid #cbb8ce;
@@ -773,17 +773,18 @@
 }
 @media (max-width: 640px) {
   .stage {
-    padding: 12px 12px 24px;
+    padding: max(12px, env(safe-area-inset-top)) 12px
+      max(24px, env(safe-area-inset-bottom));
   }
   .back {
-    top: 12px;
-    left: 12px;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
     width: 46px;
     min-height: 46px;
   }
   .audioControls {
-    top: 12px;
-    right: 12px;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
     gap: 8px;
   }
   .audioButton {
@@ -1002,6 +1003,52 @@
     margin-top: 12px;
     border-width: 3px;
     border-radius: 24px;
+  }
+}
+@media (max-width: 420px) {
+  .board {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .itemsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 10px;
+    gap: 8px;
+  }
+  .itemCard {
+    min-height: 108px;
+    padding: 6px 4px 8px;
+  }
+  .bagTarget {
+    position: static;
+    min-height: 0;
+    padding: 14px 12px;
+  }
+  .largeBag {
+    width: 96px;
+  }
+}
+@media (max-width: 374px) {
+  .guideArea {
+    min-height: 136px;
+    margin: 14px 0;
+  }
+  .guideCharacter {
+    width: 76px;
+    height: 122px;
+    left: -4px;
+  }
+  .dialogue {
+    margin-left: 72px;
+    padding: 10px;
+    min-height: 132px;
+  }
+  .dialogueText {
+    font-size: 13px;
+    min-height: 68px;
+  }
+  .itemsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-height: 520px) and (min-width: 641px) {

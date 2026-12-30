@@ -272,7 +272,7 @@ function FooterLink({
   return (
     <Link
       href={href}
-      className={`group inline-flex items-center gap-1.5 py-1 rounded-sm text-slate-600 hover:text-brand-800 transition-colors duration-200 ${focusRing}`}
+      className={`group inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 py-1 rounded-sm text-slate-600 hover:text-brand-800 transition-colors duration-200 ${focusRing}`}
     >
       <span className="relative">
         {children}
@@ -1260,7 +1260,10 @@ html { scrollbar-gutter: stable; }
 .pm-tool-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 480ms cubic-bezier(.22,1,.36,1); }
 .pm-tool[data-open="true"] .pm-tool-panel { grid-template-rows: 1fr; }
 .pm-tool-clip { min-height: 0; overflow: hidden; }
-.pm-tool-body { padding: .25rem .75rem .75rem 4rem; opacity: 0; transform: translateY(-8px); transition: opacity 160ms ease, transform 160ms ease; }
+.pm-tool-body { padding: .25rem 1rem 1rem 1rem; opacity: 0; transform: translateY(-8px); transition: opacity 160ms ease, transform 160ms ease; }
+@media (min-width: 480px) {
+  .pm-tool-body { padding: .25rem .75rem .75rem 4rem; }
+}
 .pm-tool[data-open="true"] .pm-tool-body { opacity: 1; transform: none; transition: opacity 360ms ease 120ms, transform 480ms cubic-bezier(.22,1,.36,1) 80ms; }
 @media (min-width: 1024px) {
   .pm-tool-cell { position: absolute; z-index: var(--z, 1); left: var(--tl); top: var(--tt); width: var(--tw); height: var(--th);
@@ -1276,10 +1279,10 @@ html { scrollbar-gutter: stable; }
   .pm-tool[data-mini="true"] .pm-tool-text { padding-right: 0; }
   .pm-tool[data-mini="true"] .pm-tool-tag { max-height: 0; opacity: 0; margin-top: 0; transition: max-height 500ms var(--pm-out) var(--dly, 0ms), opacity 160ms ease, margin 500ms var(--pm-out) var(--dly, 0ms); }
   .pm-tool[data-mini="true"] .pm-tool-plus { opacity: 0; pointer-events: none; transition: opacity 160ms ease, transform 600ms var(--pm-out), rotate 600ms var(--pm-out); }
-  /* Terbuka: panel detail di kanan header (tidak menutupi tombol +). Isi berlebar tetap; clip yang melebar mengungkapnya tanpa teks reflow. */
-  .pm-tool-panel { display: block; position: absolute; top: 0; bottom: 0; left: 23rem; right: 3.5rem; transition: none; }
+  /* Terbuka: panel detail di kanan header (tidak menutupi tombol +). Lebar responsif agar tidak terpotong di 1024px. */
+  .pm-tool-panel { display: block; position: absolute; top: 0; bottom: 0; left: clamp(16.5rem, 25vw, 23rem); right: 3.5rem; transition: none; }
   .pm-tool-clip { height: 100%; overflow: hidden; }
-  .pm-tool-body { width: 34rem; height: 100%; padding: 1.25rem 1rem 1.25rem 1.5rem; border-left: 1px solid #f1f5f9; display: flex; flex-direction: column; justify-content: center; opacity: 0; transform: none; transition: opacity 120ms ease; }
+  .pm-tool-body { width: 100%; max-width: 40rem; height: 100%; padding: 1.25rem 1rem 1.25rem 1.5rem; border-left: 1px solid #f1f5f9; display: flex; flex-direction: column; justify-content: center; opacity: 0; transform: none; transition: opacity 120ms ease; }
   .pm-tool[data-open="true"] .pm-tool-body { opacity: 1; transform: none; transition: opacity 500ms ease calc(var(--dly, 0ms) + 400ms); }
   .pm-tool-body > * { opacity: 0; transform: translateY(10px); transition: opacity 120ms ease, transform 120ms ease; }
   .pm-tool[data-open="true"] .pm-tool-body > * { opacity: 1; transform: none;
@@ -1720,7 +1723,7 @@ function DisasterDonut({ data, show }: { data: DisasterDataset; show: boolean })
 
   return (
     <div className="mt-6 grid grid-cols-1 items-center gap-6 sm:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
-      <div className="relative mx-auto aspect-square w-full max-w-[17rem]">
+      <div className="relative mx-auto aspect-square w-full max-w-[14.5rem] sm:max-w-[17rem]">
         <svg
           viewBox="0 0 260 260"
           className="h-full w-full overflow-visible"
@@ -1809,7 +1812,7 @@ function DisasterDonut({ data, show }: { data: DisasterDataset; show: boolean })
                 onFocus={() => setHover(i)}
                 onBlur={() => setHover(null)}
                 onClick={() => toggle(i)}
-                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left text-sm transition-colors duration-200 ${focusRing} ${active ? "border-brand-300 bg-brand-50" : "border-transparent hover:bg-slate-50"
+                className={`flex w-full min-h-11 items-center gap-2.5 sm:gap-3 rounded-xl border px-2.5 sm:px-3 py-2 text-left text-xs sm:text-sm transition-colors duration-200 ${focusRing} ${active ? "border-brand-300 bg-brand-50" : "border-transparent hover:bg-slate-50"
                   } ${counts[i] === 0 ? "opacity-50" : ""}`}
               >
                 <span
@@ -1817,7 +1820,7 @@ function DisasterDonut({ data, show }: { data: DisasterDataset; show: boolean })
                   className="h-3 w-3 shrink-0 rounded-full"
                   style={{ background: m.color, transform: `scale(${1 + 0.4 * (emph[i] ?? 0)})` }}
                 />
-                <span className="flex-1 font-medium text-slate-900">{m.label}</span>
+                <span className="min-w-0 flex-1 font-medium text-slate-900 leading-snug">{m.label}</span>
                 <span className="shrink-0 tabular-nums text-slate-500">
                   <strong className="font-semibold text-slate-900">{fmt(counts[i])}</strong>{" "}
                   ({sharePct(counts[i], sumAll)}%)
@@ -2403,22 +2406,22 @@ export default function LandingPage({
           </div>
 
           <ul
-            className="pm-fade pm-hero-stats mt-12 pt-8 border-t border-white/20 grid grid-cols-3 gap-4 sm:gap-6"
+            className="pm-fade pm-hero-stats mt-12 pt-8 border-t border-white/20 grid grid-cols-3 gap-2 sm:gap-6"
             data-play={play}
             style={delay(1250)}
           >
             {HERO_STATS.map((st, i) => (
               <li
                 key={st.label}
-                className="pm-enter"
+                className="pm-enter min-w-0"
                 data-play={play}
                 style={delay(1300 + i * 90)}
               >
-                <p className="flex items-center justify-center gap-1.5 text-base sm:text-lg font-semibold">
-                  <Icon name={st.icon} className="w-4 h-4" />
-                  {st.value}
+                <p className="flex items-center justify-center gap-1 sm:gap-1.5 text-sm sm:text-lg font-semibold">
+                  <Icon name={st.icon} className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  <span className="truncate">{st.value}</span>
                 </p>
-                <p className="text-sm text-white/75">{st.label}</p>
+                <p className="text-[11px] sm:text-sm text-white/75 leading-snug mt-0.5">{st.label}</p>
               </li>
             ))}
           </ul>
@@ -2499,7 +2502,7 @@ export default function LandingPage({
 
         {/* BEGIN: Statistik bencana */}
         <section
-          className="pm-page bg-white border-b border-slate-100"
+          className="pm-page overflow-x-clip bg-white border-b border-slate-100"
           id="statistik-bencana"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -2545,7 +2548,7 @@ export default function LandingPage({
                             className="peer sr-only"
                           />
                           <span
-                            className={`flex min-h-11 items-center justify-center rounded-lg px-2 py-2 text-center text-sm font-semibold transition-colors duration-300 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600 ${statLoc === l.key
+                            className={`flex min-h-11 items-center justify-center rounded-lg px-1.5 sm:px-2 py-2 text-center text-xs sm:text-sm leading-tight font-semibold transition-colors duration-300 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600 ${statLoc === l.key
                               ? "text-white"
                               : "text-slate-600 hover:text-slate-900"
                               }`}
@@ -2611,7 +2614,7 @@ export default function LandingPage({
 
               <div className="pm-sim-card lg:col-span-7">
                 {statData ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_18px_40px_-24px_rgba(15,45,33,0.35)] sm:p-8">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_18px_40px_-24px_rgba(15,45,33,0.35)] sm:p-8">
                     <div className="border-b border-slate-100 pb-5">
                       <h3 className="text-lg font-semibold text-slate-900">
                         Kejadian per jenis bencana
@@ -2808,14 +2811,14 @@ export default function LandingPage({
 
         {/* BEGIN: Simulator Hope Tree */}
         <section
-          className="pm-page bg-white border-t border-slate-100"
+          className="pm-page overflow-x-clip bg-white border-t border-slate-100"
           id="calculator"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div
               ref={simRef}
               data-show={simShow}
-              className="pm-flow relative overflow-hidden rounded-2xl border border-brand-100 bg-cover bg-center p-5 sm:p-8 lg:p-12"
+              className="pm-flow relative overflow-hidden rounded-2xl border border-brand-100 bg-cover bg-center p-4 sm:p-8 lg:p-12"
               style={{ backgroundImage: `url(${hutanPinus.src})` }}
             >
               <div
@@ -2883,7 +2886,7 @@ export default function LandingPage({
                 </div>
 
                 <div className="pm-sim-card lg:col-span-6">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_18px_40px_-24px_rgba(15,45,33,0.35)] sm:p-8">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_18px_40px_-24px_rgba(15,45,33,0.35)] sm:p-8">
                     <div className="flex flex-col items-center text-center">
                       <HopeTree level={simLevel} species={simSpecies} />
                     </div>
@@ -2893,7 +2896,7 @@ export default function LandingPage({
                         Pratinjau level pertumbuhan
                       </p>
                       <div
-                        className="grid grid-cols-5 gap-2"
+                        className="grid grid-cols-5 gap-1.5 sm:gap-2"
                         role="radiogroup"
                         aria-label="Pilih level pohon"
                       >
@@ -2907,7 +2910,7 @@ export default function LandingPage({
                               role="radio"
                               aria-checked={active}
                               onClick={() => setSimLevel(lv)}
-                              className={`rounded-xl border px-1 py-2.5 text-center sm:px-2 transition-all duration-200 ${focusRing} ${active
+                              className={`min-h-11 rounded-xl border px-1 py-2 text-center sm:px-2 transition-all duration-200 ${focusRing} ${active
                                 ? "border-brand-700 bg-brand-50 text-brand-900 shadow-sm"
                                 : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
                                 }`}

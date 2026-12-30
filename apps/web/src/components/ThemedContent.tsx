@@ -32,7 +32,7 @@ import SafetyPassportPage from "./pages/SafetyPassportPage";
 const GameQuake = dynamic(() => import("./pages/GameQuake"), {
   ssr: false,
   loading: () => (
-    <div className="flex justify-center items-center min-h-screen bg-canvas text-fg text-base">
+    <div className="flex justify-center items-center min-h-screen-safe px-4 text-center bg-canvas text-fg text-base">
       Memuat Simulasi Sigap Bencana…
     </div>
   ),
@@ -417,13 +417,12 @@ export default function ThemedContent({
 
   const isAuthRoute =
     displayedPath === "/login" || displayedPath === "/register";
-  const isGameRoute = displayedPath.startsWith("/game-");
-  const hasMobileBottomNav = !isAuthRoute && !isGameRoute;
+  const hasMobileBottomNav = displayedPath === "/dashboard";
 
   return (
     <div
       onClickCapture={handleClickCapture}
-      className={`min-h-screen-safe bg-canvas text-fg font-sans selection:bg-action selection:text-white ${
+      className={`min-h-screen-safe overflow-x-clip bg-canvas text-fg font-sans selection:bg-action selection:text-white ${
         hasMobileBottomNav
           ? "pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0"
           : ""

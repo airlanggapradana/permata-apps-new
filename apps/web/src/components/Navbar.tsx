@@ -268,7 +268,7 @@ function LocationMenu({
         aria-expanded={open}
         aria-controls={inline ? "location-inline" : "location-panel"}
         aria-label={`Pilih lokasi, saat ini ${current ? current.label : "belum dipilih"}`}
-        className={`inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-full border text-sm font-semibold transition-colors duration-200 ${tone === "dark" ? focusRingOnDark : focusRing} ${inline ? "w-full" : ""
+        className={`inline-flex items-center justify-center gap-1.5 xl:gap-2 min-h-11 px-3 xl:px-4 rounded-full border text-[13px] xl:text-sm font-semibold whitespace-nowrap transition-colors duration-200 ${tone === "dark" ? focusRingOnDark : focusRing} ${inline ? "w-full" : ""
           } ${triggerTone}`}
       >
         <PinIcon />
@@ -306,7 +306,7 @@ function LocationMenu({
         <div
           id="location-panel"
           inert={!open}
-          className={`absolute right-0 top-full mt-3 w-72 origin-top-right rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10 transition-[opacity,transform,visibility] duration-250 ${ease} ${open
+          className={`absolute right-0 top-full mt-3 w-72 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10 transition-[opacity,transform,visibility] duration-250 ${ease} ${open
             ? "visible opacity-100 translate-y-0 scale-100"
             : "invisible opacity-0 -translate-y-1 scale-95"
             }`}
@@ -340,8 +340,8 @@ export default function Navbar({
   const { user, isLoading: authLoading, logout } = useAuth();
 
   const isLanding = currentPath === "/";
-  const isGameRoute = currentPath.startsWith("/game-");
-  const showBottomNav = !isGameRoute && !keyboardOpen;
+  const isDashboard = currentPath === "/dashboard";
+  const showBottomNav = isDashboard && !keyboardOpen;
   // Gelap hanya saat kapsul masih menumpang di atas foto hero dan menu seluler tertutup.
   const tone: Tone = isLanding && overHero && !menuOpen ? "dark" : "light";
   const dark = tone === "dark";
@@ -464,7 +464,7 @@ export default function Navbar({
 
   const closeMenu = () => setMenuOpen(false);
 
-  const ctaClass = `group inline-flex items-center justify-center gap-2 min-h-11 text-sm font-semibold px-5 rounded-full transition-colors duration-200 ${ring} ${dark
+  const ctaClass = `group inline-flex items-center justify-center gap-1.5 xl:gap-2 min-h-11 text-[13px] xl:text-sm font-semibold px-3.5 xl:px-5 rounded-full whitespace-nowrap transition-colors duration-200 ${ring} ${dark
     ? "bg-white text-brand-900 hover:bg-brand-50"
     : "bg-brand-900 hover:bg-brand-950 text-white"
     }`;
@@ -504,7 +504,7 @@ export default function Navbar({
     : "";
 
   const rowClass = isLanding
-    ? "h-15 sm:h-16 pl-3 pr-2 sm:pl-5 sm:pr-3 flex items-center justify-between gap-2 sm:gap-4"
+    ? "h-15 sm:h-16 pl-3 pr-2 sm:pl-4 sm:pr-2.5 xl:pl-5 xl:pr-3 flex items-center justify-between gap-2 xl:gap-4"
     : `max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 transition-[height] duration-300 ${ease} ${scrolled ? "h-15 sm:h-16" : "h-16 sm:h-20"
     }`;
 
@@ -524,7 +524,7 @@ export default function Navbar({
           <Link
             href="/"
             onClick={closeMenu}
-            className={`group flex items-center gap-2 sm:gap-3 shrink-0 min-h-11 rounded-sm ${ring}`}
+            className={`group flex items-center gap-2 sm:gap-3 min-w-0 shrink-0 min-h-11 rounded-sm ${ring}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -535,15 +535,15 @@ export default function Navbar({
               className={`w-8 h-8 sm:w-10 sm:h-10 object-contain shrink-0 transition-[transform,filter] duration-500 ${ease} group-hover:scale-105 group-hover:-rotate-3 ${dark ? "brightness-0 invert" : ""
                 }`}
             />
-            <div className="flex flex-col">
+            <div className="flex flex-col min-w-0">
               <span
-                className={`text-base sm:text-xl font-extrabold tracking-tight leading-none transition-colors duration-300 ${dark ? "text-white" : "text-slate-900"
+                className={`text-base sm:text-lg xl:text-xl font-extrabold tracking-tight leading-none transition-colors duration-300 ${dark ? "text-white" : "text-slate-900"
                   }`}
               >
                 PERMATA
               </span>
               <span
-                className={`hidden min-[380px]:block text-[11px] font-medium mt-0.5 sm:mt-1 transition-colors duration-300 ${dark ? "text-white/75" : "text-slate-600"
+                className={`hidden min-[380px]:block lg:hidden xl:block text-[11px] font-medium mt-0.5 sm:mt-1 truncate transition-colors duration-300 ${dark ? "text-white/75" : "text-slate-600"
                   }`}
               >
                 Resiliensi Jiwa &amp; PFA Anak
@@ -554,7 +554,7 @@ export default function Navbar({
           <nav
             ref={landingNavRef}
             aria-label="Navigasi utama"
-            className={`hidden lg:flex relative items-center ${isLanding ? "gap-6" : "gap-8"} text-sm font-semibold transition-colors duration-300 ${dark ? "text-white/90" : "text-slate-700"
+            className={`hidden lg:flex relative items-center ${isLanding ? "gap-2.5 xl:gap-6 text-[13px] xl:text-sm" : "gap-5 xl:gap-8 text-sm"} font-semibold whitespace-nowrap transition-colors duration-300 ${dark ? "text-white/90" : "text-slate-700"
               }`}
           >
             {isLanding ? (
@@ -610,7 +610,7 @@ export default function Navbar({
             )}
           </nav>
 
-          <div className="hidden lg:flex items-center gap-3 shrink-0">
+          <div className="hidden lg:flex items-center gap-2 xl:gap-3 shrink-0">
             <LocationMenu tone={tone} />
             {!authLoading && user ? (
               <div
@@ -620,7 +620,7 @@ export default function Navbar({
                 <Link
                   href="/dashboard"
                   aria-current={currentPath === "/dashboard" ? "page" : undefined}
-                  className={`inline-flex items-center gap-2 min-h-11 text-sm font-semibold pl-2 pr-4 rounded-full transition-colors duration-200 shadow-sm ${ring} ${dark
+                  className={`inline-flex items-center gap-2 min-h-11 text-sm font-semibold pl-2 pr-3.5 xl:pr-4 rounded-full transition-colors duration-200 shadow-sm whitespace-nowrap ${ring} ${dark
                     ? "bg-white text-brand-900 hover:bg-brand-50"
                     : "bg-brand-900 hover:bg-brand-950 text-white"
                     }`}
@@ -631,12 +631,12 @@ export default function Navbar({
                   >
                     <User size={15} strokeWidth={1.75} aria-hidden="true" />
                   </span>
-                  <span>{user.childName}</span>
+                  <span className="max-w-[110px] xl:max-w-[160px] truncate">{user.childName}</span>
                 </Link>
                 <button
                   type="button"
                   onClick={logout}
-                  className={`inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full border text-xs font-semibold transition-colors ${ring} ${dark
+                  className={`inline-flex items-center gap-1.5 min-h-11 px-3 xl:px-3.5 rounded-full border text-xs font-semibold whitespace-nowrap transition-colors ${ring} ${dark
                     ? "border-white/30 bg-white/10 hover:bg-white/20 text-white"
                     : "border-slate-300 bg-white hover:bg-slate-50 text-slate-600 hover:text-red-600"
                     }`}
@@ -650,7 +650,7 @@ export default function Navbar({
                 <Link
                   href="/login"
                   aria-current={currentPath === "/login" ? "page" : undefined}
-                  className={`inline-flex items-center min-h-11 px-4 rounded-full border text-sm font-semibold transition-colors ${ring} ${secondaryBtn}`}
+                  className={`inline-flex items-center min-h-11 px-3 xl:px-4 rounded-full border text-[13px] xl:text-sm font-semibold whitespace-nowrap transition-colors ${ring} ${secondaryBtn}`}
                 >
                   Masuk
                 </Link>
@@ -722,7 +722,7 @@ export default function Navbar({
         >
           <div className="overflow-hidden">
             <div
-              className={`border-t border-slate-200 px-4 sm:px-6 py-4 flex flex-col gap-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto ${isLanding ? "rounded-b-[2rem] bg-white/95" : "bg-white"
+              className={`border-t border-slate-200 px-4 sm:px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain ${isLanding ? "rounded-b-[2rem] bg-white/95" : "bg-white"
                 }`}
             >
               {/* Akses Darurat & Keselamatan Cepat */}

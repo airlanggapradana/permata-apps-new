@@ -238,7 +238,7 @@ export default function GeminiLiveCompanion({
   return (
     <div className="flex-1 min-h-0 p-3.5 sm:p-6 md:p-8 flex flex-col gap-4 bg-canvas overflow-y-auto">
       {/* Status row */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span
             className={`w-2.5 h-2.5 rounded-full shrink-0 ${
