@@ -20,7 +20,6 @@ import {
   HeartHandshake,
   Home,
   Lock,
-  LogIn,
   MapPin,
   MessageCircle,
   Phone,
@@ -36,9 +35,9 @@ import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
 import { getGreeting } from "@/lib/localization";
 import { useAuth } from "@/context/AuthContext";
 import { getRoleDashboardLabel } from "@/lib/rbac";
-import { HopeTree } from "@/components/HopeTree";
+import { HopeTree, TreeSprite } from "@/components/HopeTree";
 import HopeTreePicker from "@/components/HopeTreePicker";
-import { TREE_STAGES } from "@/lib/treeProgress";
+import { TREE_SPECIES, TREE_STAGES } from "@/lib/treeProgress";
 import type { TreeRewardEntry } from "@/lib/treeRewardHistory";
 import { readOfflineMeta, OfflineSyncMeta } from "@/lib/offlineCache";
 
@@ -74,9 +73,18 @@ interface DashboardSummary {
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]";
 
-const rewardDate = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" });
+const rewardDate = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+});
 
-function HopeTreeWelcome({ account, onPick }: { account: string; onPick: () => void }) {
+function HopeTreeWelcome({
+  account,
+  onPick,
+}: {
+  account: string;
+  onPick: () => void;
+}) {
   const storageKey = `permata:hope-tree-welcome:${account}`;
   const [dismissed, setDismissed] = useState(() => {
     try {
@@ -98,19 +106,34 @@ function HopeTreeWelcome({ account, onPick }: { account: string; onPick: () => v
   if (dismissed) return null;
 
   return (
-    <section aria-labelledby="tree-welcome-title" className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-tint p-4 sm:px-5">
+    <section
+      aria-labelledby="tree-welcome-title"
+      className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-tint p-4 sm:px-5"
+    >
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-fg-brand">
         <Sprout size={22} aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1 basis-56">
-        <h2 id="tree-welcome-title" className="font-semibold text-fg">Pilih Pohon Harapan pertamamu</h2>
-        <p className="mt-0.5 text-sm text-fg-muted">Pilih jenis yang kamu suka dan lihat pohonmu tumbuh saat XP bertambah.</p>
+        <h2 id="tree-welcome-title" className="font-semibold text-fg">
+          Pilih Pohon Harapan pertamamu
+        </h2>
+        <p className="mt-0.5 text-sm text-fg-muted">
+          Pilih jenis yang kamu suka dan lihat pohonmu tumbuh saat XP bertambah.
+        </p>
       </div>
       <div className="ml-auto flex flex-wrap gap-2">
-        <button type="button" onClick={dismiss} className={`min-h-11 rounded-lg px-3 text-sm font-semibold text-fg-brand hover:bg-surface ${focusRing}`}>
+        <button
+          type="button"
+          onClick={dismiss}
+          className={`min-h-11 rounded-lg px-3 text-sm font-semibold text-fg-brand hover:bg-surface ${focusRing}`}
+        >
           Nanti
         </button>
-        <button type="button" onClick={onPick} className={`min-h-11 rounded-lg bg-action px-4 text-sm font-semibold text-white hover:bg-action-hover ${focusRing}`}>
+        <button
+          type="button"
+          onClick={onPick}
+          className={`min-h-11 rounded-lg bg-action px-4 text-sm font-semibold text-white hover:bg-action-hover ${focusRing}`}
+        >
           Pilih Pohonmu
         </button>
       </div>
@@ -120,22 +143,39 @@ function HopeTreeWelcome({ account, onPick }: { account: string; onPick: () => v
 
 function RecentTreeRewards({ rewards }: { rewards: TreeRewardEntry[] }) {
   return (
-    <section aria-labelledby="tree-xp-history" className="space-y-2 border-t border-line pt-4 text-left">
-      <h3 id="tree-xp-history" className="text-sm font-semibold text-fg">Riwayat XP</h3>
+    <section
+      aria-labelledby="tree-xp-history"
+      className="space-y-2 border-t border-line pt-4 text-left"
+    >
+      <h3 id="tree-xp-history" className="text-sm font-semibold text-fg">
+        Riwayat XP
+      </h3>
       {rewards.length ? (
         <ul className="divide-y divide-line">
           {rewards.map(({ label, xp, createdAt }, index) => (
-            <li key={`${createdAt}-${label}-${index}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+            <li
+              key={`${createdAt}-${label}-${index}`}
+              className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+            >
               <span className="min-w-0">
                 <span className="block font-medium text-fg">{label}</span>
-                <time dateTime={createdAt} className="block text-xs text-fg-muted">{rewardDate.format(new Date(createdAt))}</time>
+                <time
+                  dateTime={createdAt}
+                  className="block text-xs text-fg-muted"
+                >
+                  {rewardDate.format(new Date(createdAt))}
+                </time>
               </span>
-              <span className="shrink-0 rounded-full bg-tint px-2.5 py-1 text-xs font-semibold text-fg-brand tabular-nums">+{xp} XP</span>
+              <span className="shrink-0 rounded-full bg-tint px-2.5 py-1 text-xs font-semibold text-fg-brand tabular-nums">
+                +{xp} XP
+              </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-xs leading-relaxed text-fg-muted">Aktivitas yang menambah XP akan muncul di sini.</p>
+        <p className="text-xs leading-relaxed text-fg-muted">
+          Aktivitas yang menambah XP akan muncul di sini.
+        </p>
       )}
     </section>
   );
@@ -193,7 +233,14 @@ export default function Dashboard({
   transitionPhase?: TransitionPhase;
 }) {
   const { culture, config: cultureConfig } = useCulture();
-  const { user, treeStats, isLoading: authLoading, setTreeStats, treeGrowthFrom, acknowledgeTreeGrowth } = useAuth();
+  const {
+    user,
+    treeStats,
+    isLoading: authLoading,
+    setTreeStats,
+    treeGrowthFrom,
+    acknowledgeTreeGrowth,
+  } = useAuth();
   const [treePickerOpen, setTreePickerOpen] = useState(false);
   const prefersReducedMotion = Boolean(useReducedMotion());
   const ready = transitionPhase === "exiting" || transitionPhase === "idle";
@@ -202,8 +249,12 @@ export default function Dashboard({
   const userId = user?.userId;
   const childId = user?.childId;
   const account = userId && childId ? `${userId}:${childId}` : null;
-  const [summaryResponse, setSummaryResponse] = useState<{ account: string; summary: DashboardSummary } | null>(null);
-  const summary = summaryResponse?.account === account ? summaryResponse?.summary : null;
+  const [summaryResponse, setSummaryResponse] = useState<{
+    account: string;
+    summary: DashboardSummary;
+  } | null>(null);
+  const summary =
+    summaryResponse?.account === account ? summaryResponse?.summary : null;
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [offlineMeta, setOfflineMeta] = useState<OfflineSyncMeta | null>(null);
 
@@ -214,44 +265,50 @@ export default function Dashboard({
   const [meditationChecked, setMeditationChecked] = useState(false);
   const [goalFeedback, setGoalFeedback] = useState<string | null>(null);
 
-  const loadDashboardSummary = useCallback(async (showLoading = true) => {
-    if (!account) return;
-    summaryRequest.current?.abort();
-    const controller = new AbortController();
-    summaryRequest.current = controller;
-    if (showLoading) setLoadingSummary(true);
-    try {
-      const res = await fetch("/api/dashboard", { cache: "no-store", signal: controller.signal });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (
-        data.success &&
-        !controller.signal.aborted &&
-        data.profile?.userId === userId &&
-        data.profile?.childId === childId
-      ) {
-        setSummaryResponse({
-          account,
-          summary: {
-            passportSummary: data.passportSummary,
-            dailyStatus: data.dailyStatus,
-            screeningStatus: data.screeningStatus,
-            recentTreeRewards: data.recentTreeRewards ?? [],
-          },
+  const loadDashboardSummary = useCallback(
+    async (showLoading = true) => {
+      if (!account) return;
+      summaryRequest.current?.abort();
+      const controller = new AbortController();
+      summaryRequest.current = controller;
+      if (showLoading) setLoadingSummary(true);
+      try {
+        const res = await fetch("/api/dashboard", {
+          cache: "no-store",
+          signal: controller.signal,
         });
-        if (data.treeStats) {
-          setTreeStats(data.treeStats);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (
+          data.success &&
+          !controller.signal.aborted &&
+          data.profile?.userId === userId &&
+          data.profile?.childId === childId
+        ) {
+          setSummaryResponse({
+            account,
+            summary: {
+              passportSummary: data.passportSummary,
+              dailyStatus: data.dailyStatus,
+              screeningStatus: data.screeningStatus,
+              recentTreeRewards: data.recentTreeRewards ?? [],
+            },
+          });
+          if (data.treeStats) {
+            setTreeStats(data.treeStats);
+          }
+          if (data.dailyStatus?.breathedToday) {
+            setBreathingDoneToday(true);
+          }
         }
-        if (data.dailyStatus?.breathedToday) {
-          setBreathingDoneToday(true);
-        }
+      } catch {
+        // Keep UI resilient if transient fetch error occurs
+      } finally {
+        if (!controller.signal.aborted) setLoadingSummary(false);
       }
-    } catch {
-      // Keep UI resilient if transient fetch error occurs
-    } finally {
-      if (!controller.signal.aborted) setLoadingSummary(false);
-    }
-  }, [account, childId, setTreeStats, userId]);
+    },
+    [account, childId, setTreeStats, userId],
+  );
 
   useEffect(() => {
     let active = true;
@@ -298,7 +355,9 @@ export default function Dashboard({
         setWaterMsg(data.error || "Gagal menyiram Pohon Harapan.");
       }
     } catch {
-      setWaterMsg("Penyiraman belum terkonfirmasi. Ketuk Siram Pohon untuk mencoba lagi.");
+      setWaterMsg(
+        "Penyiraman belum terkonfirmasi. Ketuk Siram Pohon untuk mencoba lagi.",
+      );
     } finally {
       setWatering(false);
     }
@@ -316,7 +375,9 @@ export default function Dashboard({
         if (data.treeStats) {
           setTreeStats(data.treeStats);
         }
-        setGoalFeedback(data.message || "Latihan napas hari ini sudah tercatat.");
+        setGoalFeedback(
+          data.message || "Latihan napas hari ini sudah tercatat.",
+        );
         void loadDashboardSummary(false);
       } else {
         setGoalFeedback(data.error || "Latihan belum tercatat. Coba lagi, ya.");
@@ -342,144 +403,398 @@ export default function Dashboard({
     }
   };
 
-  // Unauthenticated view (keeps existing calm overview + clear login CTA)
+  // Unauthenticated view (PERMATA Redesign Bento — Dashboard Belum Login)
   if (!authLoading && !user) {
+    const defaultTree = TREE_SPECIES[0];
+    const defaultStage = TREE_STAGES[0];
+
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 space-y-10">
-        <div className="grid lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-8 space-y-8">
-            <AnimatedCard index={0} ready={ready} reducedMotion={prefersReducedMotion}>
-              <header className="bg-tint border border-[var(--brand-200)] rounded-xl p-6 sm:p-8">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <h1 className="text-2xl md:text-3xl font-semibold text-fg">
+      <div className="flex flex-col min-h-[calc(100dvh-4.5rem)] w-full bg-[#F7FAF8] text-[#181C1C]">
+        {/* Main Bento Workspace */}
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-10 py-6 flex flex-col gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Left 8 Columns: Guest Hero + 3 Feature Bento Cards */}
+            <div className="lg:col-span-8 flex flex-col gap-6">
+              {/* Hero Greeting Bento Card */}
+              <AnimatedCard
+                index={0}
+                ready={ready}
+                reducedMotion={prefersReducedMotion}
+              >
+                <section
+                  aria-labelledby="guest-dashboard-heading"
+                  className="relative overflow-hidden bg-[#D9E5E2] rounded-[24px] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
+                >
+                  <CultureOrnamentLayer
+                    variant="tile"
+                    className="opacity-[0.04] bg-action"
+                  />
+
+                  <div className="relative flex flex-col gap-2.5 max-w-xl">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#BDC9C6] text-[#005C55] text-xs font-semibold tracking-wide uppercase">
+                        <span
+                          className="material-symbols-outlined text-[15px]"
+                          aria-hidden="true"
+                        >
+                          waving_hand
+                        </span>
+                        <span>SELAMAT DATANG · MODE TAMU</span>
+                      </span>
+                    </div>
+
+                    <h1
+                      id="guest-dashboard-heading"
+                      className="font-display text-[28px] sm:text-[36px] leading-[1.2] font-bold tracking-[-0.02em] text-[#181C1C] text-balance"
+                    >
                       {getGreeting(culture)}
                     </h1>
-                    <p className="mt-2 text-base text-fg-muted">
+
+                    <p className="text-sm leading-relaxed text-[#3E4947] text-pretty">
                       {cultureConfig.copy.philosophy}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2.5 shrink-0">
+
+                  {/* Primary Auth Actions */}
+                  <div className="relative flex flex-wrap items-center gap-2.5 shrink-0">
                     <Link
                       href="/login?next=/dashboard"
-                      className={`relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-md bg-action hover:bg-action-hover text-white text-sm font-medium transition-colors ${focusRing}`}
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 px-6 py-3 rounded-full bg-[#005C55] text-white text-sm font-semibold transition-colors duration-150 hover:bg-[#0F766E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005C55] focus-visible:ring-offset-2"
                     >
-                      <CultureOrnamentLayer />
-                      <LogIn size={16} strokeWidth={1.75} aria-hidden="true" className="relative z-10" />
-                      <span className="relative z-10">Masuk Akun</span>
+                      <span
+                        className="material-symbols-outlined text-[18px]"
+                        aria-hidden="true"
+                      >
+                        login
+                      </span>
+                      <span>Masuk Akun</span>
                     </Link>
+
                     <Link
                       href="/register?next=/dashboard"
-                      className={`inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-surface border border-line-strong hover:bg-sunken text-fg text-sm font-medium transition-colors ${focusRing}`}
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 px-6 py-3 rounded-full bg-white text-[#181C1C] border border-[#BDC9C6] text-sm font-semibold transition-colors duration-150 hover:bg-[#F1F4F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005C55] focus-visible:ring-offset-2"
                     >
-                      Daftar
+                      <span>Daftar</span>
                     </Link>
                   </div>
-                </div>
-              </header>
-            </AnimatedCard>
+                </section>
+              </AnimatedCard>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              <AnimatedCard index={1} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
-                <Link
-                  href="/safety-passport"
-                  prefetch={false}
-                  className={`h-full block bg-surface border border-line rounded-lg p-5 shadow-xs hover:border-line-strong hover:shadow-md transition-all ${focusRing}`}
+              {/* 3-Column Bento Feature Cards */}
+              <section
+                aria-label="Akses Modul Utama"
+                className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1 items-stretch"
+              >
+                {/* Card 1: My Safety Passport */}
+                <AnimatedCard
+                  index={1}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
                 >
-                  <Lock
-                    size={22}
-                    strokeWidth={1.75}
-                    className="text-fg-brand mb-3"
-                  />
-                  <h2 className="text-base font-semibold text-fg">
-                    My Safety Passport
-                  </h2>
-                  <p className="text-xs text-fg-muted mt-1">
-                    Dilindungi Akun (Masuk untuk Akses)
-                  </p>
-                </Link>
-              </AnimatedCard>
-              <AnimatedCard index={2} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
-                <Link
-                  href="/tele-screening"
-                  prefetch={false}
-                  className={`h-full block bg-surface border border-line rounded-lg p-5 shadow-xs hover:border-line-strong hover:shadow-md transition-all ${focusRing}`}
+                  <Link
+                    href="/safety-passport"
+                    prefetch={false}
+                    className="group h-full bg-white border border-[#BDC9C6] rounded-[24px] p-6 shadow-sm flex flex-col justify-between gap-4 hover:border-[#005C55]/60 hover:shadow-md hover:-translate-y-0.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005C55]"
+                  >
+                    <div className="flex flex-col gap-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="w-11 h-11 rounded-[16px] bg-[#F1F4F3] text-[#3E4947] flex items-center justify-center shrink-0">
+                          <span
+                            className="material-symbols-outlined text-[20px]"
+                            aria-hidden="true"
+                          >
+                            lock
+                          </span>
+                        </span>
+                        <span className="px-2.5 py-1 rounded-full bg-[#F1F4F3] text-[#3E4947] text-xs font-semibold">
+                          Perlu Masuk
+                        </span>
+                      </div>
+                      <h2 className="text-base font-semibold text-[#181C1C] pt-1">
+                        My Safety Passport
+                      </h2>
+                      <p className="text-xs leading-relaxed text-[#3E4947] text-pretty">
+                        Dilindungi Akun (Masuk untuk Akses)
+                      </p>
+                    </div>
+                    <div className="pt-3 border-t border-[#BDC9C6] flex items-center justify-between text-[#3E4947]">
+                      <span className="text-xs font-semibold">
+                        Masuk untuk Membuka
+                      </span>
+                      <span
+                        className="material-symbols-outlined text-[18px] transition-transform duration-150 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      >
+                        arrow_forward
+                      </span>
+                    </div>
+                  </Link>
+                </AnimatedCard>
+
+                {/* Card 2: Tele-Screening & Triage */}
+                <AnimatedCard
+                  index={2}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
                 >
-                  <ShieldCheck
-                    size={22}
-                    strokeWidth={1.75}
-                    className="text-fg-brand mb-3"
-                  />
-                  <h2 className="text-base font-semibold text-fg">
-                    Tele-Screening &amp; Triage
-                  </h2>
-                  <p className="text-xs text-fg-muted mt-1">
-                    Deteksi Risiko Berbasis DASS-21
-                  </p>
-                </Link>
-              </AnimatedCard>
-              <AnimatedCard index={3} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
-                <Link
-                  href="/offline-survival"
-                  prefetch={false}
-                  className={`h-full block bg-surface border border-line rounded-lg p-5 shadow-xs hover:border-line-strong hover:shadow-md transition-all ${focusRing}`}
+                  <Link
+                    href="/tele-screening"
+                    prefetch={false}
+                    className="group h-full bg-white border border-[#BDC9C6] rounded-[24px] p-6 shadow-sm flex flex-col justify-between gap-4 hover:border-[#005C55]/60 hover:shadow-md hover:-translate-y-0.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005C55]"
+                  >
+                    <div className="flex flex-col gap-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="w-11 h-11 rounded-[16px] bg-[#C5E6E1] text-[#005C55] flex items-center justify-center shrink-0">
+                          <span
+                            className="material-symbols-outlined text-[20px]"
+                            aria-hidden="true"
+                          >
+                            verified_user
+                          </span>
+                        </span>
+                        <span className="px-2.5 py-1 rounded-full bg-[#C5E6E1] text-[#005C55] text-xs font-semibold">
+                          Bisa Dicoba
+                        </span>
+                      </div>
+                      <h2 className="text-base font-semibold text-[#181C1C] pt-1">
+                        Tele-Screening &amp; Triage
+                      </h2>
+                      <p className="text-xs leading-relaxed text-[#3E4947] text-pretty">
+                        Deteksi Risiko Berbasis DASS
+                      </p>
+                    </div>
+                    <div className="pt-3 border-t border-[#BDC9C6] flex items-center justify-between text-[#005C55]">
+                      <span className="text-xs font-semibold">
+                        Mulai Skrining
+                      </span>
+                      <span
+                        className="material-symbols-outlined text-[18px] transition-transform duration-150 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      >
+                        arrow_forward
+                      </span>
+                    </div>
+                  </Link>
+                </AnimatedCard>
+
+                {/* Card 3: Offline Survival Mode */}
+                <AnimatedCard
+                  index={3}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
                 >
-                  <WifiOff
-                    size={22}
-                    strokeWidth={1.75}
-                    className="text-fg-brand mb-3"
-                  />
-                  <h2 className="text-base font-semibold text-fg">
-                    Offline Survival Mode
-                  </h2>
-                  <p className="text-xs text-fg-muted mt-1">
-                    Panduan Darurat Tanpa Login &amp; Internet
-                  </p>
-                </Link>
-              </AnimatedCard>
+                  <Link
+                    href="/offline-survival"
+                    prefetch={false}
+                    className="group h-full bg-white border border-[#BDC9C6] rounded-[24px] p-6 shadow-sm flex flex-col justify-between gap-4 hover:border-[#15803D]/60 hover:shadow-md hover:-translate-y-0.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005C55]"
+                  >
+                    <div className="flex flex-col gap-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="w-11 h-11 rounded-[16px] bg-[#DCFCE7] text-[#14532D] flex items-center justify-center shrink-0">
+                          <span
+                            className="material-symbols-outlined text-[20px]"
+                            aria-hidden="true"
+                          >
+                            wifi_off
+                          </span>
+                        </span>
+                        <span className="px-2.5 py-1 rounded-full bg-[#DCFCE7] text-[#14532D] text-xs font-semibold">
+                          Siap Offline
+                        </span>
+                      </div>
+                      <h2 className="text-base font-semibold text-[#181C1C] pt-1">
+                        Offline Survival Mode
+                      </h2>
+                      <p className="text-xs leading-relaxed text-[#3E4947] text-pretty">
+                        Panduan Darurat Tanpa Login &amp; Internet
+                      </p>
+                    </div>
+                    <div className="pt-3 border-t border-[#BDC9C6] flex items-center justify-between text-[#14532D]">
+                      <span className="text-xs font-semibold">
+                        Buka Panduan
+                      </span>
+                      <span
+                        className="material-symbols-outlined text-[18px] transition-transform duration-150 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      >
+                        arrow_forward
+                      </span>
+                    </div>
+                  </Link>
+                </AnimatedCard>
+              </section>
             </div>
+
+            {/* Right 4 Columns: Progress Resiliensi (Pohon Harapan) Card */}
+            <AnimatedCard
+              index={2}
+              ready={ready}
+              reducedMotion={prefersReducedMotion}
+              className="lg:col-span-4 h-full"
+            >
+              <aside id="pohon-harapan" className="h-full">
+                <article className="h-full bg-white border border-[#BDC9C6] rounded-[24px] p-6 sm:p-8 shadow-sm flex flex-col justify-between items-center text-center gap-5">
+                  <div className="flex flex-col items-center gap-1.5">
+                    <span className="text-xs font-semibold text-[#005C55] uppercase tracking-wider">
+                      PROGRESS RESILIENSI
+                    </span>
+                    <p className="text-xs leading-relaxed text-[#3E4947] text-pretty max-w-xs">
+                      Masuk untuk menyimpan progres Pohon Harapan pribadi Anda
+                    </p>
+                  </div>
+
+                  {/* Hope Tree Preview Illustration */}
+                  <div className="w-full max-w-xs flex flex-col items-center gap-3">
+                    <div className="w-56 h-56 rounded-[24px] overflow-hidden bg-[#F1F4F3] border border-[#BDC9C6] flex items-center justify-center p-2">
+                      <TreeSprite species={defaultTree.id} level={1} eager />
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#F1F4F3] border border-[#BDC9C6] font-mono text-[13px] font-medium text-[#181C1C] tabular-nums">
+                      {defaultTree.name} · Lv 1 · {defaultStage}
+                    </span>
+                  </div>
+
+                  <Link
+                    href="/login?next=/dashboard"
+                    className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#005C55] text-white text-sm font-semibold transition-colors duration-150 hover:bg-[#0F766E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005C55] focus-visible:ring-offset-2"
+                  >
+                    <span
+                      className="material-symbols-outlined text-[18px]"
+                      aria-hidden="true"
+                    >
+                      login
+                    </span>
+                    <span>Masuk untuk Buka Dashboard Penuh</span>
+                  </Link>
+                </article>
+              </aside>
+            </AnimatedCard>
           </div>
 
-          <AnimatedCard
-            index={2}
-            ready={ready}
-            reducedMotion={prefersReducedMotion}
-            className="lg:col-span-4"
+          {/* Bottom Bento Strip: Guest Access Info + SafeConnect 119 */}
+          <section
+            aria-label="Informasi Privasi dan Bantuan Darurat"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
           >
-            <div className="bg-surface border border-line rounded-xl p-5 sm:p-8 shadow-xs flex flex-col items-center text-center">
-              <h2 className="text-xs font-semibold tracking-[0.06em] text-fg-subtle uppercase mb-2">
-                Progress Resiliensi
-              </h2>
-              <p className="text-xs text-fg-muted mb-6">
-                Masuk untuk menyimpan progres Pohon Harapan pribadi Anda
-              </p>
-              <HopeTree level={1} />
+            <AnimatedCard
+              index={4}
+              ready={ready}
+              reducedMotion={prefersReducedMotion}
+              className="lg:col-span-8 h-full"
+            >
+              <div className="h-full bg-white border border-[#BDC9C6] rounded-[24px] p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-4">
+                  <span className="w-11 h-11 rounded-[16px] bg-[#C5E6E1] text-[#005C55] flex items-center justify-center shrink-0">
+                    <span
+                      className="material-symbols-outlined text-[20px]"
+                      aria-hidden="true"
+                    >
+                      shield_lock
+                    </span>
+                  </span>
+                  <div className="flex flex-col gap-1">
+                    <h2 className="text-base font-semibold text-[#181C1C]">
+                      Akses Awal Tanpa Akun &amp; Privasi Terjaga
+                    </h2>
+                    <p className="text-xs leading-relaxed text-[#3E4947] text-pretty">
+                      Anda dapat mencoba Tele-Screening DASS dan Offline
+                      Survival Mode kapan saja tanpa login. Data pribadi
+                      dilindungi sesuai UU PDP No. 27/2022.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </AnimatedCard>
+
+            <AnimatedCard
+              index={5}
+              ready={ready}
+              reducedMotion={prefersReducedMotion}
+              className="lg:col-span-4 h-full"
+            >
+              <div className="h-full bg-[#FFDAD6] border border-[#BA1A1A] rounded-[24px] p-6 flex flex-col sm:flex-row lg:flex-col xl:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <span className="w-10 h-10 rounded-full bg-[#BA1A1A] text-white flex items-center justify-center shrink-0">
+                    <span
+                      className="material-symbols-outlined text-[20px]"
+                      aria-hidden="true"
+                    >
+                      support_agent
+                    </span>
+                  </span>
+                  <div className="flex flex-col">
+                    <span className="text-base font-semibold text-[#93000A]">
+                      SafeConnect 119
+                    </span>
+                    <span className="text-xs text-[#93000A]">
+                      Bantuan darurat 24/7
+                    </span>
+                  </div>
+                </div>
+                <a
+                  href="tel:119"
+                  className="shrink-0 inline-flex min-h-10 items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#BA1A1A] text-white text-xs font-semibold hover:opacity-90 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BA1A1A] focus-visible:ring-offset-2"
+                >
+                  <span
+                    className="material-symbols-outlined text-[16px]"
+                    aria-hidden="true"
+                  >
+                    call
+                  </span>
+                  <span>Hubungi 119</span>
+                </a>
+              </div>
+            </AnimatedCard>
+          </section>
+        </main>
+
+        {/* App Shell Footer */}
+        <footer className="w-full bg-white border-t border-[#BDC9C6] mt-auto">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-4 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-[#3E4947]">
+            <p>© 2024 PERMATA Nusantara. Seluruh Hak Cipta Dilindungi.</p>
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 font-medium">
               <Link
-                href="/login?next=/dashboard"
-                className={`relative overflow-hidden mt-6 w-full inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-md bg-action hover:bg-action-hover text-white text-sm font-medium transition-colors ${focusRing}`}
+                href="/jurnal"
+                className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#181C1C] transition-colors"
               >
-                <CultureOrnamentLayer />
-                <LogIn size={16} strokeWidth={1.75} aria-hidden="true" className="relative z-10" />
-                <span className="relative z-10">Masuk untuk Buka Dashboard Penuh</span>
+                AI Jurnal Hikmah
               </Link>
+              <Link
+                href="/dashboard#pohon-harapan"
+                className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#181C1C] transition-colors"
+              >
+                Pohon Harapan
+              </Link>
+              <a
+                href="tel:119"
+                className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#181C1C] transition-colors"
+              >
+                SafeConnect 119
+              </a>
             </div>
-          </AnimatedCard>
-        </div>
+            <p className="text-center md:text-right">
+              Kepatuhan Perlindungan Data Pribadi Anak (UU PDP No. 27/2022)
+            </p>
+          </div>
+        </footer>
       </div>
     );
   }
 
   // Authenticated Dashboard matching desain_dashboard_user.html
-  const roleLabel = getRoleDashboardLabel(
-    user?.activeRole ?? user?.roles?.[0],
-  );
+  const roleLabel = getRoleDashboardLabel(user?.activeRole ?? user?.roles?.[0]);
   const passportCode = summary?.passportSummary.passportCode || "PRM-AKTIF";
   const passportCompleteness =
     summary?.passportSummary.completenessPercent ?? 0;
 
   const activeLevel = treeStats?.level ?? 1;
   const activeXp = treeStats?.totalXp ?? 150;
-  const activePercent = activeLevel === TREE_STAGES.length ? 100 : treeStats?.progressPercent ?? 60;
+  const activePercent =
+    activeLevel === TREE_STAGES.length
+      ? 100
+      : (treeStats?.progressPercent ?? 60);
   const remainingXp = treeStats
     ? Math.max(0, treeStats.targetXp - treeStats.totalXp)
     : 100;
@@ -500,21 +815,32 @@ export default function Dashboard({
       })
     : null;
 
-
   return (
     <div className="w-full bg-canvas min-h-screen-safe">
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-5 sm:py-8 space-y-6 sm:space-y-8">
         {account && treeStats && !treeStats.species && (
-          <HopeTreeWelcome key={account} account={account} onPick={() => setTreePickerOpen(true)} />
+          <HopeTreeWelcome
+            key={account}
+            account={account}
+            onPick={() => setTreePickerOpen(true)}
+          />
         )}
         {/* ================= TOP GREETING & CULTURAL WISDOM BANNER ================= */}
-        <AnimatedCard index={0} ready={ready} reducedMotion={prefersReducedMotion}>
+        <AnimatedCard
+          index={0}
+          ready={ready}
+          reducedMotion={prefersReducedMotion}
+        >
           <section className="bg-surface border border-line rounded-xl p-4 sm:p-6 lg:p-8 shadow-xs relative overflow-hidden">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="space-y-3 max-w-3xl">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="px-3 py-1 rounded-full bg-tint border border-[var(--brand-200)] text-fg-brand text-xs font-semibold inline-flex items-center gap-1.5">
-                    <BadgeCheck size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <BadgeCheck
+                      size={15}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                     <span>{roleLabel}</span>
                   </span>
                   <span className="px-2.5 py-1 rounded-full bg-sunken border border-line text-fg-muted text-xs font-medium">
@@ -614,7 +940,12 @@ export default function Dashboard({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-4">
                 {/* Card 1: My Safety Passport */}
-                <AnimatedCard index={1} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={1}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <Link
                     href="/safety-passport"
                     prefetch={false}
@@ -623,7 +954,11 @@ export default function Dashboard({
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="w-10 h-10 rounded-md bg-tint flex items-center justify-center text-fg-brand">
-                          <Lock size={20} strokeWidth={1.75} aria-hidden="true" />
+                          <Lock
+                            size={20}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
                         </div>
                         <span className="px-2.5 py-0.5 rounded-full bg-tint text-fg-brand text-xs font-semibold">
                           {loadingSummary
@@ -654,7 +989,12 @@ export default function Dashboard({
                 </AnimatedCard>
 
                 {/* Card 2: Saweu Syedara / Badunsanak (// TODO: Forum page not yet built) */}
-                <AnimatedCard index={2} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={2}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <div className="h-full p-5 rounded-lg bg-surface border border-line shadow-xs flex flex-col justify-between min-h-[170px]">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
@@ -685,7 +1025,12 @@ export default function Dashboard({
                 </AnimatedCard>
 
                 {/* Card 3: Tele-Screening & Triage */}
-                <AnimatedCard index={3} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={3}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <Link
                     href="/tele-screening"
                     prefetch={false}
@@ -709,7 +1054,7 @@ export default function Dashboard({
                           Tele-Screening &amp; Triage
                         </h3>
                         <p className="text-xs text-fg-muted mt-1 leading-relaxed">
-                          Deteksi Risiko Berbasis DASS-21 &amp; Triase Cepat
+                          Deteksi Risiko Berbasis DASS &amp; Triase Cepat
                         </p>
                       </div>
                     </div>
@@ -726,7 +1071,12 @@ export default function Dashboard({
                 </AnimatedCard>
 
                 {/* Card 4: AI Mental Support */}
-                <AnimatedCard index={4} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={4}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <Link
                     href="/ai-companion"
                     prefetch={false}
@@ -767,7 +1117,12 @@ export default function Dashboard({
                 </AnimatedCard>
 
                 {/* Card 5: Offline Survival Mode */}
-                <AnimatedCard index={5} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={5}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <Link
                     href="/offline-survival"
                     prefetch={false}
@@ -851,7 +1206,12 @@ export default function Dashboard({
 
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-4">
                 {/* Target 1: Jurnal Hikmah */}
-                <AnimatedCard index={7} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={7}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <div
                     className={`h-full p-5 rounded-lg bg-surface border border-line shadow-xs flex items-start justify-between gap-3 ${
                       journaledToday ? "border-l-4 border-l-action" : ""
@@ -903,7 +1263,12 @@ export default function Dashboard({
                 </AnimatedCard>
 
                 {/* Target 2: Latihan Napas */}
-                <AnimatedCard index={8} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={8}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <div
                     className={`h-full p-5 rounded-lg bg-surface border border-line shadow-xs flex items-start justify-between gap-3 ${
                       breathedToday ? "border-l-4 border-l-action" : ""
@@ -919,7 +1284,8 @@ export default function Dashboard({
                         </span>
                       </div>
                       <p className="text-xs text-fg-muted leading-relaxed">
-                        Ikuti panduan tarik dan hembuskan napas sesuai kenyamananmu.
+                        Ikuti panduan tarik dan hembuskan napas sesuai
+                        kenyamananmu.
                       </p>
                       <Link
                         href="/game-breath"
@@ -949,7 +1315,12 @@ export default function Dashboard({
                 </AnimatedCard>
 
                 {/* Target 3: Meditasi Budaya */}
-                <AnimatedCard index={9} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={9}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <div
                     className={`h-full p-5 rounded-lg bg-surface border border-line shadow-xs flex items-start justify-between gap-3 ${
                       meditationChecked ? "border-l-4 border-l-action" : ""
@@ -1036,7 +1407,12 @@ export default function Dashboard({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-4">
                 {/* Game 1: Sigap Bencana */}
-                <AnimatedCard index={10} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={10}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <div className="h-full rounded-lg bg-surface border border-line p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
@@ -1078,7 +1454,12 @@ export default function Dashboard({
                 </AnimatedCard>
 
                 {/* Game 2: Tas Siaga Bencana */}
-                <AnimatedCard index={11} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={11}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <div className="h-full rounded-lg bg-surface border border-line p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
@@ -1101,8 +1482,8 @@ export default function Dashboard({
                           Tas Siaga Bencana
                         </h3>
                         <p className="text-xs text-fg-muted mt-1 leading-relaxed">
-                          Kenali enam perlengkapan utama. Mainkan dengan sentuhan
-                          atau mouse; kamera tersedia sebagai pilihan.
+                          Kenali enam perlengkapan utama. Mainkan dengan
+                          sentuhan atau mouse; kamera tersedia sebagai pilihan.
                         </p>
                       </div>
                     </div>
@@ -1122,14 +1503,21 @@ export default function Dashboard({
                 </AnimatedCard>
 
                 {/* Game 3: Adventure Budaya */}
-                <AnimatedCard index={12} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={12}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <div className="h-full rounded-lg bg-surface border border-line p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="px-2.5 py-0.5 rounded-full bg-sunken border border-line text-fg-muted text-xs font-semibold">
                           Naratif
                         </span>
-                        <span className="text-xs text-fg-subtle">Eksplorasi</span>
+                        <span className="text-xs text-fg-subtle">
+                          Eksplorasi
+                        </span>
                       </div>
                       <div className="w-11 h-11 rounded-md bg-sunken text-fg flex items-center justify-center">
                         <Compass
@@ -1164,7 +1552,12 @@ export default function Dashboard({
                 </AnimatedCard>
 
                 {/* Game 4: Roleplay Psikoedukasi (Emphasis Card) */}
-                <AnimatedCard index={13} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={13}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <div className="h-full rounded-lg bg-emphasis text-white p-5 shadow-sm flex flex-col justify-between">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
@@ -1208,7 +1601,12 @@ export default function Dashboard({
                 </AnimatedCard>
 
                 {/* Game 5: Siaga Minang */}
-                <AnimatedCard index={14} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={14}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <div className="h-full rounded-lg bg-surface border border-line p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
@@ -1226,7 +1624,8 @@ export default function Dashboard({
                         </h3>
                         <p className="text-xs text-fg-muted mt-1 leading-relaxed">
                           Jelajahi tiga pos, kumpulkan 10 perlengkapan, dan
-                          berlatih melompat. Bisa dimainkan lewat keyboard atau sentuhan.
+                          berlatih melompat. Bisa dimainkan lewat keyboard atau
+                          sentuhan.
                         </p>
                       </div>
                     </div>
@@ -1246,14 +1645,21 @@ export default function Dashboard({
                 </AnimatedCard>
 
                 {/* Game 6: Breathing Calm */}
-                <AnimatedCard index={15} ready={ready} reducedMotion={prefersReducedMotion} className="h-full">
+                <AnimatedCard
+                  index={15}
+                  ready={ready}
+                  reducedMotion={prefersReducedMotion}
+                  className="h-full"
+                >
                   <div className="h-full rounded-lg bg-surface border border-line p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="px-2.5 py-0.5 rounded-full bg-sunken border border-line text-fg-muted text-xs font-semibold">
                           Panduan Visual
                         </span>
-                        <span className="text-xs text-fg-subtle">Relaksasi</span>
+                        <span className="text-xs text-fg-subtle">
+                          Relaksasi
+                        </span>
                       </div>
                       <div className="w-11 h-11 rounded-md bg-tint text-fg-brand flex items-center justify-center">
                         <Wind size={22} strokeWidth={1.75} aria-hidden="true" />
@@ -1263,13 +1669,15 @@ export default function Dashboard({
                           Napas Tenang
                         </h3>
                         <p className="text-xs text-fg-muted mt-1 leading-relaxed">
-                          Ikuti lingkaran napas, jeda kapan saja. Kamera opsional
-                          sebagai cermin latihan.
+                          Ikuti lingkaran napas, jeda kapan saja. Kamera
+                          opsional sebagai cermin latihan.
                         </p>
                       </div>
                     </div>
                     <div className="pt-4 mt-3 border-t border-line flex items-center justify-between gap-2">
-                      <span className="text-xs text-fg-subtle">30–64 detik · +15 XP/hari</span>
+                      <span className="text-xs text-fg-subtle">
+                        30–64 detik · +15 XP/hari
+                      </span>
                       <Link
                         href="/game-breath"
                         prefetch={false}
@@ -1287,259 +1695,274 @@ export default function Dashboard({
           {/* RIGHT COLUMN (Sidebar Widgets - 4 Columns) */}
           <aside className="lg:col-span-4 space-y-6">
             {/* Widget 1: Hope Tree Progress Widget */}
-            <AnimatedCard index={2} ready={ready} reducedMotion={prefersReducedMotion}>
-              <div id="pohon-harapan" className="scroll-mt-28 bg-surface border border-line rounded-xl p-4 sm:p-6 lg:p-7 shadow-sm text-center space-y-5">
-              <div className="space-y-1">
-                <span className="text-xs text-fg-subtle uppercase tracking-[0.06em] block font-semibold">
-                  Progress Resiliensi
-                </span>
-                <h2 className="text-lg font-semibold text-fg">
-                  Pohon Harapan milik {user?.childName || "Anda"}
-                </h2>
-              </div>
-
-              <HopeTree
-                level={activeLevel}
-                species={treeStats?.species}
-                growthFrom={treeGrowthFrom}
-                ready={ready}
-                onGrowthComplete={acknowledgeTreeGrowth}
-              />
-              <button
-                type="button"
-                disabled={!treeStats}
-                onClick={() => setTreePickerOpen(true)}
-                className={`min-h-11 rounded-md border border-line-strong px-4 text-sm font-semibold text-fg-brand hover:bg-tint disabled:opacity-50 ${focusRing}`}
+            <AnimatedCard
+              index={2}
+              ready={ready}
+              reducedMotion={prefersReducedMotion}
+            >
+              <div
+                id="pohon-harapan"
+                className="scroll-mt-28 bg-surface border border-line rounded-xl p-4 sm:p-6 lg:p-7 shadow-sm text-center space-y-5"
               >
-                {treeStats?.species ? "Ganti jenis pohon" : "Pilih Pohonmu"}
-              </button>
-              {treePickerOpen && (
-                <HopeTreePicker
-                  currentSpecies={treeStats?.species ?? null}
-                  onClose={() => setTreePickerOpen(false)}
-                  onSave={setTreeStats}
+                <div className="space-y-1">
+                  <span className="text-xs text-fg-subtle uppercase tracking-[0.06em] block font-semibold">
+                    Progress Resiliensi
+                  </span>
+                  <h2 className="text-lg font-semibold text-fg">
+                    Pohon Harapan milik {user?.childName || "Anda"}
+                  </h2>
+                </div>
+
+                <HopeTree
+                  level={activeLevel}
+                  species={treeStats?.species}
+                  growthFrom={treeGrowthFrom}
+                  ready={ready}
+                  onGrowthComplete={acknowledgeTreeGrowth}
                 />
-              )}
-
-              {/* Progress Bar */}
-              <div className="space-y-1.5 text-left">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-fg font-semibold">
-                    Progres level
-                  </span>
-                  <span className="text-fg-brand font-semibold">
-                    {activeXp} XP ({activePercent}%)
-                  </span>
-                </div>
-                <div className="w-full h-2.5 bg-neutral-100 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[var(--brand-500)] rounded-full motion-safe:transition-all motion-safe:duration-700"
-                    style={{ width: `${ready ? activePercent : 0}%` }}
-                  />
-                </div>
-                <p className="text-xs text-fg-muted text-center pt-1">
-                  {activeLevel >= 5
-                    ? "Level tertinggi telah tercapai."
-                    : `Tersisa ${remainingXp} XP menuju ${TREE_STAGES[activeLevel]}`}
-                </p>
-              </div>
-
-              {/* Stats 2x2 Grid */}
-              <p className="text-xs text-fg-muted">
-                Kontribusi Game Center: {treeStats?.gameXp ?? 0} XP
-              </p>
-              <div className="p-4 rounded-lg bg-sunken border border-line grid grid-cols-2 gap-3 text-left">
-                <div>
-                  <span className="text-xs text-fg-muted block">
-                    Jurnal Hikmah
-                  </span>
-                  <span className="text-base font-semibold text-fg">
-                    {treeStats?.journalCount ?? 0}{" "}
-                    <span className="text-xs text-fg-muted font-normal">
-                      entri
-                    </span>
-                  </span>
-                </div>
-                <div>
-                  <span className="text-xs text-fg-muted block">
-                    Siram Pohon
-                  </span>
-                  <span className="text-base font-semibold text-fg">
-                    {treeStats?.waterCount ?? 0}{" "}
-                    <span className="text-xs text-fg-muted font-normal">
-                      kali
-                    </span>
-                  </span>
-                </div>
-                <div>
-                  <span className="text-xs text-fg-muted block">
-                    Latihan Napas
-                  </span>
-                  <span className="text-base font-semibold text-fg">
-                    {treeStats?.breatheCount ?? 0}{" "}
-                    <span className="text-xs text-fg-muted font-normal">
-                      sesi
-                    </span>
-                  </span>
-                </div>
-                <div>
-                  <span className="text-xs text-fg-muted block">
-                    Skrining DASS
-                  </span>
-                  <span className="text-base font-semibold text-fg">
-                    {treeStats?.screeningCount ?? 0}{" "}
-                    <span className="text-xs text-fg-muted font-normal">
-                      kali
-                    </span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Big Primary CTA Button: Siram Pohon (+20 XP) */}
-              <button
-                id="btn-water-tree"
-                type="button"
-                onClick={handleWaterTree}
-                disabled={watering || Boolean(treeStats?.wateredToday)}
-                className={`w-full min-h-12 px-5 rounded-md bg-action hover:bg-action-hover disabled:bg-sunken disabled:text-neutral-400 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${focusRing}`}
-              >
-                <Droplets size={18} strokeWidth={1.75} aria-hidden="true" />
-                <span>
-                  {watering
-                    ? "Menyiram Pohon..."
-                    : treeStats?.wateredToday
-                      ? "Pohon Telah Disiram Hari Ini"
-                      : "Siram Pohon (+20 XP)"}
-                </span>
-              </button>
-
-              {waterMsg && (
-                <p
-                  role="status"
-                  className="text-xs font-medium text-fg-brand bg-tint border border-[var(--brand-200)] rounded-md px-3 py-2"
+                <button
+                  type="button"
+                  disabled={!treeStats}
+                  onClick={() => setTreePickerOpen(true)}
+                  className={`min-h-11 rounded-md border border-line-strong px-4 text-sm font-semibold text-fg-brand hover:bg-tint disabled:opacity-50 ${focusRing}`}
                 >
-                  {waterMsg}
+                  {treeStats?.species ? "Ganti jenis pohon" : "Pilih Pohonmu"}
+                </button>
+                {treePickerOpen && (
+                  <HopeTreePicker
+                    currentSpecies={treeStats?.species ?? null}
+                    onClose={() => setTreePickerOpen(false)}
+                    onSave={setTreeStats}
+                  />
+                )}
+
+                {/* Progress Bar */}
+                <div className="space-y-1.5 text-left">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-fg font-semibold">Progres level</span>
+                    <span className="text-fg-brand font-semibold">
+                      {activeXp} XP ({activePercent}%)
+                    </span>
+                  </div>
+                  <div className="w-full h-2.5 bg-neutral-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[var(--brand-500)] rounded-full motion-safe:transition-all motion-safe:duration-700"
+                      style={{ width: `${ready ? activePercent : 0}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-fg-muted text-center pt-1">
+                    {activeLevel >= 5
+                      ? "Level tertinggi telah tercapai."
+                      : `Tersisa ${remainingXp} XP menuju ${TREE_STAGES[activeLevel]}`}
+                  </p>
+                </div>
+
+                {/* Stats 2x2 Grid */}
+                <p className="text-xs text-fg-muted">
+                  Kontribusi Game Center: {treeStats?.gameXp ?? 0} XP
                 </p>
-              )}
-              {summary && <RecentTreeRewards rewards={summary.recentTreeRewards} />}
+                <div className="p-4 rounded-lg bg-sunken border border-line grid grid-cols-2 gap-3 text-left">
+                  <div>
+                    <span className="text-xs text-fg-muted block">
+                      Jurnal Hikmah
+                    </span>
+                    <span className="text-base font-semibold text-fg">
+                      {treeStats?.journalCount ?? 0}{" "}
+                      <span className="text-xs text-fg-muted font-normal">
+                        entri
+                      </span>
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-fg-muted block">
+                      Siram Pohon
+                    </span>
+                    <span className="text-base font-semibold text-fg">
+                      {treeStats?.waterCount ?? 0}{" "}
+                      <span className="text-xs text-fg-muted font-normal">
+                        kali
+                      </span>
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-fg-muted block">
+                      Latihan Napas
+                    </span>
+                    <span className="text-base font-semibold text-fg">
+                      {treeStats?.breatheCount ?? 0}{" "}
+                      <span className="text-xs text-fg-muted font-normal">
+                        sesi
+                      </span>
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-fg-muted block">
+                      Skrining DASS
+                    </span>
+                    <span className="text-base font-semibold text-fg">
+                      {treeStats?.screeningCount ?? 0}{" "}
+                      <span className="text-xs text-fg-muted font-normal">
+                        kali
+                      </span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Big Primary CTA Button: Siram Pohon (+20 XP) */}
+                <button
+                  id="btn-water-tree"
+                  type="button"
+                  onClick={handleWaterTree}
+                  disabled={watering || Boolean(treeStats?.wateredToday)}
+                  className={`w-full min-h-12 px-5 rounded-md bg-action hover:bg-action-hover disabled:bg-sunken disabled:text-neutral-400 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${focusRing}`}
+                >
+                  <Droplets size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span>
+                    {watering
+                      ? "Menyiram Pohon..."
+                      : treeStats?.wateredToday
+                        ? "Pohon Telah Disiram Hari Ini"
+                        : "Siram Pohon (+20 XP)"}
+                  </span>
+                </button>
+
+                {waterMsg && (
+                  <p
+                    role="status"
+                    className="text-xs font-medium text-fg-brand bg-tint border border-[var(--brand-200)] rounded-md px-3 py-2"
+                  >
+                    {waterMsg}
+                  </p>
+                )}
+                {summary && (
+                  <RecentTreeRewards rewards={summary.recentTreeRewards} />
+                )}
               </div>
             </AnimatedCard>
 
             {/* Widget 2: Family Preparedness Mini Widget (Safety Passport Snapshot) */}
-            <AnimatedCard index={5} ready={ready} reducedMotion={prefersReducedMotion}>
+            <AnimatedCard
+              index={5}
+              ready={ready}
+              reducedMotion={prefersReducedMotion}
+            >
               <div className="bg-surface border border-line rounded-lg p-5 shadow-xs space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Users
-                    size={18}
-                    strokeWidth={1.75}
-                    className="text-fg-brand"
-                    aria-hidden="true"
-                  />
-                  <h3 className="text-base font-semibold text-fg">
-                    Kesiapsiagaan Keluarga
-                  </h3>
-                </div>
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-tint text-fg-brand font-semibold">
-                  Terlindungi
-                </span>
-              </div>
-
-              <div className="space-y-2.5">
-                <Link
-                  href="/safety-passport"
-                  className={`p-3 rounded-md bg-sunken border border-line hover:border-line-strong flex items-center justify-between gap-2 transition-colors ${focusRing}`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <MapPin
-                      size={17}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Users
+                      size={18}
                       strokeWidth={1.75}
-                      className="text-fg-brand shrink-0"
+                      className="text-fg-brand"
                       aria-hidden="true"
                     />
-                    <div className="min-w-0">
-                      <span className="text-xs font-semibold text-fg block">
-                        Titik Kumpul Utama
-                      </span>
-                      <span className="text-xs text-fg-muted truncate block">
-                        {summary?.passportSummary.primaryMeetingPoint?.name ||
-                          "Belum ditetapkan (isi di Paspor)"}
-                      </span>
-                    </div>
+                    <h3 className="text-base font-semibold text-fg">
+                      Kesiapsiagaan Keluarga
+                    </h3>
                   </div>
-                  <ChevronRight
-                    size={16}
-                    strokeWidth={1.75}
-                    className="text-fg-subtle shrink-0"
-                    aria-hidden="true"
-                  />
-                </Link>
-
-                <Link
-                  href="/safety-passport"
-                  className={`p-3 rounded-md bg-sunken border border-line hover:border-line-strong flex items-center justify-between gap-2 transition-colors ${focusRing}`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Phone
-                      size={17}
-                      strokeWidth={1.75}
-                      className="text-fg-brand shrink-0"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0">
-                      <span className="text-xs font-semibold text-fg block">
-                        {summary?.passportSummary.primaryContact
-                          ? `Kontak Utama (${summary.passportSummary.primaryContact.relationship})`
-                          : "Kontak Wali Utama"}
-                      </span>
-                      <span className="text-xs text-fg-muted truncate block">
-                        {summary?.passportSummary.primaryContact
-                          ? `${summary.passportSummary.primaryContact.name} (${summary.passportSummary.primaryContact.phone})`
-                          : "Belum ditambahkan"}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-sm bg-surface border border-line text-fg text-xs font-medium shrink-0">
-                    {summary?.passportSummary.contactsCount
-                      ? `${summary.passportSummary.contactsCount} kontak`
-                      : "Isi"}
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-tint text-fg-brand font-semibold">
+                    Terlindungi
                   </span>
-                </Link>
-              </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <Link
+                    href="/safety-passport"
+                    className={`p-3 rounded-md bg-sunken border border-line hover:border-line-strong flex items-center justify-between gap-2 transition-colors ${focusRing}`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <MapPin
+                        size={17}
+                        strokeWidth={1.75}
+                        className="text-fg-brand shrink-0"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <span className="text-xs font-semibold text-fg block">
+                          Titik Kumpul Utama
+                        </span>
+                        <span className="text-xs text-fg-muted truncate block">
+                          {summary?.passportSummary.primaryMeetingPoint?.name ||
+                            "Belum ditetapkan (isi di Paspor)"}
+                        </span>
+                      </div>
+                    </div>
+                    <ChevronRight
+                      size={16}
+                      strokeWidth={1.75}
+                      className="text-fg-subtle shrink-0"
+                      aria-hidden="true"
+                    />
+                  </Link>
+
+                  <Link
+                    href="/safety-passport"
+                    className={`p-3 rounded-md bg-sunken border border-line hover:border-line-strong flex items-center justify-between gap-2 transition-colors ${focusRing}`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Phone
+                        size={17}
+                        strokeWidth={1.75}
+                        className="text-fg-brand shrink-0"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <span className="text-xs font-semibold text-fg block">
+                          {summary?.passportSummary.primaryContact
+                            ? `Kontak Utama (${summary.passportSummary.primaryContact.relationship})`
+                            : "Kontak Wali Utama"}
+                        </span>
+                        <span className="text-xs text-fg-muted truncate block">
+                          {summary?.passportSummary.primaryContact
+                            ? `${summary.passportSummary.primaryContact.name} (${summary.passportSummary.primaryContact.phone})`
+                            : "Belum ditambahkan"}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-sm bg-surface border border-line text-fg text-xs font-medium shrink-0">
+                      {summary?.passportSummary.contactsCount
+                        ? `${summary.passportSummary.contactsCount} kontak`
+                        : "Isi"}
+                    </span>
+                  </Link>
+                </div>
               </div>
             </AnimatedCard>
 
             {/* Widget 3: SafeConnect 119 Hotline Card (Trauma-Informed Support) */}
-            <AnimatedCard index={8} ready={ready} reducedMotion={prefersReducedMotion}>
+            <AnimatedCard
+              index={8}
+              ready={ready}
+              reducedMotion={prefersReducedMotion}
+            >
               <div className="bg-accent-50 border border-accent-200 rounded-lg p-5 shadow-xs space-y-3">
-              <div className="flex items-center gap-2 text-fg">
-                <HeartHandshake
-                  size={20}
-                  strokeWidth={1.75}
-                  className="text-fg-accent shrink-0"
-                  aria-hidden="true"
-                />
-                <h3 className="text-base font-semibold text-fg">
-                  Siaga Darurat PFA 24 Jam
-                </h3>
-              </div>
-              <p className="text-xs sm:text-sm text-fg-muted leading-relaxed">
-                Jika kamu atau temanmu merasa sangat panik, sedih mendalam, atau
-                butuh teman bicara saat ini, layanan konseling Healing119 siap
-                mendengar.
-              </p>
-              <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-fg-accent">
-                  Layanan Kemenkes 24/7
-                </span>
-                <a
-                  href="tel:119"
-                  className={`inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-md bg-action hover:bg-action-hover text-white text-xs font-semibold transition-colors ${focusRing}`}
-                >
-                  <Phone size={15} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Hubungi 119 Ext 8</span>
-                </a>
-              </div>
+                <div className="flex items-center gap-2 text-fg">
+                  <HeartHandshake
+                    size={20}
+                    strokeWidth={1.75}
+                    className="text-fg-accent shrink-0"
+                    aria-hidden="true"
+                  />
+                  <h3 className="text-base font-semibold text-fg">
+                    Siaga Darurat PFA 24 Jam
+                  </h3>
+                </div>
+                <p className="text-xs sm:text-sm text-fg-muted leading-relaxed">
+                  Jika kamu atau temanmu merasa sangat panik, sedih mendalam,
+                  atau butuh teman bicara saat ini, layanan konseling Healing119
+                  siap mendengar.
+                </p>
+                <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-fg-accent">
+                    Layanan Kemenkes 24/7
+                  </span>
+                  <a
+                    href="tel:119"
+                    className={`inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-md bg-action hover:bg-action-hover text-white text-xs font-semibold transition-colors ${focusRing}`}
+                  >
+                    <Phone size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Hubungi 119 Ext 8</span>
+                  </a>
+                </div>
               </div>
             </AnimatedCard>
           </aside>
@@ -1626,7 +2049,7 @@ export default function Dashboard({
                     href="/tele-screening"
                     className={`inline-flex items-center min-h-10 sm:min-h-0 hover:text-fg-brand ${focusRing}`}
                   >
-                    Tele-Screening DASS-21
+                    Tele-Screening DASS
                   </Link>
                 </li>
                 <li>
