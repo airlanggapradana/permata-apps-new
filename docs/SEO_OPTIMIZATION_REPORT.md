@@ -4,7 +4,11 @@
 
 Hanya beranda dan panduan keselamatan offline yang boleh masuk indeks. Pada build produksi lokal keduanya memberi HTTP 200, judul dan deskripsi berbeda, satu H1, satu landmark utama, canonical HTTPS, serta gambar sosial yang valid. Sebanyak 13 halaman lain mengirim `noindex, nofollow` dan alias jurnal mengirim 308 ke halaman yang juga berstatus noindex. Build preview menolak pengindeksan pada semua halaman.
 
-Domain `www.permataku.id` tercatat terverifikasi untuk produksi, tanpa pengalihan, pada proyek Vercel yang terhubung. Pemeriksaan Vercel hanya membaca konfigurasi. Tidak ada deployment, perubahan domain, pemasangan token, atau pengajuan indeks.
+Domain `www.permataku.id` tercatat terverifikasi untuk produksi, tanpa pengalihan, pada proyek Vercel yang terhubung. Pemeriksaan Vercel hanya membaca konfigurasi. Pada audit awal belum ada deployment, perubahan domain, pemasangan token, atau pengajuan indeks.
+
+## Tindak lanjut rilis
+
+Deployment GitHub ee39973 menghasilkan HTTP 500 pada halaman publik karena modul metadata membaca font saat diimpor, sementara font hanya dibutuhkan untuk membuat gambar sosial. Kedua generator kini membaca aset di dalam fungsi Image. Tes regresi memuat metadata tanpa akses ke aset. Periksa kembali status halaman dan gambar pada domain produksi setiap rilis.
 
 ## Audit awal dan tindakan
 
@@ -58,7 +62,7 @@ Semua perintah dijalankan dari root monorepo. Next memakai webpack sesuai skrip 
 
 | Pemeriksaan | Hasil |
 | --- | --- |
-| `pnpm --filter @permata/web test:seo` | 9 tes lulus tanpa server |
+| `pnpm --filter @permata/web test:seo` | 10 tes lulus tanpa server termasuk regresi impor font |
 | Suite SEO dengan `SEO_TEST_URL` | 12 lulus pada produksi lokal dan 12 pada simulasi preview, termasuk 3 tes HTTP per build |
 | `pnpm --filter @permata/web test:offline` | 12 lulus, termasuk varian gambar, chunk game dan pengecualian dokumen pribadi |
 | `pnpm --filter @permata/web lint` | Lulus. Perbaikan React meliputi kalkulasi grafik, sinkronisasi budaya, kesiapan narasi dan callback roleplay |
@@ -142,6 +146,7 @@ Tidak perlu kunci SEO baru untuk menjalankan aplikasi. Pakai nilai yang konsiste
 - `apps/web/src/app/globals.css`
 - `apps/web/src/app/layout.tsx`
 - `apps/web/src/app/offline-survival/opengraph-image.tsx`
+- `apps/web/src/app/opengraph-image.tsx`
 - `apps/web/src/app/page.tsx`
 - `apps/web/src/app/robots.ts`
 - `apps/web/src/app/sitemap.ts`
