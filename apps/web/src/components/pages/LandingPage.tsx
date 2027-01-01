@@ -6,9 +6,12 @@ import Link from "next/link";
 import { useCulture } from "@/context/CultureContext";
 import { getCultureConfig } from "@/lib/localization";
 import dynamic from "next/dynamic";
-import NextImage, { getImageProps } from "next/image";
-import acehBackground from "@/assets/localization/Aceh/background.png";
-import kalimantanBackground from "@/assets/localization/Kalimantan/background.jpg";
+import type { StaticImageData } from "next/image";
+import acehSmall from "@/assets/localization/Aceh/hero-750.webp";
+import acehMedium from "@/assets/localization/Aceh/hero-1200.webp";
+import acehLarge from "@/assets/localization/Aceh/hero-1920.webp";
+import kalimantanSmall from "@/assets/localization/Kalimantan/hero-750.webp";
+import kalimantanLarge from "@/assets/localization/Kalimantan/hero-1024.webp";
 import hutanPinus from "@/assets/image/HutanPinus.avif";
 import { TREE_SPECIES, TREE_STAGES, type TreeSpecies } from "@/lib/treeProgress";
 
@@ -2041,15 +2044,24 @@ function LocationTransition({
 // Gambar hero per tema daerah. Kunci harus sama dengan nilai `culture` di CultureContext.
 // Daerah yang belum terdaftar otomatis memakai tema Aceh.
 // `label` = nama lokasi yang tampil di layar transisi saat ganti lokasi.
-const HERO_THEMES: Record<string, { src: string; alt: string; label: string }> =
-{
+function heroAssets(...images: StaticImageData[]) {
+  const { src, width, height } = images[images.length - 1];
+  const srcSet = images.map((image) => image.src + " " + image.width + "w").join(", ");
+  return { src, width, height, srcSet, sizes: "100vw" };
+}
+
+const HERO_THEMES: Record<string, {
+  image: ReturnType<typeof heroAssets>;
+  alt: string;
+  label: string;
+}> = {
   aceh: {
-    src: acehBackground.src,
+    image: heroAssets(acehSmall, acehMedium, acehLarge),
     alt: "Anak-anak Aceh merangkul di zona rekonstruksi pascabencana",
     label: "Aceh",
   },
   kalimantan: {
-    src: kalimantanBackground.src,
+    image: heroAssets(kalimantanSmall, kalimantanLarge),
     alt: "Hutan hujan tropis Kalimantan berkabut dan asri",
     label: "Kalimantan",
   },
@@ -2132,10 +2144,9 @@ export default function LandingPage() {
     };
     const img = new Image();
     const theme = HERO_THEMES[cultureKey] ?? HERO_THEMES.aceh;
-    const { props } = getImageProps({ src: theme.src, alt: theme.alt, fill: true, sizes: "100vw" });
-    img.sizes = props.sizes ?? "";
-    img.srcset = props.srcSet ?? "";
-    img.src = props.src;
+    img.sizes = theme.image.sizes;
+    img.srcset = theme.image.srcSet;
+    img.src = theme.image.src;
     const ready = () => {
       imgReady = true;
       tryReveal();
@@ -2294,14 +2305,13 @@ export default function LandingPage() {
         className="pm-hero relative min-h-[100svh] flex items-center justify-center overflow-hidden bg-slate-900"
       >
         {/* Background Image */}
-        <NextImage
-          className="pm-hero-bg object-cover object-center"
+        {/* eslint-disable-next-line @next/next/no-img-element -- Pre-encoded WebP variants on Vercel Services. */}
+        <img
+          className="pm-hero-bg absolute inset-0 h-full w-full object-cover object-center"
           data-play={play}
-          src={heroTheme.src}
           alt={heroTheme.alt}
-          fill
-          sizes="100vw"
-          preload
+          fetchPriority="high"
+          {...heroTheme.image}
         />
         {/* Scrim / Overlay Gradient */}
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/60 to-slate-900/75" />

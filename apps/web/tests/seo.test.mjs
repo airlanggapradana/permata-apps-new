@@ -233,6 +233,23 @@ if (process.env.SEO_TEST_URL) {
       assert.equal(body.match(/<h1\b/g)?.length, 1);
       assert.doesNotMatch(body, /Memuat PERMATA Nusantara|_vercel\/insights/);
       if (route.path === "/") {
+        for (const culture of ["aceh", "kalimantan"]) {
+          const page = await request("/", { Cookie: "culture=" + culture });
+          const markup = await page.text();
+          assert.ok(markup.includes('data-culture="' + culture + '"'));
+          const hero = markup.match(/<img[^>]+class="pm-hero-bg[^>]*>/)[0];
+          assert.match(hero, /fetchPriority="high"/i);
+          const variants = hero.match(/srcset="([^"]+)"/i)[1].split(", ");
+          assert.ok(variants.length >= 2);
+          for (const variant of variants) {
+            const path = variant.split(" ")[0];
+            assert.match(path, /^\/_next\/static\/media\/hero-[^/]+\.webp$/);
+            const asset = await request(path);
+            assert.equal(asset.status, 200, path);
+            assert.match(asset.headers.get("content-type"), /image\/webp/);
+            await asset.body.cancel();
+          }
+        }
         for (const id of ["privacy", "terms", "security"]) assert.ok(body.includes('id="' + id + '"'));
         const data = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
         assert.equal(data["@context"], "https://schema.org");

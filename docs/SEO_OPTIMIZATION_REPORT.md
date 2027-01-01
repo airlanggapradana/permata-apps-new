@@ -10,6 +10,8 @@ Domain `www.permataku.id` tercatat terverifikasi untuk produksi, tanpa pengaliha
 
 Deployment GitHub ee39973 menghasilkan HTTP 500 pada halaman publik karena modul metadata membaca font saat diimpor, sementara font hanya dibutuhkan untuk membuat gambar sosial. Kedua generator kini membaca aset di dalam fungsi Image. Tes regresi memuat metadata tanpa akses ke aset. Periksa kembali status halaman dan gambar pada domain produksi setiap rilis.
 
+Perbaikan 4d4e236 memulihkan HTTP 200 pada kedua halaman dan empat PNG sosial. Pemeriksaan berikutnya mendeteksi 404 pada /_next/image di Vercel Services. Beranda kini menggunakan WebP statis dari gambar asli dengan kualitas 75 dan lebar 750, 1200 serta 1920 piksel untuk Aceh, 750 serta 1024 piksel untuk Kalimantan. Tes HTTP memeriksa setiap varian. Pengukuran Lighthouse di bawah berasal dari build lokal sebelum penyesuaian hosting ini.
+
 ## Audit awal dan tindakan
 
 | Prioritas | Temuan awal | Perubahan dan batas verifikasi |
@@ -30,7 +32,7 @@ Deployment GitHub ee39973 menghasilkan HTTP 500 pada halaman publik karena modul
 
 - `robots.txt` mengizinkan perayapan agar pengalihan dan `X-Robots-Tag` terbaca, termasuk pada API. Preview tidak mengiklankan sitemap. Sitemap preview tetap berisi dua URL produksi dan responsnya mendapat noindex. Lindungi lingkungan nonpublik dengan autentikasi deployment. [Panduan noindex Google](https://developers.google.com/search/docs/crawling-indexing/block-indexing) dan [header respons Vercel](https://vercel.com/docs/headers/response-headers).
 - Next.js 16.5.1 menggunakan metadata statis. Satu audit antara sempat tidak mendeteksi deskripsi walau HTML dan DOM memuatnya. Streaming metadata dinonaktifkan untuk menempatkan tag di head secara konsisten dan pengujian memeriksa head. [Konfigurasi htmlLimitedBots](https://nextjs.org/docs/app/api-reference/config/next-config-js/htmlLimitedBots).
-- Gambar utama memakai Next Image dengan fill, ukuran 100vw dan preload sesuai budaya. Sprite dan maskot tetap memakai aset lokal asli. WebGL menunggu simulator terlihat, lebar layar memadai dan preferensi gerakan. Phaser sudah diimpor dinamis ketika adegan dijalankan. Navbar, tema, form dan tab tetap interaktif. Layout, metadata, halaman pembungkus dan JSON-LD tetap di server.
+- Gambar utama memakai srcset, ukuran 100vw, dimensi eksplisit dan prioritas tinggi sesuai budaya. Sprite dan maskot tetap memakai aset lokal asli. WebGL menunggu simulator terlihat, lebar layar memadai dan preferensi gerakan. Phaser sudah diimpor dinamis ketika adegan dijalankan. Navbar, tema, form dan tab tetap interaktif. Layout, metadata, halaman pembungkus dan JSON-LD tetap di server.
 - HTML aplikasi tersimpan hanya untuk jalur paket tanpa query. Cache tidak mengambil payload API atau percakapan. Berkas HTML yang diunduh pengguna bisa berisi kartu lokal dan diberi noindex. Pemilik perangkat tetap perlu menjaga salinannya.
 - Informasi PFA dan keselamatan merujuk pada [panduan lapangan WHO](https://www.who.int/publications/i/item/9789241548205) dan [antisipasi gempa BMKG](https://www.bmkg.go.id/gempabumi/mitigasi/antisipasi-gempabumi). Tautan bacaan tidak menyiratkan afiliasi atau tinjauan klinis aplikasi.
 - Tidak ada hierarki artikel atau breadcrumb yang ditampilkan, sehingga BreadcrumbList belum ditambahkan. Belum ada data kueri Search Console atau riset volume kata kunci. Frasa dipilih dari fitur yang ada.
@@ -180,6 +182,12 @@ Tidak perlu kunci SEO baru untuk menjalankan aplikasi. Pakai nilai yang konsiste
 - `turbo.json`
 
 ### Ditambahkan
+
+- `apps/web/src/assets/localization/Aceh/hero-750.webp`
+- `apps/web/src/assets/localization/Aceh/hero-1200.webp`
+- `apps/web/src/assets/localization/Aceh/hero-1920.webp`
+- `apps/web/src/assets/localization/Kalimantan/hero-750.webp`
+- `apps/web/src/assets/localization/Kalimantan/hero-1024.webp`
 
 - `apps/web/src/components/PublicVitals.tsx`
 - `apps/web/src/lib/registerSurvivalWorker.ts`
