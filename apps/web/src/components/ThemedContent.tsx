@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ShieldAlert, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { CompanionChatProvider } from "@/context/CompanionChatContext";
 import Navbar from "./Navbar";
 import OfflineRuntime from "./OfflineRuntime";
 import PageTransitionOverlay, { PageReadyContext } from "./PageTransitionOverlay";
@@ -100,6 +101,10 @@ export default function ThemedContent({ children }: { children: React.ReactNode 
   const isAuthRoute =
     displayedPath === "/login" || displayedPath === "/register";
   const hasMobileBottomNav = displayedPath === "/dashboard";
+  const withChat = displayedPath === "/dashboard" || displayedPath === "/ai-companion";
+  const page = isPublic ? renderPage() : (
+    <ModuleTransition key={displayedPath}>{renderPage()}</ModuleTransition>
+  );
 
   return (
     <div
@@ -113,9 +118,11 @@ export default function ThemedContent({ children }: { children: React.ReactNode 
       {/* Halaman login & register punya header merek sendiri (layout split-screen). */}
       {!isAuthRoute && <Navbar currentPath={displayedPath} />}
       <OfflineRuntime currentPath={displayedPath} />
-      {isPublic ? renderPage() : (
-        <ModuleTransition key={displayedPath}>{renderPage()}</ModuleTransition>
-      )}
+      {withChat ? (
+        <CompanionChatProvider key={user ? `${user.userId}:${user.childId}` : "guest"}>
+          {page}
+        </CompanionChatProvider>
+      ) : page}
     </div>
   );
 }

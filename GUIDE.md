@@ -87,25 +87,12 @@ Setelah pembaruan kode, muat ulang tab yang sudah terbuka agar memakai kode terb
 ---
 
 ### 2.3. Dashboard Resiliensi (`/dashboard`)
-Halaman pusat kendali pengguna yang terbagi menjadi 4 area utama:
+Setelah masuk, pengguna melihat peta perjalanan menuju Pohon Harapan. Tampilan tamu tetap menampilkan pilihan masuk dan modul yang bisa dicoba.
 
-1. **Kartu Fitur Utama (Modul Inti)**:
-   - **Saweu Syedara / Badunsanak**: Informasi ruang dukungan sebaya terkurasi dan anonim sesuai budaya yang aktif.
-   - **Tele-Screening & Triage**: Membuka halaman deteksi risiko psikologis mandiri (`/tele-screening`).
-   - **AI Mental Support Companion (ChatBot)**: Membuka ruang percakapan dengan asisten pendamping mental berbasis AI (`/ai-companion`).
-2. **Panel Progress Resiliensi & Pohon Harapan (*Hope Tree*)**:
-   - Pilih Sakura, Mangga, Maple, Tabebuya, atau Pinus. Ajakan memilih muncul di atas dashboard untuk profil yang belum punya pohon. Klik **Nanti** untuk menutup ajakan di browser yang sedang digunakan. Pilihan pohon tersimpan di profil dan bisa diganti dengan membawa XP yang sudah terkumpul.
-   - Pohon tumbuh dari Benih, Tunas, Bibit, Pohon Muda, hingga Pohon Dewasa. Pohon menampilkan animasi pertumbuhan saat kamu naik tahap dan membuka panelnya. Mode pengurangan gerakan langsung menampilkan tahap baru.
-   - Aktivitas yang berhasil disimpan memperbarui progres XP. Jurnal memberi 50 XP, Tele-Screening 100 XP (sekali), dan menyiram pohon 20 XP sekali sehari. Latihan napas dan permainan mengikuti batas XP masing-masing.
-   - **Riwayat XP** di panel pohon menampilkan nama, tanggal, dan XP dari tiga aktivitas terakhir yang menambah poin pada profil yang sedang digunakan.
-3. **Target Harian (*Daily Goals*)**:
-   - Daftar aktivitas pemulihan harian yang memberikan poin pengalaman (*XP*):
-     - **Jurnal Hikmah (`+50 XP Refleksi`)**: Klik judulnya untuk membuka `/jurnal`.
-     - **Latihan Napas (`+30 XP Tenang`)**: Klik judulnya untuk membuka `/game-breath`.
-     - **Meditasi Budaya (`+40 XP Fokus`)**: Klik judulnya untuk membuka `/game-healing`.
-   - Kotak centang (*checkbox*) di sisi kanan setiap target dapat dicentang langsung untuk menandai aktivitas yang sudah diselesaikan hari ini.
-4. **Game Center Resiliensi**:
-   - Menyediakan 6 kartu permainan edukatif dan simulasi kesiapsiagaan bencana.
+1. **Peta aktivitas**. Pilih bangunan untuk membuka modul atau permainan sesuai akses akun. Di ponsel, buka **Daftar pos di peta** untuk memilih tujuan berdasarkan nama.
+2. **Sahabat AI**. Tulis pesan di bawah peta lalu tekan **Kirim**, atau pilih ikon robot untuk membuka percakapan. Panel muncul di kanan peta pada desktop dan di bawah ilustrasi pada layar kecil. Ikon layar penuh melanjutkan percakapan di `/ai-companion`. Riwayat sesi ini tersimpan di memori selama berpindah antara dashboard dan Sahabat AI. Memuat ulang halaman atau membuka modul lain mengakhiri sesi.
+3. **Pohon Harapan**. Pilih nama pohon untuk mengganti jenisnya tanpa kehilangan XP. Pohon tumbuh dari Benih hingga Pohon Dewasa. **Siram pohon** memberi 20 XP sekali sehari.
+4. **Target Harian**. Tekan penghitung target di bawah bilah XP untuk membuka aktivitas harian, ringkasan kesiapsiagaan keluarga, dan riwayat XP. Jurnal tercatat otomatis. Latihan Napas dan Meditasi Budaya dapat ditandai selesai. Centang meditasi hanya tersimpan di perangkat.
 
 ---
 
