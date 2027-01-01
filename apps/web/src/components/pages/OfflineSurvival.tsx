@@ -7,32 +7,6 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import Link from "next/link";
-import {
-  Activity,
-  AlertTriangle,
-  Backpack,
-  CheckCircle2,
-  ChevronDown,
-  Download,
-  Flame,
-  Hand,
-  HeartHandshake,
-  Info,
-  Mountain,
-  Pause,
-  Phone,
-  Play,
-  Printer,
-  RotateCcw,
-  Search,
-  ShieldAlert,
-  Trash2,
-  Waves,
-  Wifi,
-  WifiOff,
-  Wind,
-  CloudRain,
-} from "lucide-react";
 import { useCulture } from "@/context/CultureContext";
 import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
 import {
@@ -60,16 +34,16 @@ import {
 
 type MainTab = "physical" | "psychological" | "preparedness";
 
-const focusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]";
-
-const TOPIC_ICONS: Record<SurvivalTopicId, React.ReactNode> = {
-  earthquake: <Activity size={18} strokeWidth={1.75} aria-hidden="true" />,
-  tsunami: <Waves size={18} strokeWidth={1.75} aria-hidden="true" />,
-  flood: <CloudRain size={18} strokeWidth={1.75} aria-hidden="true" />,
-  landslide: <Mountain size={18} strokeWidth={1.75} aria-hidden="true" />,
-  fire: <Flame size={18} strokeWidth={1.75} aria-hidden="true" />,
-  "first-aid": <ShieldAlert size={18} strokeWidth={1.75} aria-hidden="true" />,
+const TOPIC_CHIP_META: Record<
+  SurvivalTopicId,
+  { icon: string; chipLabel: string }
+> = {
+  earthquake: { icon: "crisis_alert", chipLabel: "Gempa Bumi" },
+  tsunami: { icon: "waves", chipLabel: "Tsunami" },
+  flood: { icon: "water_drop", chipLabel: "Banjir" },
+  landslide: { icon: "landscape", chipLabel: "Tanah Longsor" },
+  fire: { icon: "local_fire_department", chipLabel: "Kebakaran" },
+  "first-aid": { icon: "medical_services", chipLabel: "P3K Dasar" },
 };
 
 const BREATH_PHASES = [
@@ -86,6 +60,12 @@ const subscribeOnlineStatus = (callback: () => void) => {
     window.removeEventListener("offline", callback);
   };
 };
+
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005C55] focus-visible:ring-offset-2";
+
+const inputBaseClass =
+  "w-full min-h-11 rounded-[12px] border border-[#BDC9C6] bg-[#F1F4F3] px-4 py-2.5 text-base sm:text-sm text-[#181C1C] placeholder:text-[#6E7977] focus:border-[#005C55] focus:bg-white focus:ring-2 focus:ring-[#C5E6E1] focus:outline-none transition-colors duration-150";
 
 export default function OfflineSurvival() {
   const { culture } = useCulture();
@@ -314,271 +294,292 @@ export default function OfflineSurvival() {
   );
 
   return (
-    <main className="min-h-screen-safe bg-canvas text-fg pb-12 sm:pb-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-10 space-y-6 sm:space-y-8">
-        {/* ================= ZONE 1: HEADER & OFFLINE READINESS ================= */}
-          <section
-            aria-labelledby="survival-heading"
-            className="bg-surface border border-line rounded-xl p-4 sm:p-6 lg:p-8 shadow-xs"
-          >
-          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
-            <div className="space-y-3 max-w-[65ch]">
-              <div className="flex flex-wrap items-center gap-2.5">
+    <div className="flex flex-col min-h-[calc(100dvh-4.5rem)] w-full bg-[#F7FAF8] text-[#181C1C]">
+      {/* Main Bento Workspace */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-10 py-6 flex flex-col gap-6">
+        {/* ================= ZONE 1: HERO BENTO CARD ================= */}
+        <section
+          aria-labelledby="survival-heading"
+          className="relative overflow-hidden bg-[#D9E5E2] rounded-[24px] p-6 lg:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+        >
+          <CultureOrnamentLayer
+            variant="tile"
+            className="opacity-[0.04] bg-action"
+          />
+
+          <div className="relative flex flex-col gap-2 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
+                  isOnline
+                    ? "bg-[#DCFCE7] text-[#14532D]"
+                    : "bg-[#FEF3C7] text-[#78350F]"
+                }`}
+              >
                 <span
-                  className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border ${
-                    isOnline
-                      ? "bg-tint text-fg-brand border-[var(--brand-200)]"
-                      : "bg-accent-50 text-warning border-accent-200"
-                  }`}
+                  className="material-symbols-outlined text-[15px]"
+                  aria-hidden="true"
                 >
-                  {isOnline ? (
-                    <Wifi size={14} strokeWidth={1.75} aria-hidden="true" />
-                  ) : (
-                    <WifiOff size={14} strokeWidth={1.75} aria-hidden="true" />
-                  )}
+                  {isOnline ? "wifi" : "wifi_off"}
+                </span>
+                <span>
+                  {isOnline
+                    ? "Mode Mandiri Siap · Tanpa Login"
+                    : "Perangkat Offline · Panduan Lokal Aktif"}
+                </span>
+              </span>
+
+              {syncMeta && syncStatus !== "error" && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 border border-[#BDC9C6] text-[#005C55] font-mono text-xs font-medium tabular-nums">
+                  <span
+                    className="material-symbols-outlined text-[15px]"
+                    aria-hidden="true"
+                  >
+                    check_circle
+                  </span>
                   <span>
-                    {isOnline
-                      ? "Jaringan tersedia (mode mandiri siap)"
-                      : "Perangkat offline, panduan lokal aktif"}
+                    {syncStatus === "success"
+                      ? `Tersimpan (${syncMeta.cachedUrlsCount} aset · ${new Date(
+                          syncMeta.lastSyncedAt,
+                        ).toLocaleTimeString("id-ID", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })})`
+                      : `Offline · ${new Date(
+                          syncMeta.lastSyncedAt,
+                        ).toLocaleString("id-ID", {
+                          day: "2-digit",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}`}
                   </span>
                 </span>
-
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-sunken text-fg-muted border border-line">
-                  <CheckCircle2
-                    size={14}
-                    strokeWidth={1.75}
-                    className="text-success"
-                    aria-hidden="true"
-                  />
-                  <span>Tanpa login dan tanpa koneksi server</span>
-                </span>
-              </div>
-
-              <h1
-                id="survival-heading"
-                className="text-2xl sm:text-4xl font-bold text-fg tracking-tight leading-tight"
-              >
-                Panduan Keselamatan Bencana Offline
-              </h1>
-
-              <p className="text-sm sm:text-base text-fg-muted leading-relaxed">
-                Simpan panduan saat terhubung ke internet agar bisa dibuka kembali tanpa sinyal.
-                Pilih bahaya seperti gempa, banjir atau kebakaran untuk melihat langkah keselamatan fisik dan pertolongan pertama.
-              </p>
-              <p className="text-sm sm:text-base text-fg-muted leading-relaxed">
-                Psychological First Aid (PFA) membantu pendamping mengenali kebutuhan anak,
-                mendengarkan tanpa memaksa dan menghubungkan keluarga dengan bantuan.
-                Gunakan daftar isi tas siaga, kartu titik kumpul dan direktori kontak darurat untuk persiapan keluarga.
-                Panggilan telepon memerlukan sinyal seluler.
-              </p>
-              <p className="text-sm text-fg-muted">
-                Bacaan lanjutan dari{" "}
-                <a className="underline text-fg-brand" href="https://www.bmkg.go.id/gempabumi/mitigasi/antisipasi-gempabumi">BMKG tentang antisipasi gempa</a>
-                {" "}dan{" "}
-                <a className="underline text-fg-brand" href="https://www.who.int/publications/i/item/9789241548205">WHO tentang PFA</a> (perlu internet).
-              </p>
+              )}
             </div>
 
-            {/* Readiness Controls */}
-            <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0 lg:w-80">
+            <h1
+              id="survival-heading"
+              className="font-display text-[28px] sm:text-[36px] leading-[1.2] font-bold tracking-[-0.02em] text-[#181C1C] text-balance"
+            >
+              Panduan Keselamatan Bencana Offline
+            </h1>
+
+            <p className="text-sm leading-relaxed text-[#3E4947] text-pretty">
+              Simpan panduan ini selagi ada sinyal agar langkah keselamatan
+              fisik dan Psychological First Aid (PFA) tetap bisa dibuka tanpa
+              internet.
+            </p>
+          </div>
+
+          {/* Clean Offline Action Pair */}
+          <div className="relative flex flex-col items-stretch sm:items-end gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={handleSyncOfflineBundle}
                 disabled={syncStatus === "loading"}
                 aria-busy={syncStatus === "loading"}
-                className={`inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 rounded-md bg-action hover:bg-action-hover disabled:bg-sunken disabled:text-neutral-400 text-white text-sm font-medium transition-colors ${focusRing}`}
+                className={`inline-flex min-h-11 items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#005C55] hover:bg-[#0F766E] disabled:opacity-60 text-white text-sm font-semibold transition-colors duration-150 cursor-pointer ${focusRing}`}
               >
-                <Download size={18} strokeWidth={1.75} aria-hidden="true" />
+                <span
+                  className="material-symbols-outlined text-[18px]"
+                  aria-hidden="true"
+                >
+                  download_for_offline
+                </span>
                 <span>
                   {syncStatus === "loading"
-                    ? "Menyimpan paket ke perangkat..."
+                    ? "Menyimpan paket…"
                     : syncMeta
                       ? "Perbarui Paket Offline"
-                      : "Simpan Paket Offline di Perangkat"}
+                      : "Simpan Paket Offline"}
                 </span>
               </button>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleDownloadStandaloneHtml}
-                  className={`inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-2 rounded-md bg-surface border border-line-strong hover:bg-sunken text-fg text-xs sm:text-sm font-medium transition-colors ${focusRing}`}
-                >
-                  <Download size={16} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Unduh HTML</span>
-                </button>
+              <div className="inline-flex items-center rounded-full bg-white border border-[#BDC9C6] overflow-hidden divide-x divide-[#BDC9C6]">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className={`inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-2 rounded-md bg-surface border border-line-strong hover:bg-sunken text-fg text-xs sm:text-sm font-medium transition-colors ${focusRing}`}
+                  className={`inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-[#181C1C] hover:bg-[#F1F4F3] transition-colors duration-150 cursor-pointer ${focusRing}`}
                 >
-                  <Printer size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <span
+                    className="material-symbols-outlined text-[18px] text-[#005C55]"
+                    aria-hidden="true"
+                  >
+                    print
+                  </span>
                   <span>Cetak</span>
                 </button>
-              </div>
-
-              {/* Status Feedback (Loading / Success / Error) */}
-              {syncStatus === "error" && syncError && (
-                <div
-                  role="alert"
-                  className="bg-surface border border-line border-l-4 border-l-danger rounded-md p-3 text-xs text-fg flex items-start gap-2"
-                >
-                  <AlertTriangle
-                    size={16}
-                    strokeWidth={1.75}
-                    className="text-danger shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {syncError} Gunakan tombol Unduh HTML sebagai salinan
-                    cadangan.
-                  </span>
-                </div>
-              )}
-
-              {syncStatus !== "error" && (
-                <div className="bg-sunken border border-line rounded-md px-3 py-2.5 text-xs text-fg-muted">
-                  {syncStatus === "success" && syncMeta ? (
-                    <span className="text-fg">
-                      Paket offline tersimpan ({syncMeta.cachedUrlsCount} aset)
-                      pada{" "}
-                      {new Date(syncMeta.lastSyncedAt).toLocaleTimeString(
-                        "id-ID",
-                        { hour: "2-digit", minute: "2-digit" },
-                      )}
-                      .
-                    </span>
-                  ) : syncMeta ? (
-                    <span>
-                      Terakhir disimpan offline:{" "}
-                      {new Date(syncMeta.lastSyncedAt).toLocaleString("id-ID", {
-                        day: "2-digit",
-                        month: "short",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                      .
-                    </span>
-                  ) : (
-                    <span>
-                      Tekan Simpan Paket Offline selagi ada sinyal agar halaman
-                      tetap terbuka saat internet mati total.
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-          </section>
-
-        {/* ================= ZONE 2: TRIAGE TABS & SEARCH ================= */}
-          <section
-            aria-label="Navigasi dan pencarian panduan darurat"
-            className="flex flex-col md:flex-row md:items-center justify-between gap-4"
-          >
-          <div
-            role="tablist"
-            aria-label="Kategori panduan keselamatan offline"
-            className="grid grid-cols-1 sm:flex sm:flex-wrap gap-1.5 sm:gap-2 bg-surface border border-line p-1.5 rounded-lg"
-          >
-            {(
-              [
-                {
-                  id: "physical" as const,
-                  label: "Keselamatan Fisik",
-                  icon: (
-                    <ShieldAlert
-                      size={16}
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  ),
-                },
-                {
-                  id: "psychological" as const,
-                  label: "Keselamatan Psikologis (PFA)",
-                  icon: (
-                    <HeartHandshake
-                      size={16}
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  ),
-                },
-                {
-                  id: "preparedness" as const,
-                  label: "Tas Siaga & Kontak Darurat",
-                  icon: (
-                    <Backpack size={16} strokeWidth={1.75} aria-hidden="true" />
-                  ),
-                },
-              ] as const
-            ).map((tab, idx) => {
-              const selected = activeTab === tab.id;
-              return (
                 <button
-                  key={tab.id}
-                  id={`tab-${tab.id}`}
-                  role="tab"
                   type="button"
-                  tabIndex={selected ? 0 : -1}
-                  aria-selected={selected}
-                  aria-controls={selected ? `panel-${tab.id}` : undefined}
-                  onClick={() => setActiveTab(tab.id)}
-                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-md text-sm font-medium transition-colors ${focusRing} ${
-                    selected
-                      ? "bg-action text-white"
-                      : "text-fg-muted hover:bg-sunken hover:text-fg"
-                  }`}
+                  onClick={handleDownloadStandaloneHtml}
+                  className={`inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-[#181C1C] hover:bg-[#F1F4F3] transition-colors duration-150 cursor-pointer ${focusRing}`}
                 >
-                  {tab.icon}
-                  <span>{tab.label}</span>
+                  <span
+                    className="material-symbols-outlined text-[18px] text-[#005C55]"
+                    aria-hidden="true"
+                  >
+                    download
+                  </span>
+                  <span>HTML</span>
                 </button>
-              );
-            })}
-          </div>
+              </div>
+            </div>
 
-          <div className="w-full md:w-80">
-            <label htmlFor="survival-search" className="sr-only">
-              Cari panduan keselamatan fisik atau psikologis
-            </label>
-            <div className="relative">
-              <Search
-                size={18}
-                strokeWidth={1.75}
-                className="text-fg-subtle absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            {syncStatus === "error" && syncError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-[14px] bg-[#FFDAD6] border border-[#BA1A1A] px-3.5 py-2.5 text-xs font-medium text-[#93000A] max-w-md"
+              >
+                <span
+                  className="material-symbols-outlined text-[16px] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                >
+                  warning
+                </span>
+                <span>
+                  {syncError} Gunakan tombol HTML sebagai salinan cadangan.
+                </span>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ================= ZONE 2: CATEGORY TABS, SEARCH & HAZARD CHIPS ================= */}
+        <section
+          aria-label="Navigasi dan pencarian panduan darurat"
+          className="flex flex-col gap-3"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div
+              role="tablist"
+              aria-label="Kategori panduan keselamatan offline"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {(
+                [
+                  {
+                    id: "physical" as const,
+                    label: "Keselamatan Fisik",
+                    icon: "health_and_safety",
+                  },
+                  {
+                    id: "psychological" as const,
+                    label: "Psikologis (PFA)",
+                    icon: "favorite",
+                  },
+                  {
+                    id: "preparedness" as const,
+                    label: "Tas Siaga & Kontak",
+                    icon: "backpack",
+                  },
+                ] as const
+              ).map((tab, idx) => {
+                const selected = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    id={`tab-${tab.id}`}
+                    role="tab"
+                    type="button"
+                    tabIndex={selected ? 0 : -1}
+                    aria-selected={selected}
+                    aria-controls={selected ? `panel-${tab.id}` : undefined}
+                    onClick={() => setActiveTab(tab.id)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                    className={`inline-flex min-h-10 items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors duration-150 cursor-pointer ${focusRing} ${
+                      selected
+                        ? "bg-[#005C55] text-white border border-[#005C55]"
+                        : "bg-white border border-[#BDC9C6] text-[#3E4947] hover:text-[#181C1C] hover:bg-[#F1F4F3]"
+                    }`}
+                  >
+                    <span
+                      className="material-symbols-outlined text-[18px]"
+                      aria-hidden="true"
+                    >
+                      {tab.icon}
+                    </span>
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="relative w-full lg:w-72">
+              <label htmlFor="survival-search" className="sr-only">
+                Cari panduan keselamatan fisik atau psikologis
+              </label>
+              <span
+                className="material-symbols-outlined text-[18px] text-[#3E4947] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
-              />
+              >
+                search
+              </span>
               <input
                 id="survival-search"
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari: gempa, luka bakar, panik..."
-                className={`w-full min-h-11 bg-surface border border-line-input rounded-md pl-10 pr-4 text-base sm:text-sm text-fg placeholder:text-fg-subtle ${focusRing}`}
+                className="w-full min-h-10 pl-10 pr-4 py-2 rounded-full bg-white border border-[#BDC9C6] text-base sm:text-xs text-[#181C1C] placeholder:text-[#6E7977] focus:border-[#005C55] focus:ring-2 focus:ring-[#C5E6E1] focus:outline-none transition-colors duration-150"
               />
             </div>
           </div>
-          </section>
 
-        {/* Search summary across both domains when filtering */}
-        {normalizedQuery && (
-          <div className="bg-tint border border-[var(--brand-200)] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
-            <p className="text-fg">
-              Hasil pencarian untuk <strong>{searchQuery}</strong>:{" "}
-              {filteredPhysicalGuides.length} panduan fisik dan{" "}
-              {filteredPsychScenarios.length} skenario psikologis.
-            </p>
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className={`min-h-11 px-3 rounded-md text-fg-brand font-medium hover:bg-surface transition-colors ${focusRing}`}
+          {/* Search summary across both domains when filtering */}
+          {normalizedQuery && (
+            <div className="bg-[#C5E6E1]/60 border border-[#005C55]/25 rounded-[18px] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+              <p className="text-[#181C1C]">
+                Hasil pencarian untuk <strong>{searchQuery}</strong>:{" "}
+                {filteredPhysicalGuides.length} panduan fisik dan{" "}
+                {filteredPsychScenarios.length} skenario psikologis.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className={`min-h-9 px-3.5 py-1.5 rounded-full bg-white border border-[#BDC9C6] text-[#005C55] text-xs font-semibold hover:bg-[#F1F4F3] transition-colors cursor-pointer ${focusRing}`}
+              >
+                Reset pencarian
+              </button>
+            </div>
+          )}
+
+          {/* Single-Row Concise Hazard Chips (Physical Tab) */}
+          {activeTab === "physical" && filteredPhysicalGuides.length > 0 && (
+            <div
+              className="flex flex-nowrap overflow-x-auto no-scrollbar pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:pb-0 sm:flex-wrap items-center gap-2"
+              role="group"
+              aria-label="Pilih situasi bencana atau pertolongan pertama"
             >
-              Reset pencarian
-            </button>
-          </div>
-        )}
+              {filteredPhysicalGuides.map((guide) => {
+                const isSelected = activePhysicalGuide.id === guide.id;
+                const chip = TOPIC_CHIP_META[guide.id];
+                return (
+                  <button
+                    key={guide.id}
+                    type="button"
+                    onClick={() => setSelectedTopicId(guide.id)}
+                    aria-pressed={isSelected}
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition-colors duration-150 cursor-pointer ${focusRing} ${
+                      isSelected
+                        ? "bg-[#C5E6E1] border-[#005C55] text-[#005C55]"
+                        : "bg-white border-[#BDC9C6] text-[#3E4947] hover:text-[#181C1C] hover:bg-[#F1F4F3]"
+                    }`}
+                  >
+                    <span
+                      className="material-symbols-outlined text-[16px]"
+                      aria-hidden="true"
+                    >
+                      {chip.icon}
+                    </span>
+                    <span>{chip.chipLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
         {/* ================= PANEL 1: KESELAMATAN FISIK ================= */}
         {activeTab === "physical" && (
@@ -587,173 +588,155 @@ export default function OfflineSurvival() {
             role="tabpanel"
             tabIndex={0}
             aria-labelledby="tab-physical"
-            className="space-y-6"
+            className="outline-none"
           >
             {filteredPhysicalGuides.length === 0 ? (
-              <div className="bg-surface border border-line rounded-lg p-8 text-center space-y-3">
-                <p className="text-base font-medium text-fg">
+              <div className="bg-white border border-[#BDC9C6] rounded-[24px] p-8 text-center shadow-sm flex flex-col items-center gap-3">
+                <p className="text-base font-semibold text-[#181C1C]">
                   Tidak ada panduan keselamatan fisik yang cocok dengan kata
                   kunci &quot;{searchQuery}&quot;.
                 </p>
-                <p className="text-sm text-fg-muted">
+                <p className="text-sm text-[#3E4947] max-w-md">
                   Coba kata kunci lain seperti gempa, tsunami, banjir, luka,
                   atau reset pencarian untuk melihat semua panduan.
                 </p>
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className={`inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-action hover:bg-action-hover text-white text-sm font-medium ${focusRing}`}
+                  className={`inline-flex min-h-11 items-center justify-center px-6 py-2.5 rounded-full bg-[#005C55] hover:bg-[#0F766E] text-white text-sm font-semibold transition-colors cursor-pointer ${focusRing}`}
                 >
                   Tampilkan semua panduan
                 </button>
               </div>
             ) : (
-              <>
-                {/* Disaster Topic Selector */}
-                <div
-                  className="flex flex-nowrap overflow-x-auto no-scrollbar pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:pb-0 sm:flex-wrap gap-2 sm:gap-2.5"
-                  role="group"
-                  aria-label="Pilih situasi bencana atau pertolongan pertama"
-                >
-                  {filteredPhysicalGuides.map((guide) => {
-                    const isSelected = activePhysicalGuide.id === guide.id;
-                    return (
-                      <button
-                        key={guide.id}
-                        type="button"
-                        onClick={() => setSelectedTopicId(guide.id)}
-                        aria-pressed={isSelected}
-                        className={`shrink-0 inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full border text-sm font-medium transition-colors ${focusRing} ${
-                          isSelected
-                            ? "bg-tint border-action text-fg-brand"
-                            : "bg-surface border-line-strong text-fg-muted hover:bg-sunken hover:text-fg"
-                        }`}
-                      >
-                        {TOPIC_ICONS[guide.id]}
-                        <span>{guide.title}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Left 8 Columns: Active Protocol */}
+                <article className="lg:col-span-8 bg-white border border-[#BDC9C6] rounded-[24px] p-6 sm:p-8 shadow-sm flex flex-col gap-6">
+                  <header className="flex flex-col gap-1.5 border-b border-[#BDC9C6] pb-4">
+                    <h2 className="font-display text-2xl sm:text-[28px] leading-[1.28] font-bold tracking-tight text-[#181C1C]">
+                      {activePhysicalGuide.title}
+                    </h2>
+                    <p className="text-sm leading-relaxed text-[#3E4947] text-pretty">
+                      {activePhysicalGuide.summary}
+                    </p>
+                  </header>
 
-                {/* Active Physical Guide Detail */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                  {/* Left: Immediate Steps & First Aid */}
-                  <div className="lg:col-span-8 space-y-6">
-                    <article className="bg-surface border border-line rounded-lg p-4 sm:p-6 lg:p-8 shadow-xs space-y-5 sm:space-y-6">
-                      <div className="space-y-2 border-b border-line pb-5">
-                        <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-fg-brand">
-                          {TOPIC_ICONS[activePhysicalGuide.id]}
-                          <span>Protokol Keselamatan Fisik</span>
-                        </div>
-                        <h2 className="text-xl sm:text-2xl font-semibold text-fg">
-                          {activePhysicalGuide.title}
-                        </h2>
-                        <p className="text-sm sm:text-base text-fg-muted leading-relaxed max-w-[65ch]">
-                          {activePhysicalGuide.summary}
-                        </p>
-                      </div>
+                  {/* Langkah Segera Saat Terjadi (Clean Numbered Rows) */}
+                  <div className="flex flex-col gap-2">
+                    <h3 className="text-base font-semibold text-[#181C1C]">
+                      Langkah Segera Saat Terjadi
+                    </h3>
 
-                      <div className="space-y-3">
-                        <h3 className="text-base font-semibold text-fg">
-                          Langkah Segera Saat Terjadi
-                        </h3>
-                        <ol className="space-y-3">
-                          {activePhysicalGuide.immediateSteps.map((step, i) => (
-                            <li
-                              key={i}
-                              className="flex items-start gap-3 bg-sunken border border-line rounded-md p-4"
-                            >
-                              <span className="w-7 h-7 rounded-full bg-action text-white text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                                {i + 1}
-                              </span>
-                              <span className="text-sm text-fg leading-relaxed max-w-[65ch]">
-                                {step}
-                              </span>
-                            </li>
-                          ))}
-                        </ol>
-                      </div>
-
-                      <div className="space-y-3 pt-2">
-                        <h3 className="text-base font-semibold text-fg">
-                          Penanganan Awal &amp; Pertolongan Pertama
-                        </h3>
-                        <ul className="space-y-2.5">
-                          {activePhysicalGuide.firstAidSteps.map((step, i) => (
-                            <li
-                              key={i}
-                              className="flex items-start gap-2.5 text-sm text-fg-muted leading-relaxed max-w-[65ch]"
-                            >
-                              <CheckCircle2
-                                size={18}
-                                strokeWidth={1.75}
-                                className="text-success shrink-0 mt-0.5"
-                                aria-hidden="true"
-                              />
-                              <span>{step}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </article>
+                    <ol className="divide-y divide-[#BDC9C6]">
+                      {activePhysicalGuide.immediateSteps.map((step, i) => (
+                        <li
+                          key={i}
+                          className="py-3 first:pt-2 last:pb-0 flex items-start gap-4"
+                        >
+                          <span className="w-7 h-7 rounded-full bg-[#005C55] text-white font-mono text-xs font-semibold flex items-center justify-center shrink-0 tabular-nums mt-0.5">
+                            {i + 1}
+                          </span>
+                          <p className="text-sm leading-relaxed text-[#181C1C] text-pretty">
+                            {step}
+                          </p>
+                        </li>
+                      ))}
+                    </ol>
                   </div>
 
-                  {/* Right: Safety Boundaries & Medical Red Flags */}
-                  <aside className="lg:col-span-4 space-y-6">
-                    <div className="bg-surface border border-line border-l-4 border-l-warning rounded-lg p-4 sm:p-6 shadow-xs space-y-3">
-                      <div className="flex items-center gap-2 text-warning font-semibold text-sm">
-                        <AlertTriangle
-                          size={18}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        <h3>Hal yang Harus Dihindari</h3>
-                      </div>
-                      <ul className="space-y-2.5">
-                        {activePhysicalGuide.avoidList.map((item, i) => (
-                          <li
-                            key={i}
-                            className="text-sm text-fg-muted leading-relaxed pl-3 border-l border-line-strong"
-                          >
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                  {/* Penanganan Awal & Pertolongan Pertama */}
+                  <div className="flex flex-col gap-3 pt-4 border-t border-[#BDC9C6]">
+                    <h3 className="text-base font-semibold text-[#181C1C]">
+                      Penanganan Awal &amp; Pertolongan Pertama
+                    </h3>
 
-                    <div className="bg-emphasis text-white rounded-lg p-4 sm:p-6 shadow-xs space-y-3">
-                      <div className="flex items-center gap-2 text-sm font-semibold">
-                        <Info size={18} strokeWidth={1.75} aria-hidden="true" />
-                        <h3>Kapan Segera Cari Bantuan Medis</h3>
-                      </div>
-                      <ul className="space-y-2.5">
-                        {activePhysicalGuide.seekHelpSigns.map((sign, i) => (
-                          <li
-                            key={i}
-                            className="text-sm text-white/90 leading-relaxed flex items-start gap-2"
+                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                      {activePhysicalGuide.firstAidSteps.map((step, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span
+                            className="material-symbols-outlined text-[18px] text-[#005C55] shrink-0 mt-0.5"
+                            aria-hidden="true"
                           >
-                            <span
-                              aria-hidden="true"
-                              className="w-1.5 h-1.5 rounded-full bg-white mt-2 shrink-0"
-                            />
-                            <span>{sign}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <div className="pt-2 border-t border-white/20">
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab("preparedness")}
-                          className={`inline-flex items-center justify-center w-full min-h-11 px-4 rounded-md bg-surface text-fg hover:bg-sunken text-sm font-medium transition-colors ${focusRing}`}
+                            check_circle
+                          </span>
+                          <p className="text-xs leading-relaxed text-[#3E4947] text-pretty">
+                            {step}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </article>
+
+                {/* Right 4 Columns: Warnings + Medical Emergency */}
+                <aside className="lg:col-span-4 flex flex-col gap-6">
+                  {/* Hal yang Harus Dihindari */}
+                  <article className="bg-white border border-[#C2410C] rounded-[24px] p-6 shadow-sm flex flex-col gap-3">
+                    <header className="flex items-center gap-2 text-[#C2410C]">
+                      <span
+                        className="material-symbols-outlined text-[20px]"
+                        aria-hidden="true"
+                      >
+                        warning
+                      </span>
+                      <h2 className="text-base font-semibold text-[#C2410C]">
+                        Hal yang Harus Dihindari
+                      </h2>
+                    </header>
+
+                    <ul className="flex flex-col gap-2 text-[#3E4947] list-disc pl-5">
+                      {activePhysicalGuide.avoidList.map((item, i) => (
+                        <li
+                          key={i}
+                          className="text-xs leading-relaxed text-pretty"
                         >
-                          Lihat Daftar Nomor Darurat
-                        </button>
-                      </div>
-                    </div>
-                  </aside>
-                </div>
-              </>
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+
+                  {/* Segera Cari Bantuan Medis */}
+                  <article className="bg-[#005C55] text-white rounded-[24px] p-6 shadow-sm flex flex-col gap-4">
+                    <header className="flex items-center gap-2">
+                      <span
+                        className="material-symbols-outlined text-[20px]"
+                        aria-hidden="true"
+                      >
+                        medical_services
+                      </span>
+                      <h2 className="text-base font-semibold text-white">
+                        Segera Cari Bantuan Medis
+                      </h2>
+                    </header>
+
+                    <ul className="flex flex-col gap-2 text-[#A3FAEF] list-disc pl-5">
+                      {activePhysicalGuide.seekHelpSigns.map((sign, i) => (
+                        <li
+                          key={i}
+                          className="text-xs leading-relaxed text-pretty"
+                        >
+                          {sign}
+                        </li>
+                      ))}
+                    </ul>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("preparedness")}
+                      className={`w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-white text-[#005C55] text-xs font-semibold hover:bg-[#F1F4F3] transition-colors duration-150 cursor-pointer ${focusRing}`}
+                    >
+                      <span
+                        className="material-symbols-outlined text-[18px]"
+                        aria-hidden="true"
+                      >
+                        call
+                      </span>
+                      <span>Lihat Daftar Nomor Darurat</span>
+                    </button>
+                  </article>
+                </aside>
+              </div>
             )}
           </section>
         )}
@@ -765,23 +748,54 @@ export default function OfflineSurvival() {
             role="tabpanel"
             tabIndex={0}
             aria-labelledby="tab-psychological"
-            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start outline-none"
           >
-            {/* Left Column: PFA Principles & Acute Stress Scenarios */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="rounded-lg border border-line bg-surface p-5">
-                <h2 className="text-xl font-semibold text-fg">Berlatih menemani lewat cerita</h2>
-                <p className="mt-2 text-base leading-relaxed text-fg-muted">Jelajahi cerita Roleplay Psikoedukasi untuk belajar mendengarkan, memberi pilihan, dan mencari bantuan pendamping. Bisa dimainkan tanpa sinyal setelah paket disimpan.</p>
-                <a href="/roleplay" className={`mt-4 inline-flex min-h-11 items-center justify-center rounded-md bg-action px-4 py-3 text-base font-semibold text-white hover:bg-action-hover ${focusRing}`}>Buka Roleplay Psikoedukasi</a>
+            {/* Left Column: Roleplay, Cultural Anchor, PFA Principles & Scenarios */}
+            <div className="lg:col-span-7 flex flex-col gap-6">
+              {/* Roleplay Offline Card */}
+              <div className="bg-white border border-[#BDC9C6] rounded-[24px] p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <span className="inline-flex w-fit items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#C5E6E1] text-[#005C55] text-xs font-semibold">
+                    <span
+                      className="material-symbols-outlined text-[14px]"
+                      aria-hidden="true"
+                    >
+                      theater_comedy
+                    </span>
+                    <span>Simulasi Offline</span>
+                  </span>
+                  <h2 className="font-display text-lg font-bold text-[#181C1C]">
+                    Berlatih menemani lewat cerita
+                  </h2>
+                  <p className="text-xs sm:text-sm leading-relaxed text-[#3E4947] text-pretty">
+                    Jelajahi cerita Roleplay Psikoedukasi untuk belajar
+                    mendengarkan, memberi pilihan, dan mencari bantuan
+                    pendamping. Bisa dimainkan tanpa sinyal setelah paket
+                    disimpan.
+                  </p>
+                </div>
+                <a
+                  href="/roleplay"
+                  className={`shrink-0 inline-flex min-h-11 items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#005C55] hover:bg-[#0F766E] text-white text-xs sm:text-sm font-semibold transition-colors ${focusRing}`}
+                >
+                  <span>Buka Roleplay</span>
+                  <span
+                    className="material-symbols-outlined text-[17px]"
+                    aria-hidden="true"
+                  >
+                    arrow_forward
+                  </span>
+                </a>
               </div>
+
               {/* Cultural Wisdom Anchor */}
-              <div className="bg-accent-50 border border-accent-200 rounded-lg p-5 space-y-1.5">
-                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-fg-accent">
+              <div className="bg-[#FEF3C7] border border-[#B45309]/30 rounded-[24px] p-5 flex flex-col gap-1.5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#78350F]">
                   {culture === "kalimantan"
                     ? "Penguat Budaya: Kearifan Handep Dayak"
                     : "Penguat Budaya: Kearifan Meuseuraya"}
                 </p>
-                <p className="text-sm text-fg leading-relaxed">
+                <p className="text-sm text-[#78350F] leading-relaxed text-pretty">
                   {culture === "kalimantan"
                     ? "Reaksi takut, gemetar, atau menangis setelah bencana adalah respon wajar tubuh untuk bertahan. Di bawah lindungan Betang, pelan-pelan kita pulih dan bangkit bersama."
                     : "Dalam kebersamaan Meuseuraya, rasa cemas tidak perlu dipikul sendirian. Menemani anak dengan tutur lembut adalah langkah awal pemulihan."}
@@ -789,52 +803,52 @@ export default function OfflineSurvival() {
               </div>
 
               {/* 3-Step PFA Guide */}
-              <div className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-5">
-                <div className="space-y-1">
-                  <h2 className="text-xl font-semibold text-fg">
+              <article className="bg-white border border-[#BDC9C6] rounded-[24px] p-6 sm:p-8 shadow-sm flex flex-col gap-5">
+                <header className="flex flex-col gap-1 border-b border-[#BDC9C6] pb-4">
+                  <h2 className="font-display text-xl font-bold text-[#181C1C]">
                     Pertolongan Pertama Psikologis (PFA): 3 Langkah
                   </h2>
-                  <p className="text-sm text-fg-muted">
+                  <p className="text-xs sm:text-sm text-[#3E4947]">
                     Panduan praktis untuk orang tua, relawan, guru, atau remaja
                     saat menenangkan diri dan mendampingi anak di situasi
                     darurat.
                   </p>
-                </div>
+                </header>
 
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   {PFA_PRINCIPLES.map((principle) => (
                     <div
                       key={principle.step}
-                      className="bg-sunken border border-line rounded-md p-4 space-y-2.5"
+                      className="bg-[#F1F4F3] rounded-[18px] p-4 sm:p-5 flex flex-col gap-2.5"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-action text-white text-xs font-semibold shrink-0">
+                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#005C55] text-white font-mono text-xs font-semibold shrink-0 tabular-nums">
                           {principle.step}
                         </span>
                         <div>
-                          <span className="text-xs font-semibold tracking-[0.06em] text-fg-brand uppercase">
+                          <span className="text-xs font-semibold tracking-wider text-[#005C55] uppercase">
                             {principle.code}
                           </span>
-                          <h3 className="text-base font-semibold text-fg">
+                          <h3 className="text-sm sm:text-base font-bold text-[#181C1C]">
                             {principle.title}
                           </h3>
                         </div>
                       </div>
-                      <p className="text-sm text-fg-muted leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#3E4947] leading-relaxed">
                         {principle.description}
                       </p>
-                      <ul className="space-y-1.5 pt-1">
+                      <ul className="flex flex-col gap-1.5 pt-1">
                         {principle.practicalActions.map((act, idx) => (
                           <li
                             key={idx}
-                            className="flex items-start gap-2 text-sm text-fg leading-relaxed"
+                            className="flex items-start gap-2 text-xs sm:text-sm text-[#181C1C] leading-relaxed"
                           >
-                            <CheckCircle2
-                              size={16}
-                              strokeWidth={1.75}
-                              className="text-success shrink-0 mt-1"
+                            <span
+                              className="material-symbols-outlined text-[17px] text-[#005C55] shrink-0 mt-0.5"
                               aria-hidden="true"
-                            />
+                            >
+                              check_circle
+                            </span>
                             <span>{act}</span>
                           </li>
                         ))}
@@ -842,43 +856,43 @@ export default function OfflineSurvival() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </article>
 
               {/* Acute Stress Scenarios Accordion */}
-              <div className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
-                <div className="space-y-1">
-                  <h2 className="text-xl font-semibold text-fg">
+              <article className="bg-white border border-[#BDC9C6] rounded-[24px] p-6 sm:p-8 shadow-sm flex flex-col gap-4">
+                <header className="flex flex-col gap-1">
+                  <h2 className="font-display text-xl font-bold text-[#181C1C]">
                     Penanganan Kondisi Psikologis Saat Darurat
                   </h2>
-                  <p className="text-sm text-fg-muted">
+                  <p className="text-xs sm:text-sm text-[#3E4947]">
                     Pilih kondisi yang sedang dialami untuk melihat langkah
                     penanganan mandiri dan cara mendampingi anak.
                   </p>
-                </div>
+                </header>
 
                 {filteredPsychScenarios.length === 0 ? (
-                  <div className="bg-sunken border border-line rounded-md p-6 text-center space-y-3">
-                    <p className="text-sm text-fg">
+                  <div className="bg-[#F1F4F3] rounded-[18px] p-6 text-center flex flex-col items-center gap-3">
+                    <p className="text-sm text-[#181C1C]">
                       Tidak ada skenario psikologis yang cocok dengan kata kunci
                       &quot;{searchQuery}&quot;.
                     </p>
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className={`min-h-11 px-4 rounded-md bg-action hover:bg-action-hover text-white text-sm font-medium ${focusRing}`}
+                      className={`min-h-11 px-5 rounded-full bg-[#005C55] hover:bg-[#0F766E] text-white text-sm font-semibold cursor-pointer ${focusRing}`}
                     >
                       Tampilkan semua skenario
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="flex flex-col gap-3">
                     {filteredPsychScenarios.map((sc) => {
                       const isOpen = expandedScenarioId === sc.id;
                       const panelId = `scenario-panel-${sc.id}`;
                       return (
                         <div
                           key={sc.id}
-                          className="border border-line rounded-md overflow-hidden"
+                          className="border border-[#BDC9C6] rounded-[18px] overflow-hidden"
                         >
                           <button
                             type="button"
@@ -887,73 +901,55 @@ export default function OfflineSurvival() {
                             onClick={() =>
                               setExpandedScenarioId(isOpen ? null : sc.id)
                             }
-                            className={`w-full min-h-11 px-4 py-3.5 bg-surface hover:bg-sunken flex items-center justify-between gap-3 text-left transition-colors ${focusRing}`}
+                            className={`w-full min-h-12 px-4 py-3.5 bg-white hover:bg-[#F1F4F3] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${focusRing}`}
                           >
-                            <span className="text-sm sm:text-base font-medium text-fg">
+                            <span className="text-sm font-semibold text-[#181C1C]">
                               {sc.title}
                             </span>
-                            <ChevronDown
-                              size={18}
-                              strokeWidth={1.75}
-                              className={`text-fg-muted shrink-0 transition-transform duration-200 ${
+                            <span
+                              className={`material-symbols-outlined text-[20px] text-[#3E4947] shrink-0 transition-transform duration-200 ${
                                 isOpen ? "rotate-180" : ""
                               }`}
                               aria-hidden="true"
-                            />
+                            >
+                              expand_more
+                            </span>
                           </button>
 
                           {isOpen && (
                             <div
                               id={panelId}
-                              className="px-4 pb-4 pt-2 bg-sunken border-t border-line space-y-4"
+                              className="px-4 pb-4 pt-3 bg-[#F1F4F3] border-t border-[#BDC9C6] flex flex-col gap-4"
                             >
-                              <p className="text-sm text-fg-muted leading-relaxed">
+                              <p className="text-xs sm:text-sm text-[#3E4947] leading-relaxed">
                                 {sc.situation}
                               </p>
 
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="bg-surface border border-line rounded-md p-4 space-y-2">
-                                  <h4 className="text-sm font-semibold text-fg">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                                <div className="bg-white border border-[#BDC9C6] rounded-[14px] p-4 flex flex-col gap-2">
+                                  <h4 className="text-xs font-bold uppercase tracking-wide text-[#005C55]">
                                     Untuk Diri Sendiri
                                   </h4>
-                                  <ul className="space-y-2">
+                                  <ul className="flex flex-col gap-2 list-disc pl-4 text-xs text-[#3E4947] leading-relaxed">
                                     {sc.forSelf.map((item, idx) => (
-                                      <li
-                                        key={idx}
-                                        className="text-sm text-fg-muted leading-relaxed flex items-start gap-2"
-                                      >
-                                        <span
-                                          aria-hidden="true"
-                                          className="w-1.5 h-1.5 rounded-full bg-action mt-2 shrink-0"
-                                        />
-                                        <span>{item}</span>
-                                      </li>
+                                      <li key={idx}>{item}</li>
                                     ))}
                                   </ul>
                                 </div>
 
-                                <div className="bg-surface border border-line rounded-md p-4 space-y-2">
-                                  <h4 className="text-sm font-semibold text-fg">
+                                <div className="bg-white border border-[#BDC9C6] rounded-[14px] p-4 flex flex-col gap-2">
+                                  <h4 className="text-xs font-bold uppercase tracking-wide text-[#005C55]">
                                     Saat Mendampingi Anak atau Teman
                                   </h4>
-                                  <ul className="space-y-2">
+                                  <ul className="flex flex-col gap-2 list-disc pl-4 text-xs text-[#3E4947] leading-relaxed">
                                     {sc.forChildOrPeer.map((item, idx) => (
-                                      <li
-                                        key={idx}
-                                        className="text-sm text-fg-muted leading-relaxed flex items-start gap-2"
-                                      >
-                                        <span
-                                          aria-hidden="true"
-                                          className="w-1.5 h-1.5 rounded-full bg-action mt-2 shrink-0"
-                                        />
-                                        <span>{item}</span>
-                                      </li>
+                                      <li key={idx}>{item}</li>
                                     ))}
                                   </ul>
                                 </div>
                               </div>
 
-                              <p className="text-xs text-fg-muted bg-accent-50 border border-accent-200 rounded-sm px-3 py-2">
+                              <p className="text-xs text-[#78350F] bg-[#FEF3C7] rounded-[12px] px-3.5 py-2.5 leading-relaxed">
                                 {culture === "kalimantan"
                                   ? sc.culturalNoteKalimantan
                                   : sc.culturalNoteAceh}
@@ -965,133 +961,138 @@ export default function OfflineSurvival() {
                     })}
                   </div>
                 )}
-              </div>
+              </article>
             </div>
 
             {/* Right Column: Interactive Offline Calming Tools */}
-            <aside className="lg:col-span-5 space-y-6">
+            <aside className="lg:col-span-5 flex flex-col gap-6">
               {/* Interactive 4-4-6 Breathing Tool */}
-              <div className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-fg-brand">
-                      <Wind size={15} strokeWidth={1.75} aria-hidden="true" />
+              <article className="bg-white border border-[#BDC9C6] rounded-[24px] p-6 shadow-sm flex flex-col gap-5">
+                <header className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col gap-1">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#005C55]">
+                      <span
+                        className="material-symbols-outlined text-[16px]"
+                        aria-hidden="true"
+                      >
+                        air
+                      </span>
                       <span>Latihan Napas Offline</span>
-                    </div>
-                    <h3 className="text-lg font-semibold text-fg">
+                    </span>
+                    <h3 className="font-display text-lg font-bold text-[#181C1C]">
                       Napas Tenang 4-4-6
                     </h3>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-tint text-fg-brand text-xs font-medium">
+                  <span className="px-3 py-1 rounded-full bg-[#C5E6E1] text-[#005C55] font-mono text-xs font-semibold tabular-nums">
                     Siklus: {breathCycles}
                   </span>
-                </div>
+                </header>
 
                 <div
                   aria-live="polite"
-                  className="bg-tint border border-[var(--brand-200)] rounded-lg p-5 text-center space-y-3"
+                  className="bg-[#D9E5E2] rounded-[18px] p-5 text-center flex flex-col gap-3"
                 >
-                  <p className="text-sm font-medium text-fg-brand">
+                  <p className="text-sm font-semibold text-[#005C55]">
                     {currentBreathPhase.label}
                   </p>
-                  <div className="text-4xl font-semibold text-fg tabular-nums">
+                  <div className="font-mono text-4xl font-bold text-[#181C1C] tabular-nums">
                     {breathRemaining} detik
                   </div>
-                  <div className="h-2 w-full bg-surface rounded-full overflow-hidden border border-line">
+                  <div className="h-2.5 w-full bg-white rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-action transition-all duration-300"
+                      className="h-full bg-[#005C55] rounded-full transition-all duration-300"
                       style={{ width: `${breathProgressPct}%` }}
                     />
                   </div>
-                  <p className="text-xs text-fg-muted">
+                  <p className="text-xs text-[#3E4947]">
                     Tarik 4 detik, tahan 4 detik, hembuskan perlahan 6 detik.
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-2.5">
                   <button
                     type="button"
                     onClick={() => setBreathRunning((r) => !r)}
-                    className={`flex-1 inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-md bg-action hover:bg-action-hover text-white text-sm font-medium transition-colors ${focusRing}`}
+                    className={`flex-1 inline-flex min-h-11 items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#005C55] hover:bg-[#0F766E] text-white text-sm font-semibold transition-colors cursor-pointer ${focusRing}`}
                   >
-                    {breathRunning ? (
-                      <>
-                        <Pause
-                          size={16}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        <span>Jeda Latihan</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play size={16} strokeWidth={1.75} aria-hidden="true" />
-                        <span>Mulai Napas Tenang</span>
-                      </>
-                    )}
+                    <span
+                      className="material-symbols-outlined text-[18px]"
+                      aria-hidden="true"
+                    >
+                      {breathRunning ? "pause" : "play_arrow"}
+                    </span>
+                    <span>
+                      {breathRunning ? "Jeda Latihan" : "Mulai Napas Tenang"}
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={handleResetBreathing}
-                    className={`inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-md bg-surface border border-line-strong hover:bg-sunken text-fg text-sm font-medium transition-colors ${focusRing}`}
+                    className={`inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-white border border-[#BDC9C6] hover:bg-[#F1F4F3] text-[#181C1C] text-sm font-semibold transition-colors cursor-pointer ${focusRing}`}
                   >
-                    <RotateCcw
-                      size={16}
-                      strokeWidth={1.75}
+                    <span
+                      className="material-symbols-outlined text-[18px] text-[#005C55]"
                       aria-hidden="true"
-                    />
+                    >
+                      refresh
+                    </span>
                     <span>Ulang</span>
                   </button>
                 </div>
-              </div>
+              </article>
 
               {/* Interactive 5-4-3-2-1 Grounding */}
-              <div className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-fg-brand">
-                      <Hand size={15} strokeWidth={1.75} aria-hidden="true" />
+              <article className="bg-white border border-[#BDC9C6] rounded-[24px] p-6 shadow-sm flex flex-col gap-4">
+                <header className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col gap-1">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#005C55]">
+                      <span
+                        className="material-symbols-outlined text-[16px]"
+                        aria-hidden="true"
+                      >
+                        pan_tool
+                      </span>
                       <span>Stabilisasi Emosi</span>
-                    </div>
-                    <h3 className="text-lg font-semibold text-fg">
+                    </span>
+                    <h3 className="font-display text-lg font-bold text-[#181C1C]">
                       Grounding Sensori 5-4-3-2-1
                     </h3>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-sunken text-fg-muted text-xs font-medium border border-line">
+                  <span className="px-3 py-1 rounded-full bg-[#F1F4F3] border border-[#BDC9C6] font-mono text-xs font-semibold text-[#181C1C] tabular-nums">
                     {groundingCompletedCount} / {GROUNDING_STEPS.length}
                   </span>
-                </div>
+                </header>
 
-                <p className="text-sm text-fg-muted">
+                <p className="text-xs sm:text-sm text-[#3E4947]">
                   Tandai setiap langkah secara perlahan untuk membantu pikiran
                   kembali hadir di tempat yang aman saat panik.
                 </p>
 
-                <div className="space-y-2.5">
+                <div className="flex flex-col gap-2.5">
                   {GROUNDING_STEPS.map((step, idx) => {
                     const checked = groundingDone[idx];
                     return (
                       <label
                         key={step.count}
-                        className={`flex items-start gap-3 min-h-11 p-3.5 rounded-md border cursor-pointer transition-colors ${
+                        className={`flex items-start gap-3 min-h-11 p-3.5 rounded-[16px] border cursor-pointer transition-colors ${
                           checked
-                            ? "bg-tint border-action"
-                            : "bg-surface border-line hover:bg-sunken"
+                            ? "bg-[#C5E6E1]/50 border-[#005C55]"
+                            : "bg-[#F1F4F3] border-transparent hover:border-[#BDC9C6]"
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleGroundingStep(idx)}
-                          className={`w-5 h-5 mt-0.5 accent-action rounded shrink-0 ${focusRing}`}
+                          className={`w-5 h-5 mt-0.5 accent-[#005C55] rounded shrink-0 ${focusRing}`}
                         />
-                        <div className="space-y-0.5 min-w-0">
-                          <div className="text-sm font-medium text-fg">
+                        <div className="flex flex-col gap-0.5 min-w-0">
+                          <span className="text-sm font-semibold text-[#181C1C]">
                             {step.count} {step.sense}: {step.prompt}
-                          </div>
-                          <div className="text-xs text-fg-muted">
+                          </span>
+                          <span className="text-xs text-[#3E4947]">
                             {step.example}
-                          </div>
+                          </span>
                         </div>
                       </label>
                     );
@@ -1099,8 +1100,8 @@ export default function OfflineSurvival() {
                 </div>
 
                 {groundingCompletedCount > 0 && (
-                  <div className="flex items-center justify-between pt-2 border-t border-line">
-                    <span className="text-xs text-fg-muted">
+                  <div className="flex items-center justify-between pt-3 border-t border-[#BDC9C6]">
+                    <span className="text-xs text-[#3E4947]">
                       {groundingCompletedCount === GROUNDING_STEPS.length
                         ? "Semua langkah selesai. Ambil satu napas tenang lagi."
                         : "Lanjutkan sesuai kenyamananmu."}
@@ -1110,29 +1111,47 @@ export default function OfflineSurvival() {
                       onClick={() =>
                         setGroundingDone(GROUNDING_STEPS.map(() => false))
                       }
-                      className={`min-h-11 px-3 rounded-md text-xs font-medium text-fg-brand hover:bg-tint ${focusRing}`}
+                      className={`min-h-9 px-3 rounded-full text-xs font-semibold text-[#005C55] hover:bg-[#C5E6E1]/50 cursor-pointer ${focusRing}`}
                     >
                       Reset
                     </button>
                   </div>
                 )}
-              </div>
+              </article>
 
               {/* Reminder for Human Help */}
-              <div className="bg-surface border border-line border-l-4 border-l-info rounded-lg p-5 space-y-2">
-                <h3 className="text-sm font-semibold text-fg">
-                  Butuh Pendampingan Manusia Segera?
-                </h3>
-                <p className="text-sm text-fg-muted leading-relaxed">
+              <article className="bg-[#FFDAD6] border border-[#BA1A1A] rounded-[24px] p-6 flex flex-col gap-3">
+                <header className="flex items-center gap-2 text-[#93000A]">
+                  <span
+                    className="material-symbols-outlined text-[20px]"
+                    aria-hidden="true"
+                  >
+                    support_agent
+                  </span>
+                  <h3 className="text-sm font-bold text-[#93000A]">
+                    Butuh Pendampingan Manusia Segera?
+                  </h3>
+                </header>
+                <p className="text-xs text-[#93000A] leading-relaxed">
                   Jika ada anak atau penyintas yang tampak sangat putus asa,
                   menyakiti diri, atau terpisah dari keluarga, segera laporkan
                   ke petugas posko terdekat atau hubungi{" "}
-                  <strong className="text-fg">
-                    119 ekstensi 8 (Healing119)
-                  </strong>{" "}
-                  bila sinyal seluler tersedia.
+                  <strong>119 ekstensi 8 (Healing119)</strong> bila sinyal
+                  seluler tersedia.
                 </p>
-              </div>
+                <a
+                  href="tel:119"
+                  className={`w-fit inline-flex min-h-10 items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#BA1A1A] text-white text-xs font-semibold hover:opacity-90 transition-opacity ${focusRing}`}
+                >
+                  <span
+                    className="material-symbols-outlined text-[16px]"
+                    aria-hidden="true"
+                  >
+                    call
+                  </span>
+                  <span>Hubungi 119</span>
+                </a>
+              </article>
             </aside>
           </section>
         )}
@@ -1144,59 +1163,61 @@ export default function OfflineSurvival() {
             role="tabpanel"
             tabIndex={0}
             aria-labelledby="tab-preparedness"
-            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start outline-none"
           >
             {/* Left: Go-Bag Checklist */}
-            <div className="lg:col-span-6 bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <h2 className="text-xl font-semibold text-fg">
+            <article className="lg:col-span-6 bg-white border border-[#BDC9C6] rounded-[24px] p-6 sm:p-8 shadow-sm flex flex-col gap-5">
+              <header className="flex items-start justify-between gap-3">
+                <div className="flex flex-col gap-1">
+                  <h2 className="font-display text-xl font-bold text-[#181C1C]">
                     Checklist Tas Siaga Bencana
                   </h2>
-                  <p className="text-sm text-fg-muted">
+                  <p className="text-xs sm:text-sm text-[#3E4947]">
                     Tersimpan otomatis di perangkat ini tanpa perlu akun.
                   </p>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-tint text-fg-brand text-xs font-semibold shrink-0">
+                <span className="px-3 py-1 rounded-full bg-[#C5E6E1] text-[#005C55] font-mono text-xs font-semibold shrink-0 tabular-nums">
                   {goBagCompletedCount} / {GO_BAG_ITEMS.length} siap
                 </span>
-              </div>
+              </header>
 
               <div>
-                <div className="h-2 w-full bg-neutral-100 rounded-full overflow-hidden">
+                <div className="h-2.5 w-full bg-[#EBEFED] rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-[var(--brand-500)] transition-all duration-300"
+                    className="h-full bg-[#005C55] rounded-full transition-all duration-300"
                     style={{ width: `${goBagProgressPct}%` }}
                   />
                 </div>
-                <p className="text-xs text-fg-subtle mt-2">
+                <p className="font-mono text-xs text-[#3E4947] mt-2 tabular-nums">
                   Kesiapan perlengkapan: {goBagProgressPct}%
                 </p>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="flex flex-col gap-2.5">
                 {GO_BAG_ITEMS.map((item) => {
                   const checked = !!goBagChecked[item.id];
                   return (
                     <label
                       key={item.id}
-                      className={`flex items-start gap-3 min-h-11 p-3.5 rounded-md border cursor-pointer transition-colors ${
+                      className={`flex items-start gap-3 min-h-11 p-3.5 rounded-[16px] border cursor-pointer transition-colors ${
                         checked
-                          ? "bg-tint border-action"
-                          : "bg-surface border-line hover:bg-sunken"
+                          ? "bg-[#C5E6E1]/50 border-[#005C55]"
+                          : "bg-[#F1F4F3] border-transparent hover:border-[#BDC9C6]"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleGoBagItem(item.id)}
-                        className={`w-5 h-5 mt-0.5 accent-action rounded shrink-0 ${focusRing}`}
+                        className={`w-5 h-5 mt-0.5 accent-[#005C55] rounded shrink-0 ${focusRing}`}
                       />
-                      <div className="space-y-0.5 min-w-0">
-                        <div className="text-sm font-medium text-fg">
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <span className="text-sm font-semibold text-[#181C1C]">
                           {item.label}
-                        </div>
-                        <div className="text-xs text-fg-muted">{item.note}</div>
+                        </span>
+                        <span className="text-xs text-[#3E4947]">
+                          {item.note}
+                        </span>
                       </div>
                     </label>
                   );
@@ -1204,46 +1225,50 @@ export default function OfflineSurvival() {
               </div>
 
               {goBagCompletedCount > 0 && (
-                <div className="pt-2 border-t border-line flex justify-end">
+                <div className="pt-3 border-t border-[#BDC9C6] flex justify-end">
                   <button
                     type="button"
                     onClick={resetGoBagChecklist}
-                    className={`min-h-11 px-4 rounded-md text-sm font-medium text-fg-brand hover:bg-tint ${focusRing}`}
+                    className={`min-h-10 px-4 rounded-full border border-[#BDC9C6] text-xs font-semibold text-[#005C55] hover:bg-[#F1F4F3] cursor-pointer ${focusRing}`}
                   >
                     Kosongkan checklist
                   </button>
                 </div>
               )}
-            </div>
+            </article>
 
             {/* Right: Local Family Safety Card + Official Emergency Numbers */}
-            <div className="lg:col-span-6 space-y-6">
+            <div className="lg:col-span-6 flex flex-col gap-6">
               {/* Local Safety Card (Client-Only LocalStorage) */}
-              <div className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
-                <div className="space-y-1">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-tint text-fg-brand text-xs font-medium">
-                    <CheckCircle2
-                      size={13}
-                      strokeWidth={1.75}
+              <article className="bg-white border border-[#BDC9C6] rounded-[24px] p-6 sm:p-8 shadow-sm flex flex-col gap-5">
+                <header className="flex flex-col gap-1.5">
+                  <span className="inline-flex w-fit items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCFCE7] text-[#14532D] text-xs font-semibold">
+                    <span
+                      className="material-symbols-outlined text-[15px]"
                       aria-hidden="true"
-                    />
+                    >
+                      shield_lock
+                    </span>
                     <span>Penyimpanan Lokal Perangkat</span>
-                  </div>
-                  <h2 className="text-xl font-semibold text-fg">
+                  </span>
+                  <h2 className="font-display text-xl font-bold text-[#181C1C]">
                     Kartu Keselamatan Keluarga (Offline)
                   </h2>
-                  <p className="text-sm text-fg-muted">
+                  <p className="text-xs sm:text-sm text-[#3E4947]">
                     Catat titik kumpul dan kontak wali di perangkat ini agar
                     mudah ditunjukkan saat darurat. Data tidak dikirim ke server
                     mana pun.
                   </p>
-                </div>
+                </header>
 
-                <form onSubmit={handleSaveSafetyCard} className="space-y-4">
-                  <div className="space-y-1.5">
+                <form
+                  onSubmit={handleSaveSafetyCard}
+                  className="flex flex-col gap-4"
+                >
+                  <div className="flex flex-col gap-1.5">
                     <label
                       htmlFor="card-owner-name"
-                      className="block text-sm font-medium text-fg"
+                      className="text-xs font-semibold text-[#181C1C]"
                     >
                       Nama Anak atau Pemilik Perangkat
                     </label>
@@ -1258,14 +1283,14 @@ export default function OfflineSurvival() {
                         }))
                       }
                       placeholder="Nama lengkap atau nama panggilan"
-                      className={`w-full min-h-11 bg-surface border border-line-input rounded-md px-4 text-base sm:text-sm text-fg placeholder:text-fg-subtle ${focusRing}`}
+                      className={inputBaseClass}
                     />
                   </div>
 
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <label
                       htmlFor="card-meeting-point"
-                      className="block text-sm font-medium text-fg"
+                      className="text-xs font-semibold text-[#181C1C]"
                     >
                       Titik Kumpul Keluarga yang Disepakati
                     </label>
@@ -1280,14 +1305,14 @@ export default function OfflineSurvival() {
                         }))
                       }
                       placeholder="Contoh: Lapangan Balai Desa / Halaman Masjid"
-                      className={`w-full min-h-11 bg-surface border border-line-input rounded-md px-4 text-base sm:text-sm text-fg placeholder:text-fg-subtle ${focusRing}`}
+                      className={inputBaseClass}
                     />
                   </div>
 
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <label
                       htmlFor="card-guardian-contact"
-                      className="block text-sm font-medium text-fg"
+                      className="text-xs font-semibold text-[#181C1C]"
                     >
                       Nama &amp; Nomor Telepon Wali / Orang Dewasa Tepercaya
                     </label>
@@ -1302,14 +1327,14 @@ export default function OfflineSurvival() {
                         }))
                       }
                       placeholder="Contoh: Ibu / Wali - 08xx-xxxx-xxxx"
-                      className={`w-full min-h-11 bg-surface border border-line-input rounded-md px-4 text-base sm:text-sm text-fg placeholder:text-fg-subtle ${focusRing}`}
+                      className={inputBaseClass}
                     />
                   </div>
 
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <label
                       htmlFor="card-medical-notes"
-                      className="block text-sm font-medium text-fg"
+                      className="text-xs font-semibold text-[#181C1C]"
                     >
                       Catatan Medis, Alergi, atau Obat Rutin
                     </label>
@@ -1324,30 +1349,36 @@ export default function OfflineSurvival() {
                         }))
                       }
                       placeholder="Contoh: Golongan darah O, asma (bawa inhaler)"
-                      className={`w-full bg-surface border border-line-input rounded-md p-3.5 text-base sm:text-sm text-fg placeholder:text-fg-subtle ${focusRing}`}
+                      className={inputBaseClass}
                     />
                   </div>
 
-                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pt-1">
                     <button
                       type="submit"
-                      className={`relative overflow-hidden w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-5 rounded-md bg-action hover:bg-action-hover text-white text-sm font-medium transition-colors ${focusRing}`}
+                      className={`w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#005C55] hover:bg-[#0F766E] text-white text-sm font-semibold transition-colors cursor-pointer ${focusRing}`}
                     >
-                      <CultureOrnamentLayer />
-                      <span className="relative z-10">Simpan di Perangkat</span>
+                      <span
+                        className="material-symbols-outlined text-[18px]"
+                        aria-hidden="true"
+                      >
+                        save
+                      </span>
+                      <span>Simpan di Perangkat</span>
                     </button>
 
                     {!confirmClearCard ? (
                       <button
                         type="button"
                         onClick={() => setConfirmClearCard(true)}
-                        className={`inline-flex items-center gap-1.5 min-h-11 px-3 rounded-md text-sm font-medium text-fg-muted hover:text-danger hover:bg-sunken transition-colors ${focusRing}`}
+                        className={`inline-flex min-h-11 items-center justify-center gap-1.5 px-4 rounded-full text-xs font-semibold text-[#3E4947] hover:text-[#BA1A1A] hover:bg-[#FFDAD6]/40 transition-colors cursor-pointer ${focusRing}`}
                       >
-                        <Trash2
-                          size={16}
-                          strokeWidth={1.75}
+                        <span
+                          className="material-symbols-outlined text-[17px]"
                           aria-hidden="true"
-                        />
+                        >
+                          delete
+                        </span>
                         <span>Hapus Data Lokal</span>
                       </button>
                     ) : (
@@ -1355,14 +1386,14 @@ export default function OfflineSurvival() {
                         <button
                           type="button"
                           onClick={handleClearSafetyCard}
-                          className={`min-h-11 px-3.5 rounded-md bg-danger text-white text-xs font-medium ${focusRing}`}
+                          className={`min-h-10 px-4 rounded-full bg-[#BA1A1A] text-white text-xs font-semibold cursor-pointer ${focusRing}`}
                         >
                           Ya, hapus data
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmClearCard(false)}
-                          className={`min-h-11 px-3 rounded-md border border-line-strong bg-surface text-fg text-xs font-medium ${focusRing}`}
+                          className={`min-h-10 px-4 rounded-full border border-[#BDC9C6] bg-white text-[#181C1C] text-xs font-semibold cursor-pointer ${focusRing}`}
                         >
                           Batal
                         </button>
@@ -1373,105 +1404,157 @@ export default function OfflineSurvival() {
                   {cardFeedback && (
                     <p
                       role="status"
-                      className="text-xs text-success font-medium bg-tint border border-[var(--brand-200)] rounded-md px-3 py-2"
+                      className="text-xs text-[#14532D] font-semibold bg-[#DCFCE7] rounded-[14px] px-4 py-2.5"
                     >
                       {cardFeedback}
                     </p>
                   )}
                 </form>
-              </div>
+              </article>
 
               {/* Official Emergency Directory */}
-              <div className="bg-surface border border-line rounded-lg p-4 sm:p-6 shadow-xs space-y-4">
-                <div className="space-y-1">
-                  <h2 className="text-xl font-semibold text-fg">
+              <article className="bg-white border border-[#BDC9C6] rounded-[24px] p-6 sm:p-8 shadow-sm flex flex-col gap-4">
+                <header className="flex flex-col gap-1">
+                  <h2 className="font-display text-xl font-bold text-[#181C1C]">
                     Nomor Darurat Resmi Indonesia
                   </h2>
-                  <p className="text-sm text-fg-muted">
+                  <p className="text-xs sm:text-sm text-[#3E4947]">
                     Panggilan suara tetap memerlukan sinyal seluler lokal. Jika
                     jaringan terputus total, segera datangi posko resmi,
                     puskesmas, atau orang dewasa tepercaya di sekitar.
                   </p>
-                </div>
+                </header>
 
-                <div className="divide-y divide-line border border-line rounded-md">
+                <div className="divide-y divide-[#BDC9C6] border border-[#BDC9C6] rounded-[18px] overflow-hidden">
                   {EMERGENCY_NUMBERS.map((item) => (
                     <div
                       key={item.number}
-                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white"
                     >
-                      <div className="space-y-1 min-w-0">
+                      <div className="flex flex-col gap-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-base font-semibold text-fg">
+                          <span className="font-mono text-base font-bold text-[#181C1C] tabular-nums">
                             {item.number}
                           </span>
-                          <span className="text-xs font-medium px-2 py-0.5 rounded-sm bg-sunken text-fg-muted border border-line">
+                          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#F1F4F3] text-[#3E4947] border border-[#BDC9C6]">
                             {item.scope}
                           </span>
                         </div>
-                        <div className="text-sm font-medium text-fg-brand">
+                        <div className="text-sm font-semibold text-[#005C55]">
                           {item.agency}
                         </div>
-                        <p className="text-xs text-fg-muted leading-relaxed">
+                        <p className="text-xs text-[#3E4947] leading-relaxed">
                           {item.note}
                         </p>
                       </div>
 
                       <a
                         href={item.dialHref}
-                        className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-md bg-action hover:bg-action-hover text-white sm:bg-surface sm:border sm:border-line-strong sm:hover:bg-sunken sm:text-fg text-sm font-semibold sm:font-medium shrink-0 transition-colors ${focusRing}`}
+                        className={`w-full sm:w-auto inline-flex min-h-10 items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#005C55] hover:bg-[#0F766E] text-white text-xs font-semibold shrink-0 transition-colors ${focusRing}`}
                       >
-                        <Phone
-                          size={15}
-                          strokeWidth={1.75}
+                        <span
+                          className="material-symbols-outlined text-[16px]"
                           aria-hidden="true"
-                        />
+                        >
+                          call
+                        </span>
                         <span>Panggil {item.number}</span>
                       </a>
                     </div>
                   ))}
                 </div>
-              </div>
+              </article>
             </div>
           </section>
         )}
 
-        {/* Quick links to standalone offline-capable games */}
-          <section
-            aria-label="Akses cepat modul relaksasi dan kesiapsiagaan"
-            className="bg-surface border border-line rounded-lg p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-          >
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-fg">
+        {/* Quick Links & External References Bento Bar */}
+        <section
+          aria-label="Akses cepat modul relaksasi dan bacaan lanjutan"
+          className="bg-white border border-[#BDC9C6] rounded-[24px] px-6 py-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+        >
+          <div className="flex flex-col gap-1">
+            <h2 className="text-sm font-bold text-[#181C1C]">
               Akses Modul Pendukung Tanpa Login
             </h2>
-            <p className="text-sm text-fg-muted">
-              Modul latihan napas dan simulasi tas siaga juga dapat dijalankan
-              secara mandiri di peramban setelah paket offline disimpan.
+            <p className="text-xs text-[#3E4947]">
+              Latihan napas &amp; simulasi tas siaga tetap berjalan offline
+              setelah paket disimpan. Referensi:{" "}
+              <a
+                className="underline text-[#005C55] font-medium hover:text-[#0F766E]"
+                href="https://www.bmkg.go.id/gempabumi/mitigasi/antisipasi-gempabumi"
+                target="_blank"
+                rel="noreferrer"
+              >
+                BMKG
+              </a>{" "}
+              &amp;{" "}
+              <a
+                className="underline text-[#005C55] font-medium hover:text-[#0F766E]"
+                href="https://www.who.int/publications/i/item/9789241548205"
+                target="_blank"
+                rel="noreferrer"
+              >
+                WHO PFA
+              </a>{" "}
+              (perlu internet).
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <a
               href="/game-breath"
-              className={`w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-surface border border-line-strong hover:bg-sunken text-fg text-sm font-medium transition-colors ${focusRing}`}
+              className={`inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-full bg-[#F1F4F3] border border-[#BDC9C6] hover:bg-[#EBEFED] text-[#181C1C] text-xs font-semibold transition-colors ${focusRing}`}
             >
               Latihan Napas Tenang
             </a>
             <a
               href="/game-healing"
-              className={`w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-surface border border-line-strong hover:bg-sunken text-fg text-sm font-medium transition-colors ${focusRing}`}
+              className={`inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-full bg-[#F1F4F3] border border-[#BDC9C6] hover:bg-[#EBEFED] text-[#181C1C] text-xs font-semibold transition-colors ${focusRing}`}
             >
               Simulasi Tas Siaga
             </a>
             <Link
               href="/dashboard"
-              className={`w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-tint hover:bg-[var(--brand-100)] text-fg-brand text-sm font-medium transition-colors ${focusRing}`}
+              className={`inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-full bg-[#C5E6E1] hover:bg-[#b2ddd6] text-[#005C55] text-xs font-semibold transition-colors ${focusRing}`}
             >
               Ke Dashboard
             </Link>
           </div>
-          </section>
-      </div>
-    </main>
+        </section>
+      </main>
+
+      {/* App Shell Footer */}
+      <footer className="w-full bg-white border-t border-[#BDC9C6] mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-4 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-[#3E4947]">
+          <p>
+            ©{new Date().getFullYear()} PERMATA Nusantara. Seluruh Hak Cipta
+            Dilindungi.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 font-medium">
+            <Link
+              href="/jurnal"
+              className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#181C1C] transition-colors"
+            >
+              AI Jurnal Hikmah
+            </Link>
+            <Link
+              href="/dashboard#pohon-harapan"
+              className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#181C1C] transition-colors"
+            >
+              Pohon Harapan
+            </Link>
+            <a
+              href="tel:119"
+              className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#181C1C] transition-colors"
+            >
+              SafeConnect 119
+            </a>
+          </div>
+          <p className="text-center md:text-right">
+            Kepatuhan Perlindungan Data Pribadi Anak (UU PDP No. 27/2022)
+          </p>
+        </div>
+      </footer>
+    </div>
   );
 }
