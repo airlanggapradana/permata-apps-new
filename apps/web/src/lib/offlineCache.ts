@@ -41,7 +41,7 @@ export function collectRuntimeAssetUrls(): string[] {
     "/",
     "/dashboard",
     "/manifest.webmanifest",
-    "/permata-logo.webp",
+    "/permata.png",
     "/icon.png",
     "/tokens.css",
     "/Breathing.html",

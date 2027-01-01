@@ -46,6 +46,18 @@ export const metadata: Metadata = {
     "pertumbuhan pascatrauma",
   ],
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      {
+        url: "/permata.png",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        url: "/icon-dark.png",
+        media: "(prefers-color-scheme: dark)",
+      },
+    ],
+  },
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

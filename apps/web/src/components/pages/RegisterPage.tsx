@@ -189,7 +189,7 @@ export default function RegisterPage() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/permata-logo.webp"
+              src="/permata.png"
               alt="Logo PERMATA"
               width={40}
               height={40}

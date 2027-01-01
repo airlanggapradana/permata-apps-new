@@ -26,7 +26,7 @@ export default function PageTransitionOverlay({ exiting }: { exiting: boolean })
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/permata-logo.webp"
+            src="/permata.png"
             alt=""
             width={128}
             height={128}

@@ -11,7 +11,7 @@ export function JsonLd({ siteUrl = getSiteUrl() }: { siteUrl?: string }) {
         "@id": `${siteUrl}/#organization`,
         name: "PERMATA Nusantara",
         url: siteUrl,
-        logo: `${siteUrl}/permata-logo.webp`,
+        logo: `${siteUrl}/permata.png`,
       },
       {
         "@type": "WebSite",

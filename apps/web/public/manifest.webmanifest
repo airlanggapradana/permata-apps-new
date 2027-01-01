@@ -15,9 +15,9 @@
       "type": "image/png"
     },
     {
-      "src": "/permata-logo.webp",
+      "src": "/permata.png",
       "sizes": "1024x1024",
-      "type": "image/webp"
+      "type": "image/png"
     }
   ]
 }

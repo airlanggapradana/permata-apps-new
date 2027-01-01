@@ -1635,7 +1635,7 @@ ${buildPersonaGreeting(persona)}`,
               <div className="flex items-center gap-2.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/permata-logo.webp"
+                  src="/permata.png"
                   alt="Logo PERMATA"
                   width={36}
                   height={36}

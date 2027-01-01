@@ -2024,7 +2024,7 @@ function LocationTransition({
         <div className="pm-loc-item pm-loc-logo" style={idx(0)}>
           <span className="pm-loc-ring" aria-hidden="true" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/permata-logo.webp" alt="" width={72} height={72} />
+          <img src="/permata.png" alt="" width={72} height={72} />
         </div>
         <p className="pm-loc-item pm-loc-brand" style={idx(1)}>
           PERMATA
@@ -3104,7 +3104,7 @@ export default function LandingPage() {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/permata-logo.webp"
+                    src="/permata.png"
                     loading="lazy"
                     alt=""
                     width={40}
