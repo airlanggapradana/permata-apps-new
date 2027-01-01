@@ -803,24 +803,24 @@ const sharePct = (n: number, total: number) =>
     maximumFractionDigits: 1,
   });
 
-const AUDIENCES: { icon: IconName; title: string; desc: string }[] = [
+const AUDIENCES: { materialIcon: string; title: string; desc: string }[] = [
   {
-    icon: "smile",
+    materialIcon: "sentiment_satisfied",
     title: "Untuk anak",
     desc: "Belajar kesiapsiagaan lewat simulasi game yang seru, latihan olah napas penenang, dan teman curhat AI tanpa rasa takut.",
   },
   {
-    icon: "home",
+    materialIcon: "home",
     title: "Untuk orang tua",
     desc: "Membuat Paspor Keselamatan keluarga seperti titik kumpul & kontak darurat serta memantau kestabilan emosi anak di rumah/tenda.",
   },
   {
-    icon: "landmark",
+    materialIcon: "account_balance",
     title: "Untuk guru & sekolah",
     desc: "Materi psikoedukasi terstruktur dan simulasi evakuasi mandiri di kelas guna membangun sekolah tanggap bencana.",
   },
   {
-    icon: "users",
+    materialIcon: "groups",
     title: "Untuk relawan & posko",
     desc: "Panduan PFA lapangan, triase cepat kondisi psikologis anak, dan panduan menu dapur darurat penstabil suasana hati.",
   },
@@ -1365,9 +1365,55 @@ html { scrollbar-gutter: stable; }
 /* Ikon di dalam kotak: melayang tipis */
 .pm-ico { animation: pm-ico-bob 5s ease-in-out infinite; animation-delay: calc(var(--d, 0ms) * -2); }
 
-/* Tentang: cincin tipis memudar keluar dari kotak ikon */
-#about .pm-tile::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0;
-  border: 1px solid color-mix(in srgb, var(--brand-600) 55%, transparent); animation: pm-halo 5.5s ease-out infinite; animation-delay: calc(var(--d, 0ms) * -5); }
+/* Tentang PERMATA: palet Stitch (default Aceh) & adaptasi budaya Kalimantan + pola geometris sudut halus */
+#about {
+  --about-bg: #F7FAF8;
+  --about-surface: #FFFFFF;
+  --about-fg: #181C1C;
+  --about-muted: #3E4947;
+  --about-border: #BDC9C6;
+  --about-primary: #005C55;
+  --about-badge-bg: #C5E6E1;
+  --about-card-shadow: 0 1px 2px rgba(24, 28, 28, 0.05);
+  --about-card-shadow-hover: 0 14px 28px -14px rgba(0, 92, 85, 0.22);
+}
+[data-culture="kalimantan"] #about {
+  --about-bg: var(--canvas);
+  --about-surface: #FFFFFF;
+  --about-fg: #1F1A17;
+  --about-muted: #4A423C;
+  --about-border: #D9CBB5;
+  --about-primary: var(--brand-600);
+  --about-badge-bg: var(--brand-100);
+  --about-card-shadow: 0 1px 2px rgba(31, 26, 23, 0.05);
+  --about-card-shadow-hover: 0 14px 28px -14px rgba(166, 43, 31, 0.22);
+}
+#about::before,
+#about::after {
+  content: "";
+  position: absolute;
+  width: 50%;
+  height: 24rem;
+  pointer-events: none;
+  opacity: 0.8;
+  background-image: url("/images/about-pattern.webp");
+  background-size: 420px auto;
+  background-repeat: repeat;
+  mix-blend-mode: multiply;
+  z-index: 0;
+}
+#about::before {
+  top: 0;
+  right: 0;
+  -webkit-mask-image: radial-gradient(ellipse at top right, black 25%, transparent 72%);
+  mask-image: radial-gradient(ellipse at top right, black 25%, transparent 72%);
+}
+#about::after {
+  bottom: 0;
+  left: 0;
+  -webkit-mask-image: radial-gradient(ellipse at bottom left, black 25%, transparent 72%);
+  mask-image: radial-gradient(ellipse at bottom left, black 25%, transparent 72%);
+}
 
 /* Fase bencana: cincin di lencana nomor, titik cahaya di konektor, angka latar bernapas */
 .pm-badge::after { content: ""; position: absolute; inset: 0; border-radius: 999px; pointer-events: none; opacity: 0;
@@ -1666,7 +1712,7 @@ html { scrollbar-gutter: stable; }
   .pm-game-in { opacity: 1 !important; transform: none !important; transition: none !important; }
   .pm-gico { animation: none !important; }
   .pm-sim-in, .pm-sim-card { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .pm-swap-text, #about .pm-tile::after { animation: none !important; }
+  .pm-swap-text { animation: none !important; }
   .pm-hz-l { transform: none !important; }
   .pm-hz-spot { display: none; }
   .pm-pop { opacity: 1 !important; transform: none !important; transition: none !important; }
@@ -2626,42 +2672,53 @@ export default function LandingPage() {
         {/* Semua section setelah hero: naik menimpa hero seperti halaman baru */}
         <div>
           {/* BEGIN: Tentang */}
-          <section className="pm-page bg-white border-b border-slate-100" id="about">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <section
+            className="pm-page relative overflow-hidden bg-[var(--about-bg)] border-b border-[var(--about-border)]/40"
+            id="about"
+            aria-labelledby="ekosistem-heading"
+          >
+            <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6">
               <div
                 ref={aboutRef}
                 data-show={aboutShow}
-                className="pm-flow grid grid-cols-1 lg:grid-cols-12 gap-10 items-center"
+                className="pm-flow grid grid-cols-1 lg:grid-cols-12 items-center gap-8"
               >
-                <div className="pm-flow-head lg:col-span-6 space-y-4">
-                  <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-tight">
-                    Aplikasi Ekosistem Resiliensi Anak
-                  </h2>
-                  <Collapse label="Baca selengkapnya" clamp>
-                    <p className="text-base text-slate-600 leading-relaxed">
-                      Di daerah rawan bencana, trauma pada anak kerap terlambat
-                      ditangani karena keterbatasan psikolog dan minimnya sinyal
-                      internet.{" "}
-                      <strong className="font-semibold text-slate-900">
-                        PERMATA
-                      </strong>{" "}
-                      hadir sebagai jembatan yang menghubungkan anak, keluarga, guru,
-                      dan relawan melalui panduan psikososial yang mudah dipahami,
-                      ramah anak, dan tetap berfungsi walau jaringan telekomunikasi
-                      terputus.
-                    </p>
-                  </Collapse>
-                  <ul className="flex flex-col gap-3 pt-2 sm:flex-row sm:gap-6">
+                <div className="pm-flow-head lg:col-span-5 flex flex-col gap-6">
+                  <div className="flex flex-col gap-4">
+                    <h2
+                      id="ekosistem-heading"
+                      className="font-display text-[28px] leading-[36px] tracking-[-0.5px] sm:text-[36px] sm:leading-[44px] sm:tracking-[-0.75px] font-bold text-[var(--about-fg)] text-balance"
+                    >
+                      Aplikasi Ekosistem Resiliensi Anak
+                    </h2>
+                    <Collapse label="Baca selengkapnya" clamp>
+                      <p className="text-[14px] leading-[22px] text-[var(--about-muted)] text-pretty">
+                        Di daerah rawan bencana, trauma pada anak kerap terlambat
+                        ditangani karena keterbatasan psikolog dan minimnya sinyal
+                        internet.{" "}
+                        <strong className="font-semibold text-[var(--about-fg)]">
+                          PERMATA
+                        </strong>{" "}
+                        hadir sebagai jembatan yang menghubungkan anak, keluarga, guru,
+                        dan relawan melalui panduan psikososial yang mudah dipahami,
+                        ramah anak, dan tetap berfungsi walau jaringan telekomunikasi
+                        terputus.
+                      </p>
+                    </Collapse>
+                  </div>
+
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {ABOUT_POINTS.map((p) => (
-                      <li key={p} className="flex items-center gap-3">
-                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100">
-                          <Icon
-                            name="check"
-                            className="h-4 w-4"
-                            strokeWidth={2.5}
-                          />
+                      <li key={p} className="flex items-start gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className="w-8 h-8 rounded-full bg-[var(--about-badge-bg)] text-[var(--about-primary)] flex items-center justify-center shrink-0"
+                        >
+                          <span className="material-symbols-outlined text-[16px] leading-none select-none">
+                            check
+                          </span>
                         </span>
-                        <span className="text-sm font-medium text-slate-700">
+                        <span className="text-[13px] leading-[20px] sm:text-[12px] sm:leading-[18px] text-[var(--about-fg)] text-pretty">
                           {p}
                         </span>
                       </li>
@@ -2669,26 +2726,31 @@ export default function LandingPage() {
                   </ul>
                 </div>
 
-                <ul className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <ul className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                   {AUDIENCES.map((a, i) => (
                     <li
                       key={a.title}
                       className="pm-step"
                       style={delay(200 + i * 150)}
                     >
-                      <div className="group relative h-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 flex gap-3 sm:block sm:p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_18px_36px_-16px_rgba(15,45,33,0.3)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-                        <span className="pm-tile relative shrink-0 sm:mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700 transition-colors duration-300 group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white">
-                          <Icon name={a.icon} className="pm-ico w-5 h-5" />
+                      <article className="group relative h-full rounded-[24px] border border-[var(--about-border)] bg-[var(--about-surface)] p-5 sm:p-6 shadow-[var(--about-card-shadow)] flex flex-col gap-4 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1 hover:border-[var(--about-primary)] hover:shadow-[var(--about-card-shadow-hover)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                        <span
+                          aria-hidden="true"
+                          className="w-11 h-11 rounded-full bg-[var(--about-badge-bg)] text-[var(--about-primary)] flex items-center justify-center shrink-0 transition-colors duration-300 group-hover:bg-[var(--about-primary)] group-hover:text-white motion-reduce:transition-none"
+                        >
+                          <span className="material-symbols-outlined pm-ico text-[20px] leading-none select-none">
+                            {a.materialIcon}
+                          </span>
                         </span>
-                        <div className="min-w-0">
-                          <h3 className="relative text-base sm:text-lg font-semibold text-slate-900">
+                        <div className="flex flex-col gap-1 min-w-0">
+                          <h3 className="font-display text-[18px] leading-[26px] tracking-[-0.2px] font-bold text-[var(--about-fg)]">
                             {a.title}
                           </h3>
-                          <p className="relative mt-1 sm:mt-2 text-sm text-slate-600 leading-relaxed">
+                          <p className="text-[13px] leading-[20px] sm:text-[12px] sm:leading-[18px] text-[var(--about-muted)] text-pretty">
                             {a.desc}
                           </p>
                         </div>
-                      </div>
+                      </article>
                     </li>
                   ))}
                 </ul>
