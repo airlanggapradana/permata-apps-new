@@ -10,25 +10,26 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const runtime = "nodejs";
 
-const interRegular = await readFile(
-  join(process.cwd(), "src/assets/fonts/seo/Inter-Regular.ttf"),
-);
-const interSemiBold = await readFile(
-  join(process.cwd(), "src/assets/fonts/seo/Inter-SemiBold.ttf"),
-);
-const jakartaBold = await readFile(
-  join(process.cwd(), "src/assets/fonts/seo/PlusJakartaSans-Bold.ttf"),
-);
-const jakartaExtraBold = await readFile(
-  join(process.cwd(), "src/assets/fonts/seo/PlusJakartaSans-ExtraBold.ttf"),
-);
-const logoBase64 = await readFile(
-  join(process.cwd(), "src/app/icon.png"),
-  "base64",
-);
-const logoSrc = `data:image/png;base64,${logoBase64}`;
-
 export default async function Image() {
+  // Next imports alt and size while rendering pages without the image assets.
+  const interRegular = await readFile(
+    join(process.cwd(), "src/assets/fonts/seo/Inter-Regular.ttf"),
+  );
+  const interSemiBold = await readFile(
+    join(process.cwd(), "src/assets/fonts/seo/Inter-SemiBold.ttf"),
+  );
+  const jakartaBold = await readFile(
+    join(process.cwd(), "src/assets/fonts/seo/PlusJakartaSans-Bold.ttf"),
+  );
+  const jakartaExtraBold = await readFile(
+    join(process.cwd(), "src/assets/fonts/seo/PlusJakartaSans-ExtraBold.ttf"),
+  );
+  const logoBase64 = await readFile(
+    join(process.cwd(), "src/app/icon.png"),
+    "base64",
+  );
+  const logoSrc = `data:image/png;base64,${logoBase64}`;
+
   return new ImageResponse(
     <OgImage
       title="Panduan Siaga Offline"

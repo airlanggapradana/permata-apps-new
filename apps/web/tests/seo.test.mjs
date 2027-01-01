@@ -8,8 +8,10 @@ const load = (file, stubs = {}, env = {}) => {
   const code = ts.transpileModule(
     readFileSync(new URL(file, import.meta.url), "utf8"),
     {
+      fileName: file,
       compilerOptions: {
         target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.React,
         module: ts.ModuleKind.CommonJS,
       },
     },
@@ -166,6 +168,20 @@ test("buildPageMetadata: noindex routes are noindex/nofollow", () => {
   }
 });
 
+
+test("page metadata loads without reading social image fonts or icons", () => {
+  for (const prefix of ["", "offline-survival/"]) {
+    const mod = load("../src/app/" + prefix + "opengraph-image.tsx", {
+      "node:fs/promises": { readFile() { assert.fail("asset read during import"); } },
+      "node:path": {},
+      "next/og": {},
+      "@/lib/seo/OgImage": {},
+      "@/lib/seo/routes": routes,
+    });
+    assert.equal(mod.size.width, 1200);
+    assert.equal(typeof mod.default, "function");
+  }
+});
 
 // Opt in to a running local "next start" instance. Never query real user data.
 if (process.env.SEO_TEST_URL) {
