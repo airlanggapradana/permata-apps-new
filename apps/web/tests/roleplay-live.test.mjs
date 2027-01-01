@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import dotenv from "dotenv";
 import pg from "pg";
+import { responseCookies } from "./response-cookies.mjs";
 import ts from "typescript";
 
 const base = process.env.PERMATA_TEST_BASE_URL || "http://localhost:3000";
@@ -66,7 +67,7 @@ test(
       return {
         status: response.status,
         body: await response.json(),
-        cookie: response.headers.get("set-cookie")?.split(";")[0],
+        cookie: responseCookies(response),
       };
     }
     for (let index = 0; index < 2; index++) {

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import dotenv from "dotenv";
 import pg from "pg";
+import { responseCookies } from "./response-cookies.mjs";
 const base = process.env.PERMATA_TEST_BASE_URL || "http://localhost:3000";
 const env = dotenv.parse(
   readFileSync(new URL("../.env.local", import.meta.url)),
@@ -26,7 +27,7 @@ async function request(path, body, cookie, headers = {}) {
   return {
     status: response.status,
     data: await response.json(),
-    cookie: response.headers.get("set-cookie")?.split(";")[0],
+    cookie: responseCookies(response),
   };
 }
 const game = (body, cookie, headers) =>

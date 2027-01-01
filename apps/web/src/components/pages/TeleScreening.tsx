@@ -307,7 +307,7 @@ function buildRecommendations(
       description: depressionCopy[result.depressionLevel].desc,
       ctaLabel: "Tulis Jurnal Hikmah",
       ctaIcon: "edit_note",
-      href: "/journal",
+      href: "/jurnal",
       tieOrder: 1,
     },
     {

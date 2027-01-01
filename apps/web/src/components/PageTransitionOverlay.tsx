@@ -2,50 +2,23 @@
 
 import React from "react";
 
-export type TransitionPhase = "entering" | "covered" | "exiting" | "idle";
-export type TransitionKind = "initial" | "route";
-
-interface PageTransitionOverlayProps {
-  phase: TransitionPhase;
-  kind: TransitionKind;
-  transitionId: number;
-}
+export const PageReadyContext = React.createContext(true);
 
 const BRAND_LETTERS = "PERMATA".split("");
 
-/**
- * Full-screen PERMATA splash/transition curtain shared between initial app load
- * and client-side page switches.
- */
-export default function PageTransitionOverlay({
-  phase,
-  kind,
-  transitionId,
-}: PageTransitionOverlayProps) {
-  if (phase === "idle") return null;
-
-  const entering = phase === "entering";
-  const exiting = phase === "exiting";
-  const isRoute = kind === "route";
-
-  const letterBaseDelay = isRoute ? 220 : 700;
-  const letterStepDelay = isRoute ? 55 : 80;
-
+/** The parent remounts this curtain only when changing application modules. */
+export default function PageTransitionOverlay({ exiting }: { exiting: boolean }) {
   return (
     <div
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-brand-950 transition-opacity duration-700 ease-out ${
-        entering ? "pm-transition-enter" : ""
-      } ${isRoute ? "pm-transition-route" : ""} ${
+      className={`motion-reduce:hidden fixed inset-0 z-[100] flex flex-col items-center justify-center bg-brand-950 transition-opacity duration-700 ease-out ${
         exiting ? "pointer-events-none" : "pointer-events-auto"
       }`}
+      aria-hidden={exiting}
       role="status"
       aria-label="Memuat PERMATA Nusantara"
       style={{ opacity: exiting ? 0 : 1 }}
     >
-      <div
-        key={transitionId}
-        className="flex flex-col items-center justify-center"
-      >
+      <div className="flex flex-col items-center justify-center">
         <div className="pm-logo-in relative">
           <span
             className="pm-ring absolute inset-0 rounded-full border border-white/40"
@@ -76,7 +49,7 @@ export default function PageTransitionOverlay({
               className="pm-letter"
               style={
                 {
-                  "--d": `${letterBaseDelay + i * letterStepDelay}ms`,
+                  "--d": `${220 + i * 55}ms`,
                 } as React.CSSProperties
               }
             >

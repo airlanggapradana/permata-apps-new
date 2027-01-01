@@ -5,13 +5,15 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useCulture } from "@/context/CultureContext";
 import { getCultureConfig } from "@/lib/localization";
-import Particles from "@/components/ui-kit/Particle/Particles"; // React Bits: Backgrounds/Particles
+import dynamic from "next/dynamic";
+import NextImage, { getImageProps } from "next/image";
 import acehBackground from "@/assets/localization/Aceh/background.png";
 import kalimantanBackground from "@/assets/localization/Kalimantan/background.jpg";
 import hutanPinus from "@/assets/image/HutanPinus.avif";
-import { HopeTree } from "@/components/HopeTree";
 import { TREE_SPECIES, TREE_STAGES, type TreeSpecies } from "@/lib/treeProgress";
-import type { TransitionPhase } from "@/components/PageTransitionOverlay";
+
+const Particles = dynamic(() => import("@/components/ui-kit/Particle/Particles"), { ssr: false });
+const HopeTree = dynamic(() => import("@/components/HopeTree"));
 
 /* ═══ Ikon ═══════════════════════════════════════════════════════════ */
 
@@ -456,8 +458,8 @@ function useAuraPointer(
 /* ═══ Data konten ═══════════════════════════════════════════════════════════ */
 
 const ABOUT_POINTS = [
-  "Dukungan darurat tanpa kuota / sinyal",
-  "Privasi data anak terproteksi ketat",
+  "Panduan darurat yang bisa disimpan offline",
+  "Materi untuk anak dan pendamping",
 ];
 
 /* Statistik bencana 2025 per lokasi (BNPB, 1 Januari–31 Desember 2025; data sementara, masih diverifikasi).
@@ -741,7 +743,7 @@ const MODULES: {
       title: "Safety Passport",
       tag: "Kartu keselamatan darurat anak",
       desc: "Memudahkan orang tua mencatat identitas anak, kontak darurat wali, titik kumpul evakuasi terdekat, serta kebutuhan obat-obatan khusus yang dapat diakses cepat jika terpisah saat bencana.",
-      note: "Privasi terjaga",
+      note: "Perlu akun",
       href: "/safety-passport",
       cta: "Kelola paspor",
     },
@@ -761,7 +763,7 @@ const MODULES: {
       title: "Tele-Screening & Triase",
       tag: "Instrumen terstandar DASS-21",
       desc: "Mendeteksi tingkat stres, kecemasan, dan indikasi depresi anak melalui 21 pertanyaan psikologis yang disederhanakan, disertai rekomendasi apakah cukup pendampingan keluarga atau butuh rujukan profesional.",
-      note: "Bukan diagnosa klinis",
+      note: "Bukan diagnosis klinis",
       href: "/tele-screening",
       cta: "Mulai skrining",
     },
@@ -769,9 +771,9 @@ const MODULES: {
       icon: "heart",
       iconBoxClass: "bg-brand-50 text-brand-700 ring-1 ring-brand-200/70",
       title: "Sahabat AI Pendamping",
-      tag: "Didukung Google Gemini & Safety Guard",
-      desc: "Teman mengobrol yang sabar dan empatik untuk mendengarkan keluh kesah anak. Dilengkapi sensor otomatis terhadap ancaman bahaya, privasi data (PII), dan larangan memberikan diagnosa medis sembarangan.",
-      note: "Guardrails etis",
+      tag: "Didukung Google Gemini",
+      desc: "Teman bercerita untuk membantu anak mengenali perasaannya. Jawaban AI bisa keliru. Ajak orang dewasa tepercaya mendampingi anak.",
+      note: "Gunakan bersama pendamping",
       href: "/ai-companion",
       cta: "Mulai percakapan",
     },
@@ -843,16 +845,16 @@ const FOOTER_MODULES = [
 
 const FOOTER_SERVICES = [
   { label: "Pendamping AI", href: "/ai-companion" },
-  { label: "Offline Survival Mode", href: "/offline-survival" },
+  { label: "Panduan Keselamatan Offline", href: "/offline-survival" },
   { label: "Hotline 119", href: "tel:119" },
-  { label: "Dokumentasi API", href: "#programs" },
+  { label: "Tentang PERMATA", href: "#about" },
   { label: "Perlindungan data anak", href: "#privacy" },
-  { label: "Persetujuan orang tua", href: "#privacy" },
+  { label: "Batas penggunaan", href: "#terms" },
 ];
 
 const HERO_STATS: { icon: IconName; value: string; label: string }[] = [
   { icon: "star", value: "DASS-21", label: "Skrining terstandar" },
-  { icon: "shield", value: "AI Guard", label: "Sensor PII & etis" },
+  { icon: "shield", value: "Sahabat AI", label: "Teman bercerita" },
   { icon: "signal", value: "Offline", label: "Siap di pengungsian" },
 ];
 
@@ -1060,6 +1062,13 @@ html { scrollbar-gutter: stable; }
 @keyframes pm-zoom   { from { transform: scale(1.12); } to { transform: scale(1); } }
 @keyframes pm-fade   { from { opacity: 0; } to { opacity: 1; } }
 
+/* Teks utama dapat dibaca sejak respons HTML pertama. */
+#home[data-hero="init"] :is(.pm-enter, .pm-fade) { animation: none; opacity: 1; }
+@media (scripting: none) {
+  .pm-flow :is(.pm-flow-head > *, .pm-step, .pm-mod, .pm-game-in, .pm-sim-in, .pm-sim-card, .pm-pop) {
+    opacity: 1 !important; transform: none !important; filter: none !important;
+  }
+}
 .pm-enter   { opacity: 0; }
 .pm-enter[data-play="true"] { animation: pm-rise 900ms cubic-bezier(.22,1,.36,1) forwards; animation-delay: var(--d, 0ms); }
 
@@ -1131,10 +1140,6 @@ html { scrollbar-gutter: stable; }
   .pm-flow[data-show="true"] .pm-seg-fill { transform: scaleX(1); }
   .pm-seg-dot { background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent) -50% 0 / 30% 100% no-repeat; }
 }
-
-
-
-
 
 /* Animasi idle section selain hero (Tentang, Fase bencana, Modul, Simulator, Game).
    Gerak pelan dan berulang; hanya jalan saat section tampil (play-state di bawah) dan mati saat prefers-reduced-motion.
@@ -1229,10 +1234,6 @@ html { scrollbar-gutter: stable; }
 
 .pm-swap-text { animation: pm-swap-text 350ms ease-out both; }
 @keyframes pm-swap-text { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-
-
-
-
 
 /* Game siaga bencana: masuk/keluar bertahap + idle bertema per ikon */
 .pm-game-in { opacity: 0; transform: translateY(26px) scale(.96); transition: opacity 450ms ease, transform 450ms ease; }
@@ -1402,9 +1403,6 @@ html { scrollbar-gutter: stable; }
 .pm-hz-1 { animation: pm-drift-h1 17s ease-in-out infinite; }
 .pm-hz-2 { animation: pm-drift-h2 21s ease-in-out infinite; }
 .pm-hz-3 { transform-origin: 80% 125%; animation: pm-fan 13s ease-in-out infinite; }
-
-
-
 
 /* Idle hanya jalan saat section tampil */
 
@@ -1703,11 +1701,10 @@ function DisasterDonut({ data, show }: { data: DisasterDataset; show: boolean })
   const fsum = frac.reduce((a, b) => a + b, 0) || 1;
   const sweep = Math.min(0.9999, Math.max(0, reveal)) * Math.PI * 2;
   const maxE = Math.max(0, ...emph);
-  let cum = 0;
   const slices = PIE_META.map((m, i) => {
-    const a0 = -Math.PI / 2 + cum * sweep;
-    cum += frac[i] / fsum;
-    const a1 = -Math.PI / 2 + cum * sweep;
+    const preceding = frac.slice(0, i).reduce((sum, value) => sum + value, 0);
+    const a0 = -Math.PI / 2 + (preceding / fsum) * sweep;
+    const a1 = a0 + (frac[i] / fsum) * sweep;
     return { ...m, i, a0, a1, e: emph[i] ?? 0 };
   });
 
@@ -2062,22 +2059,9 @@ const HERO_THEMES: Record<string, { src: string; alt: string; label: string }> =
 const locationLabel = (key: string) =>
   HERO_THEMES[key]?.label ?? key.charAt(0).toUpperCase() + key.slice(1);
 
-export interface LandingPageProps {
-  transitionPhase?: TransitionPhase;
-  onHeroReady?: () => void;
-  onHeroReadyAction?: () => void;
-}
-
-export default function LandingPage({
-  transitionPhase = "idle",
-  onHeroReady,
-  onHeroReadyAction,
-}: LandingPageProps) {
-  const handleHeroReady = onHeroReadyAction ?? onHeroReady;
+export default function LandingPage() {
   const { culture } = useCulture();
   const cultureKey = String(culture);
-  // Tema tujuan (langsung ikut `culture`) dipakai untuk preload; tema yang tampil baru diganti di balik layar transisi.
-  const targetTheme = HERO_THEMES[cultureKey] ?? HERO_THEMES.aceh;
 
   // Ganti lokasi: layar transisi menutup -> tema diganti di baliknya -> layar terbuka.
   const [shownCulture, setShownCulture] = useState(cultureKey);
@@ -2147,7 +2131,11 @@ export default function LandingPage({
       reveal();
     };
     const img = new Image();
-    img.src = (HERO_THEMES[cultureKey] ?? HERO_THEMES.aceh).src;
+    const theme = HERO_THEMES[cultureKey] ?? HERO_THEMES.aceh;
+    const { props } = getImageProps({ src: theme.src, alt: theme.alt, fill: true, sizes: "100vw" });
+    img.sizes = props.sizes ?? "";
+    img.srcset = props.srcSet ?? "";
+    img.src = props.src;
     const ready = () => {
       imgReady = true;
       tryReveal();
@@ -2209,18 +2197,7 @@ export default function LandingPage({
   const [footRef, footShow] = useInView<HTMLElement>(0.15);
 
   const heroRef = useRef<HTMLElement>(null);
-  // Begitu layar transisi menutup penuh (heroReset), play dimatikan: elemen hero kembali ke posisi awal di baliknya
-  // dan masuk lagi begitu layar terbuka
-  const play =
-    (transitionPhase === "exiting" || transitionPhase === "idle") && !heroReset;
-
-  // Preload gambar hero agar siap sebelum curtain transisi terbuka
-  useEffect(() => {
-    if (!handleHeroReady) return;
-    const img = new Image();
-    img.onload = img.onerror = () => handleHeroReady();
-    img.src = targetTheme.src;
-  }, [targetTheme.src, handleHeroReady]);
+  const play = !heroReset;
 
   // Hero keluar saat hampir tidak terlihat (di-reset di luar layar), lalu masuk lagi
   // dari awal setiap kali kembali terlihat, baik dari scroll naik maupun turun/anchor.
@@ -2251,12 +2228,6 @@ export default function LandingPage({
     return () => io.disconnect();
   }, []);
 
-
-
-
-
-
-
   // Hero setinggi minimal satu layar: tinggi viewport dikurangi apa pun yang ada di atas hero (mis. navbar).
   // Memakai minHeight agar konten tidak terpotong di layar HP pendek (320px/360px).
   useEffect(() => {
@@ -2276,9 +2247,6 @@ export default function LandingPage({
   const [simSpecies, setSimSpecies] = useState<TreeSpecies>("sakura");
   const [simLevel, setSimLevel] = useState<number>(3);
 
-  const [emailSubscribed, setEmailSubscribed] = useState(false);
-  const [emailInput, setEmailInput] = useState("");
-
   const [simRef, simShow] = useInView<HTMLDivElement>(0.15);
   const [gameRef, gameShow] = useInView<HTMLDivElement>(0.15);
 
@@ -2287,12 +2255,14 @@ export default function LandingPage({
   const ctaRef = useRef<HTMLDivElement>(null);
   useAuraPointer(ctaRef, ".pm-hz-stage");
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (emailInput.trim()) {
-      setEmailSubscribed(true);
-    }
-  };
+  const [showEffects, setShowEffects] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 640px) and (prefers-reduced-motion: no-preference)");
+    const update = () => setShowEffects(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   return (
     <div
@@ -2313,7 +2283,8 @@ export default function LandingPage({
       }
     >
       <style>{SPLASH_CSS}</style>
-      <HopeScrollbar visible={transitionPhase === "idle"} />
+      <HopeScrollbar visible />
+      <main>
 
       {/* BEGIN: Hero */}
       <section
@@ -2323,12 +2294,14 @@ export default function LandingPage({
         className="pm-hero relative min-h-[100svh] flex items-center justify-center overflow-hidden bg-slate-900"
       >
         {/* Background Image */}
-        <div
-          className="pm-hero-bg absolute inset-0 bg-cover bg-center bg-no-outset"
+        <NextImage
+          className="pm-hero-bg object-cover object-center"
           data-play={play}
-          style={{ backgroundImage: `url(${heroTheme.src})` }}
-          role="img"
-          aria-label={heroTheme.alt}
+          src={heroTheme.src}
+          alt={heroTheme.alt}
+          fill
+          sizes="100vw"
+          preload
         />
         {/* Scrim / Overlay Gradient */}
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/60 to-slate-900/75" />
@@ -2379,8 +2352,8 @@ export default function LandingPage({
             data-play={play}
             style={delay(1000)}
           >
-            Pendampingan psikososial berbasis budaya lokal untuk mengembalikan
-            harapan anak.
+            Dukungan psikososial pascabencana dan edukasi kesiapsiagaan untuk anak
+            dan keluarga, dengan kearifan lokal Aceh dan Kalimantan.
           </p>
 
           <div
@@ -2389,7 +2362,7 @@ export default function LandingPage({
             style={delay(1150)}
           >
             {[
-              { href: "/offline-survival", label: "Offline Survival Mode" },
+              { href: "/offline-survival", label: "Panduan Keselamatan Offline" },
               { href: "/tele-screening", label: "Tele-Screening & Triase" },
               { href: "/ai-companion", label: "Sahabat AI Pendamping" },
             ].map((b) => (
@@ -2819,7 +2792,7 @@ export default function LandingPage({
               ref={simRef}
               data-show={simShow}
               className="pm-flow relative overflow-hidden rounded-2xl border border-brand-100 bg-cover bg-center p-4 sm:p-8 lg:p-12"
-              style={{ backgroundImage: `url(${hutanPinus.src})` }}
+              style={simShow ? { backgroundImage: `url(${hutanPinus.src})` } : undefined}
             >
               <div
                 aria-hidden="true"
@@ -2834,7 +2807,7 @@ export default function LandingPage({
                   transition: "opacity 900ms ease",
                 }}
               >
-                <Particles
+                {simShow && showEffects && <Particles
                   particleCount={140}
                   particleSpread={10}
                   speed={0.08}
@@ -2848,7 +2821,7 @@ export default function LandingPage({
                   clickBurst={false}
                   intro={false}
                   opacity={0.9}
-                />
+                />}
               </div>
               <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                 <div className="lg:col-span-6 space-y-6">
@@ -2888,7 +2861,9 @@ export default function LandingPage({
                 <div className="pm-sim-card lg:col-span-6">
                   <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_18px_40px_-24px_rgba(15,45,33,0.35)] sm:p-8">
                     <div className="flex flex-col items-center text-center">
-                      <HopeTree level={simLevel} species={simSpecies} />
+                      <div className="w-full max-w-72 min-h-64">
+                        {simShow && <HopeTree level={simLevel} species={simSpecies} />}
+                      </div>
                     </div>
 
                     <div className="mt-6 border-t border-slate-100 pt-5">
@@ -3088,7 +3063,7 @@ export default function LandingPage({
                     className="pm-sim-in text-sm text-brand-100"
                     style={idx(5)}
                   >
-                    Akses gratis • Privasi & perlindungan data anak terjamin
+                    Panduan keselamatan dapat diakses tanpa akun
                   </span>
                 </div>
               </div>
@@ -3096,6 +3071,9 @@ export default function LandingPage({
           </div>
         </section>
         {/* END: CTA */}
+
+      </div>
+      </main>
 
         {/* BEGIN: Footer */}
         <footer
@@ -3117,7 +3095,8 @@ export default function LandingPage({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/permata-logo.webp"
-                    alt="Logo PERMATA"
+                    loading="lazy"
+                    alt=""
                     width={40}
                     height={40}
                     className="w-10 h-10 object-contain shrink-0"
@@ -3145,9 +3124,9 @@ export default function LandingPage({
                 className="pm-sim-in lg:col-span-2 lg:col-start-6"
                 style={idx(1)}
               >
-                <h3 className="text-sm font-semibold text-slate-900 mb-3">
+                <h2 className="text-sm font-semibold text-slate-900 mb-3">
                   Modul
-                </h3>
+                </h2>
                 <ul className="flex flex-col">
                   {FOOTER_MODULES.map((l) => (
                     <li key={l.label}>
@@ -3162,9 +3141,9 @@ export default function LandingPage({
                 className="pm-sim-in lg:col-span-2"
                 style={idx(2)}
               >
-                <h3 className="text-sm font-semibold text-slate-900 mb-3">
+                <h2 className="text-sm font-semibold text-slate-900 mb-3">
                   Layanan
-                </h3>
+                </h2>
                 <ul className="flex flex-col">
                   {FOOTER_SERVICES.map((l) => (
                     <li key={l.label}>
@@ -3178,53 +3157,30 @@ export default function LandingPage({
                 className="pm-sim-in md:col-span-2 lg:col-span-3 lg:col-start-10"
                 style={idx(3)}
               >
-                <h3 className="text-sm font-semibold text-slate-900 mb-3">
-                  Warta resiliensi bencana
-                </h3>
-                <p className="text-sm text-slate-600 mb-4 leading-relaxed">
-                  Panduan PFA dan tips kesiapsiagaan sekolah langsung ke email
-                  Anda.
+                <h2 className="text-sm font-semibold text-slate-900 mb-3">
+                  Panduan untuk pendamping
+                </h2>
+                <p className="mb-4 leading-relaxed">
+                  Pelajari cara mendampingi anak dan siapkan panduan keluarga
+                  sebelum koneksi internet terputus.
                 </p>
-                <div aria-live="polite">
-                  {emailSubscribed ? (
-                    <p className="flex items-start gap-2 bg-brand-50 border border-brand-200 text-brand-800 text-sm p-3.5 rounded-2xl font-medium">
-                      <Icon
-                        name="check"
-                        className="w-4 h-4 mt-0.5 shrink-0"
-                        strokeWidth={2.5}
-                      />
-                      Terima kasih! Anda telah terdaftar di warta PERMATA.
-                    </p>
-                  ) : (
-                    <form
-                      className="flex flex-col gap-2.5"
-                      onSubmit={handleNewsletterSubmit}
-                    >
-                      <input
-                        className="min-h-11 w-full rounded-full border border-slate-300 bg-white px-5 text-base sm:text-sm text-slate-800 placeholder:text-slate-500 transition-[border-color,box-shadow] duration-200 focus:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100"
-                        placeholder="Alamat email"
-                        aria-label="Alamat email"
-                        autoComplete="email"
-                        required
-                        type="email"
-                        value={emailInput}
-                        onChange={(e) => setEmailInput(e.target.value)}
-                      />
-                      <button
-                        type="submit"
-                        className={`pm-orn group inline-flex items-center justify-center gap-2 min-h-11 rounded-full bg-brand-900 px-5 text-sm font-semibold text-white hover:bg-brand-950 transition-colors duration-200 ${focusRing}`}
-                      >
-                        Daftar buletin
-                        <Icon
-                          name="arrow"
-                          strokeWidth={2.5}
-                          className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none"
-                        />
-                      </button>
-                    </form>
-                  )}
-                </div>
+                <FooterLink href="/offline-survival">Buka panduan PFA dan tas siaga</FooterLink>
               </div>
+            </div>
+
+            <div className="grid gap-6 border-t border-slate-200 py-6 leading-relaxed md:grid-cols-3">
+              <section id="privacy" className="scroll-mt-28">
+                <h2 className="font-semibold text-slate-900">Privasi anak</h2>
+                <p>Hindari memasukkan identitas anak ke percakapan AI. Kartu keselamatan offline disimpan di peramban ini. Hapus kartu dan berkas unduhan setelah memakai perangkat bersama.</p>
+              </section>
+              <section id="terms" className="scroll-mt-28">
+                <h2 className="font-semibold text-slate-900">Batas penggunaan</h2>
+                <p>Gunakan PERMATA untuk edukasi dan pendampingan. Hasil skrining DASS-21 bukan diagnosis. Jawaban AI dapat keliru dan tidak menggantikan bantuan tenaga profesional.</p>
+              </section>
+              <section id="security" className="scroll-mt-28">
+                <h2 className="font-semibold text-slate-900">Bantuan darurat</h2>
+                <p>PERMATA tidak mengirim petugas darurat. Gunakan <Link className="underline" href="/offline-survival">daftar kontak darurat di panduan offline</Link> atau hubungi petugas setempat.</p>
+              </section>
             </div>
 
             <div
@@ -3246,13 +3202,13 @@ export default function LandingPage({
                   className={`inline-flex items-center min-h-11 sm:min-h-0 py-1 rounded-sm hover:text-brand-800 transition-colors duration-200 ${focusRing}`}
                   href="#terms"
                 >
-                  Ketentuan layanan
+                  Batas penggunaan
                 </Link>
                 <Link
                   className={`inline-flex items-center min-h-11 sm:min-h-0 py-1 rounded-sm hover:text-brand-800 transition-colors duration-200 ${focusRing}`}
                   href="#security"
                 >
-                  Protokol rujukan darurat 119
+                  Bantuan darurat
                 </Link>
                 <button
                   type="button"
@@ -3280,8 +3236,6 @@ export default function LandingPage({
           </div>
         </footer>
         {/* END: Footer */}
-      </div>
-      {/* END: konten setelah hero */}
 
       {
         (swapPhase === "cover" || swapPhase === "reveal") && (

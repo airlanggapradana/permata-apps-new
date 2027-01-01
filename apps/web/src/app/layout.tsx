@@ -2,13 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
-import { Analytics } from "@vercel/analytics/next";
+import { PublicVitals } from "@/components/PublicVitals";
 import { CultureProvider } from "@/context/CultureContext";
 import { AuthProvider } from "@/context/AuthContext";
 import ThemedContent from "@/components/ThemedContent";
 import { getSiteUrl } from "@/lib/seo/siteUrl";
 import { HOME_DESCRIPTION, SITE_NAME } from "@/lib/seo/routes";
-import { JsonLd } from "@/lib/seo/JsonLd";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -29,8 +28,7 @@ const siteUrl = getSiteUrl();
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default:
-      "PERMATA Nusantara | Ekosistem Resiliensi & PFA Ramah Anak Pascabencana",
+    default: SITE_NAME,
     template: "%s | PERMATA Nusantara",
   },
   description: HOME_DESCRIPTION,
@@ -48,32 +46,8 @@ export const metadata: Metadata = {
     "pertumbuhan pascatrauma",
   ],
   manifest: "/manifest.webmanifest",
-  openGraph: {
-    type: "website",
-    locale: "id_ID",
-    url: siteUrl,
-    siteName: SITE_NAME,
-    title:
-      "PERMATA Nusantara | Ekosistem Resiliensi & PFA Ramah Anak Pascabencana",
-    description: HOME_DESCRIPTION,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title:
-      "PERMATA Nusantara | Ekosistem Resiliensi & PFA Ramah Anak Pascabencana",
-    description: HOME_DESCRIPTION,
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
 };
 
 export const viewport: Viewport = {
@@ -93,10 +67,14 @@ export default async function RootLayout({
   const initialCulture =
     cultureCookie === "kalimantan" ? "kalimantan" : "aceh";
 
+  const hasSessionCookie = cookieStore.has("permata_ba.session_token") ||
+    cookieStore.has("__Secure-permata_ba.session_token");
+
   return (
     <html
       lang="id"
-      className={`scroll-smooth ${inter.variable} ${plusJakartaSans.variable}`}
+      data-scroll-behavior="smooth"
+      className={`motion-safe:scroll-smooth ${inter.variable} ${plusJakartaSans.variable}`}
       data-culture={initialCulture}
       suppressHydrationWarning
     >
@@ -105,12 +83,11 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <CultureProvider initialCulture={initialCulture}>
-          <AuthProvider>
+          <AuthProvider hasSessionCookie={hasSessionCookie}>
             <ThemedContent>{children}</ThemedContent>
           </AuthProvider>
         </CultureProvider>
-        <JsonLd siteUrl={siteUrl} />
-        <Analytics />
+        {process.env.SEO_DEBUG_VITALS === "true" && <PublicVitals />}
       </body>
     </html>
   );

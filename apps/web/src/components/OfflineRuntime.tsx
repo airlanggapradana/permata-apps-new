@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useEffect, useSyncExternalStore } from "react";
+import { registerSurvivalServiceWorker } from "@/lib/registerSurvivalWorker";
 import Link from "next/link";
 import { WifiOff } from "lucide-react";
-import { registerSurvivalServiceWorker } from "@/lib/offlineCache";
 
 const subscribeOnlineStatus = (callback: () => void) => {
   window.addEventListener("online", callback);
@@ -26,7 +26,10 @@ export default function OfflineRuntime({
   );
 
   useEffect(() => {
-    registerSurvivalServiceWorker();
+    const register = () => void registerSurvivalServiceWorker();
+    if (document.readyState === "complete") register();
+    else window.addEventListener("load", register, { once: true });
+    return () => window.removeEventListener("load", register);
   }, []);
 
   if (isOnline || currentPath === "/offline-survival" || currentPath === "/tele-screening") {

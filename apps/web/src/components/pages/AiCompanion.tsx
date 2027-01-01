@@ -73,6 +73,7 @@ function PersonaAvatar({
       style={{ width: size, height: size, backgroundColor: persona.soft }}
     >
       <Image
+        unoptimized
         src={persona.mascot}
         alt={`Maskot ${persona.name}`}
         width={size * 2}
@@ -699,6 +700,7 @@ ${buildPersonaGreeting(persona)}`,
                 }}
               >
                 <Image
+                  unoptimized
                   src={persona.mascot}
                   alt={`Maskot ${persona.name}`}
                   width={160}
@@ -1016,7 +1018,7 @@ ${buildPersonaGreeting(persona)}`,
                                       <span>Mulai Panduan Napas 2 Menit</span>
                                     </button>
                                     <Link
-                                      href="/journal"
+                                      href="/jurnal"
                                       className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl bg-tint text-fg-brand font-label-md font-semibold hover:opacity-90 transition-colors text-xs sm:text-sm"
                                     >
                                       <span className="material-symbols-outlined text-[18px]">
@@ -1550,7 +1552,7 @@ ${buildPersonaGreeting(persona)}`,
                     memekarkan ranting baru di pohon resiliensimu.
                   </p>
                   <Link
-                    href="/journal"
+                    href="/jurnal"
                     className="text-xs font-semibold text-[#006c48] hover:underline flex items-center gap-1"
                   >
                     <span>Buka Pohon Harapan</span>
@@ -1665,7 +1667,7 @@ ${buildPersonaGreeting(persona)}`,
               <ul className="flex flex-col gap-1 sm:gap-2 font-body-sm text-body-sm text-[#414844]">
                 <li>
                   <Link
-                    href="/journal"
+                    href="/jurnal"
                     className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#012d1d] transition-colors"
                   >
                     AI Jurnal Hikmah (Refleksi Kearifan)
@@ -1697,7 +1699,7 @@ ${buildPersonaGreeting(persona)}`,
                 </li>
                 <li>
                   <Link
-                    href="/journal"
+                    href="/jurnal"
                     className="inline-flex items-center min-h-10 sm:min-h-0 hover:text-[#012d1d] transition-colors"
                   >
                     Pohon Harapan (Hope Tree Interaktif)

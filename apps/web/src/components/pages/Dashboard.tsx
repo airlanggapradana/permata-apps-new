@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import type { TransitionPhase } from "@/components/PageTransitionOverlay";
+import { usePageReady } from "@/components/PageMotion";
 import {
   Activity,
   ArrowRight,
@@ -227,11 +227,7 @@ function AnimatedCard({
   );
 }
 
-export default function Dashboard({
-  transitionPhase = "idle",
-}: {
-  transitionPhase?: TransitionPhase;
-}) {
+export default function Dashboard() {
   const { culture, config: cultureConfig } = useCulture();
   const {
     user,
@@ -243,7 +239,7 @@ export default function Dashboard({
   } = useAuth();
   const [treePickerOpen, setTreePickerOpen] = useState(false);
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const ready = transitionPhase === "exiting" || transitionPhase === "idle";
+  const ready = usePageReady();
 
   const summaryRequest = useRef<AbortController | null>(null);
   const userId = user?.userId;

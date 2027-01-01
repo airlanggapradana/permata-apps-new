@@ -44,16 +44,16 @@ export function CultureProvider({
   const [culture, setCultureState] = useState<Culture>(initialCulture);
 
   useEffect(() => {
-    // Baca dari cookie atau localStorage saat mount jika initialCulture belum terisi dari server
+    // Cached offline HTML may predate the latest culture cookie.
     const stored = document.cookie
       .split("; ")
       .find((row) => row.startsWith("culture="))
       ?.split("=")[1];
     const resolved: Culture = isCultureId(stored) ? stored : "aceh";
-    setCultureState(resolved);
+    if (resolved !== initialCulture) queueMicrotask(() => setCultureState(resolved));
     document.documentElement.dataset.culture = resolved;
     syncThemeColorMeta(resolved);
-  }, []);
+  }, [initialCulture]);
 
   const setCulture = (next: Culture) => {
     document.documentElement.dataset.culture = next;

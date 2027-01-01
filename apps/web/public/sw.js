@@ -6,11 +6,12 @@ const CORE_SURVIVAL_URLS = [
   "/dashboard",
   "/manifest.webmanifest",
   "/permata-logo.webp",
-  "/permata.png",
+  "/icon.png",
   "/tokens.css",
   "/Breathing.html",
   "/game-breath",
   "/PickAndDrop.html",
+  "/game-healing",
   "/SiagaMinang.html",
   "/game-siagaminang",
   "/images/siaga-minang/village-v2.webp",
@@ -25,19 +26,38 @@ const CORE_SURVIVAL_URLS = [
 ];
 
 async function safeCacheUrls(cache, urls) {
-  const uniqueUrls = Array.from(new Set(urls)).filter(
-    (u) => typeof u === "string" && u.startsWith("/")
-  );
-  const results = await Promise.allSettled(
-    uniqueUrls.map(async (url) => {
-      const response = await fetch(url, { cache: "no-cache" });
-      if (response && response.ok) {
-        await cache.put(url, response.clone());
-      } else throw new Error("Paket tidak tersedia");
-    })
-  );
+  const pending = new Set(urls.filter((url) => {
+    if (typeof url !== "string" || !url.startsWith("/")) return false;
+    try {
+      const parsed = new URL(url, self.location.origin);
+      return parsed.origin === self.location.origin && (
+        CORE_SURVIVAL_URLS.includes(url) ||
+        parsed.pathname.startsWith("/_next/static/") ||
+        parsed.pathname === "/_next/image"
+      );
+    } catch { return false; }
+  }));
+  const chunks = new Set();
+  async function store(url) {
+    const response = await fetch(url, { cache: "no-cache" });
+    if (!response.ok || response.redirected) throw new Error("Paket tidak tersedia");
+    await cache.put(url, response.clone());
+    // Each App Router document can reference different JS, styles and fonts.
+    // Cache only local build assets, never RSC payloads or API links.
+    if (response.headers.get("content-type")?.includes("text/html")) {
+      const html = await response.text();
+      for (const [, path] of html.matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)="(\/_next\/static\/[^"]+)"/g)) {
+        const asset = path.replaceAll("&amp;", "&");
+        if (new URL(asset, self.location.origin).pathname.startsWith("/_next/static/") && !pending.has(asset)) {
+          chunks.add(asset);
+        }
+      }
+    }
+  }
+  const results = await Promise.allSettled([...pending].map(store));
+  results.push(...await Promise.allSettled([...chunks].map(store)));
   const cachedCount = results.filter((r) => r.status === "fulfilled").length;
-  return { total: uniqueUrls.length, cachedCount };
+  return { total: results.length, cachedCount };
 }
 
 self.addEventListener("install", (event) => {
@@ -99,6 +119,8 @@ self.addEventListener("fetch", (event) => {
 
   // Never cache dynamic API or Vercel Analytics endpoints as survival content
   if (
+    url.pathname === "/api" ||
+    url.pathname === "/health" ||
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/_vercel/")
   ) {
@@ -110,20 +132,17 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.ok) {
+          if (networkResponse?.ok && !networkResponse.redirected && !url.search && CORE_SURVIVAL_URLS.includes(url.pathname)) {
             const copy = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, copy);
+              return cache.put(request, copy).catch(() => {});
             });
           }
           return networkResponse;
         })
         .catch(async () => {
           const cache = await caches.open(CACHE_NAME);
-          const exactMatch = await cache.match(request, { ignoreSearch: true });
-          if (exactMatch) return exactMatch;
-
-          const pathMatch = await cache.match(url.pathname);
+          const pathMatch = CORE_SURVIVAL_URLS.includes(url.pathname) && await cache.match(url.pathname);
           if (pathMatch) return pathMatch;
 
           const survivalFallback = await cache.match("/offline-survival");
@@ -146,6 +165,7 @@ self.addEventListener("fetch", (event) => {
 
   // Static Next.js chunks, styles, images, fonts, and standalone HTML games
   const isStaticAsset =
+    url.pathname === "/_next/image" ||
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.endsWith(".css") ||
     url.pathname.endsWith(".js") ||
