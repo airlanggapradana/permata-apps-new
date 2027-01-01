@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AnimatedSection } from "@/components/PageMotion";
 import {
@@ -38,6 +38,8 @@ type Result = { items: string[]; wrongSelections: number; completed: boolean };
 const button =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action disabled:opacity-60";
 
+const subscribeSpeechSupport = () => () => {};
+
 export default function GameHealing() {
   const { user, isLoading, setTreeStats } = useAuth();
   const [phase, setPhase] = useState<"intro" | "playing" | "result">("intro");
@@ -46,7 +48,11 @@ export default function GameHealing() {
   const [introStep, setIntroStep] = useState(0);
   const [skipTyping, setSkipTyping] = useState(false);
   const [narration, setNarration] = useState(false);
-  const [speechSupported, setSpeechSupported] = useState(false);
+  const speechSupported = useSyncExternalStore(
+    subscribeSpeechSupport,
+    () => "speechSynthesis" in window && "SpeechSynthesisUtterance" in window,
+    () => false,
+  );
   const [music, setMusic] = useState(false);
   const musicRef = useRef<HTMLAudioElement | null>(null);
   const startingRef = useRef(false);
@@ -81,9 +87,6 @@ export default function GameHealing() {
   }, []);
 
   useEffect(() => {
-    setSpeechSupported(
-      "speechSynthesis" in window && "SpeechSynthesisUtterance" in window,
-    );
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {

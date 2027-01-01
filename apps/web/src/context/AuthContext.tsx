@@ -8,6 +8,7 @@ import React, {
   useReducer,
   useState,
 } from "react";
+import { usePathname } from "next/navigation";
 import type { TreeStats } from "@/lib/treeProgress";
 import {
   canAccessRoute as checkRouteAccess,
@@ -137,7 +138,14 @@ const AuthContext = createContext<AuthContextValue>({
   setTreeStats: () => {},
 });
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children, hasSessionCookie }: {
+  children: React.ReactNode;
+  hasSessionCookie: boolean;
+}) {
+  const pathname = usePathname();
+  const [skipInitialCheck] = useState(
+    () => !hasSessionCookie && (pathname === "/" || pathname === "/offline-survival"),
+  );
   const [user, setUser] = useState<AuthUser | null>(null);
   const owner = user?.childId ?? null;
   const [{ stats: treeStats, growthFrom: treeGrowthFrom }, dispatchTree] =
@@ -155,7 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     (level: number) => dispatchTree({ type: "acknowledge", level }),
     [],
   );
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState(!skipInitialCheck);
   const [isAuthUnavailable, setIsAuthUnavailable] = useState(false);
 
   const refreshAuth = useCallback(async () => {
@@ -194,6 +202,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [initializeTree]);
 
   useEffect(() => {
+    if (skipInitialCheck) return;
     let active = true;
     queueMicrotask(() => {
       if (active) {
@@ -203,7 +212,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [refreshAuth]);
+  }, [refreshAuth, skipInitialCheck]);
 
   const login = useCallback(
     async (

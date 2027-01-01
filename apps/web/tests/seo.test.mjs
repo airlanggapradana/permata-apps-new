@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 
-const load = (file, stubs = {}) => {
+const load = (file, stubs = {}, env = {}) => {
   const code = ts.transpileModule(
     readFileSync(new URL(file, import.meta.url), "utf8"),
     {
@@ -18,7 +18,8 @@ const load = (file, stubs = {}) => {
   vm.runInNewContext(code, {
     exports: mod.exports,
     module: mod,
-    process: { env: {} },
+    process: { env },
+    URL,
     require: (name) => {
       if (stubs[name]) return stubs[name];
       throw new Error(`unexpected require: ${name}`);
@@ -49,52 +50,90 @@ test("getSiteUrl: production URL takes precedence, protocol/slashes stripped", (
   );
 });
 
-test("getSiteUrl: falls back to VERCEL_URL, then localhost, never https://undefined", () => {
-  assert.equal(
-    getSiteUrl({ VERCEL_URL: "http://preview.vercel.app/" }),
-    "https://preview.vercel.app",
-  );
-  assert.equal(getSiteUrl({}), "http://localhost:3000");
-  assert.equal(
-    getSiteUrl({ VERCEL_PROJECT_PRODUCTION_URL: "", VERCEL_URL: "" }),
-    "http://localhost:3000",
-  );
-});
-
-test("registry: exactly 2 indexable routes, absolute sitemap URLs", () => {
-  assert.equal(INDEXABLE_ROUTES.length, 2);
-  assert.equal(INDEXABLE_ROUTES.map((r) => r.path).join(","), "/,/offline-survival");
-  const urls = INDEXABLE_ROUTES.map(
-    (r) => `https://permata.example${r.path === "/" ? "" : r.path}`,
-  );
-  for (const u of urls) assert.match(u, /^https:\/\//);
-  assert.equal(INDEXABLE_ROUTES[0].priority, 1.0);
-  assert.equal(INDEXABLE_ROUTES[0].changeFrequency, "monthly");
-  assert.equal(INDEXABLE_ROUTES[1].priority, 0.8);
-  assert.equal(INDEXABLE_ROUTES[1].changeFrequency, "weekly");
-});
-
-test("registry: noindex list covers all non-indexable routes", () => {
-  const paths = NOINDEX_ROUTES.map((r) => r.path);
-  for (const p of [
-    "/dashboard",
-    "/jurnal",
-    "/journal",
-    "/safety-passport",
-    "/ai-companion",
-    "/tele-screening",
-    "/login",
-    "/register",
-    "/game-quake",
-    "/game-healing",
-    "/game-breath",
-    "/game-siagaminang",
-    "/game-adventure",
-    "/roleplay",
+test("production origins are normalized and never taken from preview URLs", () => {
+  const prod = "https://www.permataku.id";
+  assert.equal(getSiteUrl({ NODE_ENV: "development" }), "http://localhost:3000");
+  assert.equal(getSiteUrl({ NODE_ENV: "production" }), prod);
+  assert.equal(getSiteUrl({ VERCEL_ENV: "preview", VERCEL_URL: "temp.vercel.app" }), prod);
+  assert.equal(getSiteUrl({
+    SEO_SITE_URL: " http://PERMATA.example/// ",
+    VERCEL_PROJECT_PRODUCTION_URL: "other.example",
+  }), "https://permata.example");
+  for (const invalid of [
+    "localhost", "http://127.0.0.1", "https://[::1]", "bad host",
+    "https://app.example/path", "https://app.example?test", "user@host.example",
+    "https://app.example#hash", "file://host.example", "javascript:bad",
+    "app..example", "https://app.example:3000", "tmp.vercel.app", "staging.example",
   ]) {
-    assert.ok(paths.includes(p), p);
+    assert.equal(getSiteUrl({
+      SEO_SITE_URL: invalid,
+      VERCEL_PROJECT_PRODUCTION_URL: "main.example",
+      VERCEL_URL: "tmp.vercel.app",
+      VERCEL_BRANCH_URL: "staging.example",
+    }), "https://main.example", invalid);
   }
-  assert.ok(NOINDEX_ROUTES.every((r) => r.indexable === false));
+});
+
+test("registry covers every App Router page exactly once", () => {
+  const files = readdirSync(new URL("../src/app/", import.meta.url), { recursive: true });
+  const paths = files.map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => /(^|\/)page\.[jt]sx?$/.test(file))
+    .map((file) => "/" + file.split("/").slice(0, -1).filter((part) => !part.startsWith("(")).join("/"));
+  assert.deepEqual(Array.from(routes.ALL_ROUTES, (r) => r.path).sort(), paths.sort());
+  assert.deepEqual(Array.from(INDEXABLE_ROUTES, (r) => r.path), ["/", "/offline-survival"]);
+  for (const path of paths) {
+    const page = readFileSync(new URL("../src/app" + (path === "/" ? "" : path) + "/page.tsx", import.meta.url), "utf8");
+    assert.ok(page.includes('getRouteByPath("' + path + '")'), path);
+  }
+});
+
+test("layout and unclassified pages are closed to indexing by default", () => {
+  const layout = readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
+  assert.match(layout, /robots: \{ index: false, follow: false \}/);
+  assert.doesNotMatch(layout, /@vercel\/analytics/);
+  assert.equal(buildPageMetadata(getRouteByPath("/new")).robots.index, false);
+  for (const route of [...NOINDEX_ROUTES, { path: "/new", title: "New", indexable: true }]) {
+    const meta = buildPageMetadata(route);
+    assert.equal(meta.robots.index, false, route.path);
+    assert.equal(meta.robots.follow, false, route.path);
+    assert.equal(meta.alternates, undefined);
+  }
+});
+
+test("preview and custom staging disable indexing but retain production URLs", () => {
+  for (const env of [{ VERCEL_ENV: "preview" }, { VERCEL_TARGET_ENV: "qa" }, { SEO_NOINDEX: "true" }]) {
+    const site = load("../src/lib/seo/siteUrl.ts", {}, { ...env, SEO_SITE_URL: "main.example" });
+    const preview = load("../src/lib/seo/routes.ts", { "./siteUrl": site });
+    for (const route of INDEXABLE_ROUTES) {
+      const meta = preview.buildPageMetadata(route);
+      assert.equal(meta.robots.index, false);
+      assert.equal(meta.robots.follow, false);
+      assert.match(meta.alternates.canonical, /^https:\/\/main\.example/);
+      assert.equal(meta.openGraph.url, meta.alternates.canonical);
+      assert.equal(meta.openGraph.images[0], meta.openGraph.url + "/opengraph-image");
+    }
+    assert.equal(load("../src/app/robots.ts", { "@/lib/seo/siteUrl": site }).default().sitemap, undefined);
+  }
+});
+
+test("sitemap and robots use the same canonical origin and allow crawlers to read noindex", () => {
+  const stubs = { "@/lib/seo/siteUrl": siteUrlStub, "@/lib/seo/routes": routes };
+  const sitemap = load("../src/app/sitemap.ts", stubs).default();
+  const robots = load("../src/app/robots.ts", stubs).default();
+  assert.equal(robots.rules.allow, "/");
+  assert.equal(robots.rules.disallow, undefined);
+  assert.equal(robots.sitemap, getSiteUrl() + "/sitemap.xml");
+  assert.deepEqual(Array.from(sitemap, (r) => r.url), [getSiteUrl(), getSiteUrl() + "/offline-survival"]);
+  for (const entry of sitemap) assert.deepEqual(Object.keys(entry), ["url"]);
+});
+
+test("every static HTML entry is explicitly excluded and preview assets are absent", () => {
+  const dir = new URL("../public/", import.meta.url);
+  const html = readdirSync(dir, { recursive: true }).filter((path) => /\.html?$/i.test(path));
+  assert.ok(!html.includes("preview-landing.html"));
+  for (const path of html) {
+    assert.match(readFileSync(new URL(path.replaceAll("\\", "/"), dir), "utf8"), /name="robots" content="noindex, nofollow"/);
+  }
 });
 
 test("buildPageMetadata: indexable routes are index/follow with OG/Twitter, no images", () => {
@@ -108,7 +147,7 @@ test("buildPageMetadata: indexable routes are index/follow with OG/Twitter, no i
     // File conventions own images; helper must never set them.
     assert.equal(meta.openGraph.images, undefined);
     assert.equal(meta.twitter.images, undefined);
-    assert.equal(meta.alternates.canonical, route.path);
+    assert.equal(meta.alternates.canonical, meta.openGraph.url);
   }
   const home = buildPageMetadata(getRouteByPath("/"), "https://permata.example");
   assert.equal(home.openGraph.url, "https://permata.example");
@@ -117,7 +156,7 @@ test("buildPageMetadata: indexable routes are index/follow with OG/Twitter, no i
     "https://permata.example",
   );
   assert.equal(offline.openGraph.url, "https://permata.example/offline-survival");
-  assert.equal(offline.title, "Panduan Siaga Offline");
+  assert.equal(offline.title, "Panduan Keselamatan Bencana Offline dan PFA");
 });
 
 test("buildPageMetadata: noindex routes are noindex/nofollow", () => {
@@ -127,16 +166,94 @@ test("buildPageMetadata: noindex routes are noindex/nofollow", () => {
   }
 });
 
-test("robots disallow list blocks /api/ and duplicate /journal only", () => {
-  const src = readFileSync(new URL("../src/app/robots.ts", import.meta.url), "utf8");
-  assert.match(src, /disallow:/);
-  assert.match(src, /"\/api\/"/);
-  assert.match(src, /"\/journal"/);
-  assert.match(src, /sitemap:\s*`\$\{siteUrl\}\/sitemap\.xml`/);
-});
 
-test("sitemap source is built only from the indexable registry", () => {
-  const src = readFileSync(new URL("../src/app/sitemap.ts", import.meta.url), "utf8");
-  assert.match(src, /INDEXABLE_ROUTES/);
-  assert.doesNotMatch(src, /NOINDEX_ROUTES/);
-});
+// Opt in to a running local "next start" instance. Never query real user data.
+if (process.env.SEO_TEST_URL) {
+  const base = new URL(process.env.SEO_TEST_URL);
+  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(base.hostname));
+  const preview = process.env.SEO_TEST_PREVIEW === "true";
+  const origin = getSiteUrl(process.env);
+  const request = (path, headers = {}) => fetch(new URL(path, base), { redirect: "manual", headers });
+  test("HTTP: robots, exact sitemap, redirect and legacy HTML", async () => {
+    const robots = await request("/robots.txt");
+    assert.equal(robots.status, 200);
+    const text = await robots.text();
+    assert.match(text, /Allow: \//);
+    assert.doesNotMatch(text, /Disallow:/);
+    assert.equal(text.includes("Sitemap: " + origin + "/sitemap.xml"), !preview);
+    const sitemap = await request("/sitemap.xml");
+    assert.equal(sitemap.status, 200);
+    assert.match(sitemap.headers.get("content-type"), /xml/);
+    const xml = await sitemap.text();
+    assert.match(xml, /<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">[\s\S]*<\/urlset>/);
+    assert.deepEqual([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), [origin, origin + "/offline-survival"]);
+    assert.doesNotMatch(xml, /<lastmod>/);
+    const alias = await request("/journal?from=menu");
+    assert.equal(alias.status, 308);
+    assert.equal(new URL(alias.headers.get("location"), base).href, new URL("/jurnal?from=menu", base).href);
+    assert.equal((await request("/preview-landing.html")).status, 404);
+    for (const path of ["/Breathing.html", "/PickAndDrop.html", "/SiagaMinang.html"]) {
+      const response = await request(path);
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get("x-robots-tag"), /noindex/);
+    }
+  });
+
+  test("HTTP: public HTML, production canonical, JSON-LD, OG and Twitter PNGs", async () => {
+    for (const route of INDEXABLE_ROUTES) {
+      const res = await request(route.path);
+      assert.equal(res.status, 200);
+      assert.equal(/noindex/.test(res.headers.get("x-robots-tag")), preview);
+      const html = await res.text();
+      const body = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+      const canonical = origin + (route.path === "/" ? "" : route.path);
+      const title = route.title + (route.path === "/" ? "" : " | PERMATA Nusantara");
+      assert.ok(body.includes("<title>" + title + "</title>"), title);
+      assert.ok(body.split("</head>")[0].includes('name="description" content="' + route.description + '"'));
+      assert.ok(body.includes('rel="canonical" href="' + canonical + '"'));
+      assert.ok(body.includes('property="og:url" content="' + canonical + '"'));
+      assert.ok(body.includes('name="robots" content="' + (preview ? "noindex, nofollow" : "index, follow") + '"'));
+      assert.equal(body.match(/<main\b/g)?.length, 1);
+      assert.equal(body.match(/<h1\b/g)?.length, 1);
+      assert.doesNotMatch(body, /Memuat PERMATA Nusantara|_vercel\/insights/);
+      if (route.path === "/") {
+        for (const id of ["privacy", "terms", "security"]) assert.ok(body.includes('id="' + id + '"'));
+        const data = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+        assert.equal(data["@context"], "https://schema.org");
+        assert.deepEqual(data["@graph"].map((item) => item["@type"]), ["Organization", "WebSite", "WebApplication"]);
+        assert.ok(data["@graph"].every((item) => item.url === origin));
+        assert.equal(data["@graph"][0].logo, origin + "/permata-logo.webp");
+      } else {
+        for (const topic of ["Gempa Bumi", "Psychological First Aid", "tas siaga", "kontak darurat"]) assert.ok(body.includes(topic));
+      }
+      for (const match of [/property="og:image" content="([^"]+)"/, /name="twitter:image" content="([^"]+)"/]) {
+        const url = new URL(body.match(match)[1]);
+        assert.equal(url.origin, origin);
+        const suffix = match.source.includes("twitter") ? "/twitter-image" : "/opengraph-image";
+        assert.equal(url.href.split("?")[0], canonical + suffix);
+        const image = await request(url.pathname + url.search);
+        assert.equal(image.status, 200);
+        assert.match(image.headers.get("content-type"), /image\/png/);
+        const png = Buffer.from(await image.arrayBuffer());
+        assert.equal(png.readUInt32BE(16), 1200);
+        assert.equal(png.readUInt32BE(20), 630);
+      }
+    }
+  });
+
+  test("HTTP: private pages are noindex and anonymous sensitive reads return 401", async () => {
+    for (const { path } of NOINDEX_ROUTES) {
+      if (path === "/journal") continue;
+      const res = await request(path);
+      assert.equal(res.status, 200, path);
+      const body = await res.text();
+      assert.match(body, /name="robots" content="noindex, nofollow"/, path);
+      assert.doesNotMatch(body, /rel="canonical"|application\/ld\+json/, path);
+    }
+    for (const path of ["/api/dashboard", "/api/journal", "/api/screening", "/api/safety-passport"]) {
+      const res = await request(path);
+      assert.equal(res.status, 401, path);
+      assert.match(res.headers.get("x-robots-tag"), /noindex/);
+    }
+  });
+}

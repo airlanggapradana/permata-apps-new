@@ -10,14 +10,14 @@
   "lang": "id",
   "icons": [
     {
-      "src": "/permata-logo.webp",
+      "src": "/icon.png",
       "sizes": "192x192",
-      "type": "image/webp"
+      "type": "image/png"
     },
     {
-      "src": "/permata.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "/permata-logo.webp",
+      "sizes": "1024x1024",
+      "type": "image/webp"
     }
   ]
 }

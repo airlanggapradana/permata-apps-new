@@ -1,3 +1,4 @@
+import { HOME_DESCRIPTION } from "./routes";
 import { getSiteUrl } from "./siteUrl";
 
 /** Site-wide structured data (Organization + WebSite + WebApplication). */
@@ -27,7 +28,7 @@ export function JsonLd({ siteUrl = getSiteUrl() }: { siteUrl?: string }) {
         applicationCategory: "HealthApplication",
         operatingSystem: "Any (PWA)",
         inLanguage: "id",
-        offers: { "@type": "Offer", price: "0", priceCurrency: "IDR" },
+        description: HOME_DESCRIPTION,
         publisher: { "@id": `${siteUrl}/#organization` },
       },
     ],

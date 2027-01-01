@@ -35,7 +35,6 @@ import {
 } from "lucide-react";
 import { useCulture } from "@/context/CultureContext";
 import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
-import { AnimatedSection } from "@/components/PageMotion";
 import {
   EMERGENCY_NUMBERS,
   GO_BAG_ITEMS,
@@ -288,13 +287,16 @@ export default function OfflineSurvival() {
 
   const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
     const order: MainTab[] = ["physical", "psychological", "preparedness"];
-    if (e.key === "ArrowRight") {
-      e.preventDefault();
-      setActiveTab(order[(idx + 1) % order.length]);
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      setActiveTab(order[(idx - 1 + order.length) % order.length]);
-    }
+    const next = {
+      ArrowRight: (idx + 1) % order.length,
+      ArrowLeft: (idx + order.length - 1) % order.length,
+      Home: 0,
+      End: order.length - 1,
+    }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    setActiveTab(order[next]);
+    document.getElementById(`tab-${order[next]}`)?.focus();
   };
 
   const currentBreathPhase = BREATH_PHASES[breathPhaseIdx];
@@ -315,7 +317,6 @@ export default function OfflineSurvival() {
     <main className="min-h-screen-safe bg-canvas text-fg pb-12 sm:pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-10 space-y-6 sm:space-y-8">
         {/* ================= ZONE 1: HEADER & OFFLINE READINESS ================= */}
-        <AnimatedSection index={0}>
           <section
             aria-labelledby="survival-heading"
             className="bg-surface border border-line rounded-xl p-4 sm:p-6 lg:p-8 shadow-xs"
@@ -357,13 +358,24 @@ export default function OfflineSurvival() {
                 id="survival-heading"
                 className="text-2xl sm:text-4xl font-bold text-fg tracking-tight leading-tight"
               >
-                Offline Survival Mode
+                Panduan Keselamatan Bencana Offline
               </h1>
 
               <p className="text-sm sm:text-base text-fg-muted leading-relaxed">
-                Panduan keselamatan fisik, pertolongan pertama, dan dukungan
-                psikologis awal (PFA) untuk menghadapi situasi darurat bencana
-                meskipun jaringan internet terputus.
+                Simpan panduan saat terhubung ke internet agar bisa dibuka kembali tanpa sinyal.
+                Pilih bahaya seperti gempa, banjir atau kebakaran untuk melihat langkah keselamatan fisik dan pertolongan pertama.
+              </p>
+              <p className="text-sm sm:text-base text-fg-muted leading-relaxed">
+                Psychological First Aid (PFA) membantu pendamping mengenali kebutuhan anak,
+                mendengarkan tanpa memaksa dan menghubungkan keluarga dengan bantuan.
+                Gunakan daftar isi tas siaga, kartu titik kumpul dan direktori kontak darurat untuk persiapan keluarga.
+                Panggilan telepon memerlukan sinyal seluler.
+              </p>
+              <p className="text-sm text-fg-muted">
+                Bacaan lanjutan dari{" "}
+                <a className="underline text-fg-brand" href="https://www.bmkg.go.id/gempabumi/mitigasi/antisipasi-gempabumi">BMKG tentang antisipasi gempa</a>
+                {" "}dan{" "}
+                <a className="underline text-fg-brand" href="https://www.who.int/publications/i/item/9789241548205">WHO tentang PFA</a> (perlu internet).
               </p>
             </div>
 
@@ -458,10 +470,8 @@ export default function OfflineSurvival() {
             </div>
           </div>
           </section>
-        </AnimatedSection>
 
         {/* ================= ZONE 2: TRIAGE TABS & SEARCH ================= */}
-        <AnimatedSection index={1}>
           <section
             aria-label="Navigasi dan pencarian panduan darurat"
             className="flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -511,8 +521,9 @@ export default function OfflineSurvival() {
                   id={`tab-${tab.id}`}
                   role="tab"
                   type="button"
+                  tabIndex={selected ? 0 : -1}
                   aria-selected={selected}
-                  aria-controls={`panel-${tab.id}`}
+                  aria-controls={selected ? `panel-${tab.id}` : undefined}
                   onClick={() => setActiveTab(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
                   className={`inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-md text-sm font-medium transition-colors ${focusRing} ${
@@ -550,7 +561,6 @@ export default function OfflineSurvival() {
             </div>
           </div>
           </section>
-        </AnimatedSection>
 
         {/* Search summary across both domains when filtering */}
         {normalizedQuery && (
@@ -570,12 +580,12 @@ export default function OfflineSurvival() {
           </div>
         )}
 
-        <AnimatedSection index={2}>
         {/* ================= PANEL 1: KESELAMATAN FISIK ================= */}
         {activeTab === "physical" && (
           <section
             id="panel-physical"
             role="tabpanel"
+            tabIndex={0}
             aria-labelledby="tab-physical"
             className="space-y-6"
           >
@@ -753,6 +763,7 @@ export default function OfflineSurvival() {
           <section
             id="panel-psychological"
             role="tabpanel"
+            tabIndex={0}
             aria-labelledby="tab-psychological"
             className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
           >
@@ -1131,6 +1142,7 @@ export default function OfflineSurvival() {
           <section
             id="panel-preparedness"
             role="tabpanel"
+            tabIndex={0}
             aria-labelledby="tab-preparedness"
             className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
           >
@@ -1423,10 +1435,8 @@ export default function OfflineSurvival() {
             </div>
           </section>
         )}
-        </AnimatedSection>
 
         {/* Quick links to standalone offline-capable games */}
-        <AnimatedSection index={3}>
           <section
             aria-label="Akses cepat modul relaksasi dan kesiapsiagaan"
             className="bg-surface border border-line rounded-lg p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
@@ -1442,16 +1452,16 @@ export default function OfflineSurvival() {
           </div>
           <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 sm:gap-3">
             <a
-              href="/Breathing.html"
+              href="/game-breath"
               className={`w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-surface border border-line-strong hover:bg-sunken text-fg text-sm font-medium transition-colors ${focusRing}`}
             >
-              ZenBreath (HTML)
+              Latihan Napas Tenang
             </a>
             <a
-              href="/PickAndDrop.html"
+              href="/game-healing"
               className={`w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-4 rounded-md bg-surface border border-line-strong hover:bg-sunken text-fg text-sm font-medium transition-colors ${focusRing}`}
             >
-              Tas Siaga Game (HTML)
+              Simulasi Tas Siaga
             </a>
             <Link
               href="/dashboard"
@@ -1461,7 +1471,6 @@ export default function OfflineSurvival() {
             </Link>
           </div>
           </section>
-        </AnimatedSection>
       </div>
     </main>
   );

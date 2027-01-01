@@ -1,3 +1,4 @@
+import { registerSurvivalServiceWorker } from "./registerSurvivalWorker";
 import {
   EMERGENCY_NUMBERS,
   GROUNDING_STEPS,
@@ -41,11 +42,12 @@ export function collectRuntimeAssetUrls(): string[] {
     "/dashboard",
     "/manifest.webmanifest",
     "/permata-logo.webp",
-    "/permata.png",
+    "/icon.png",
     "/tokens.css",
     "/Breathing.html",
     "/game-breath",
     "/PickAndDrop.html",
+    "/game-healing",
     "/SiagaMinang.html",
     "/game-siagaminang",
     "/images/siaga-minang/village-v2.webp",
@@ -65,8 +67,8 @@ export function collectRuntimeAssetUrls(): string[] {
     if (!raw) return;
     try {
       const parsed = new URL(raw, origin);
-      if (parsed.origin === origin && parsed.pathname.startsWith("/")) {
-        collected.add(parsed.pathname);
+      if (parsed.origin === origin && parsed.pathname.startsWith("/_next/static/")) {
+        collected.add(parsed.pathname + parsed.search);
       }
     } catch {
       // Ignore malformed URLs
@@ -80,11 +82,9 @@ export function collectRuntimeAssetUrls(): string[] {
         const parsed = new URL(entry.name);
         if (
           parsed.origin === origin &&
-          (parsed.pathname.startsWith("/_next/static/") ||
-            parsed.pathname.endsWith(".css") ||
-            parsed.pathname.endsWith(".js"))
+          (parsed.pathname.startsWith("/_next/static/") || parsed.pathname === "/_next/image")
         ) {
-          collected.add(parsed.pathname);
+          collected.add(parsed.pathname + parsed.search);
         }
       } catch {
         // Ignore malformed entries
@@ -93,17 +93,6 @@ export function collectRuntimeAssetUrls(): string[] {
   }
 
   return Array.from(collected);
-}
-
-export async function registerSurvivalServiceWorker(): Promise<ServiceWorkerRegistration | null> {
-  if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
-    return null;
-  }
-  try {
-    return await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
-  } catch {
-    return null;
-  }
 }
 
 export async function syncOfflineSurvivalBundle(requiredUrls: string[] = []): Promise<OfflineSyncMeta> {
@@ -117,7 +106,7 @@ export async function syncOfflineSurvivalBundle(requiredUrls: string[] = []): Pr
   // Try asking active Service Worker first
   if ("serviceWorker" in navigator) {
     const reg = await registerSurvivalServiceWorker();
-    const worker = reg?.active || navigator.serviceWorker.controller;
+    const worker = reg?.active || navigator.serviceWorker.controller || reg?.installing || reg?.waiting;
     if (worker) {
       const swResult = await new Promise<{ ok: boolean; cachedCount?: number; error?: string }>(
         (resolve) => {
@@ -346,6 +335,7 @@ export function buildStandaloneSurvivalHtml(card: LocalSafetyCard): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>PERMATA - Panduan Darurat Offline</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; line-height: 1.55; color: #1C1917; background: #F7FAF8; margin: 0; padding: 24px; }

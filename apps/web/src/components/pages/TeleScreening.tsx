@@ -1002,7 +1002,7 @@ export default function TeleScreening() {
 
                     <div className="flex flex-wrap gap-2 pt-1">
                       <Link
-                        href="/journal"
+                        href="/jurnal"
                         className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-xs hover:bg-primary-fixed/40 transition-colors"
                       >
                         <span className="material-symbols-outlined text-[16px] text-secondary">

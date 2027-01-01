@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { getSessionCookie } from "better-auth/cookies";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
@@ -290,8 +291,9 @@ export async function ensureUserChildAndPassport(params: {
 
 export async function getSessionUser(requestHeaders?: Headers): Promise<SessionUser | null> {
   try {
-    await ensureBetterAuthTables();
     const hdrs = requestHeaders ?? (await headers());
+    if (!getSessionCookie(hdrs, { cookiePrefix: "permata_ba" })) return null;
+    await ensureBetterAuthTables();
     const betterSession = await auth.api.getSession({
       headers: hdrs,
     });

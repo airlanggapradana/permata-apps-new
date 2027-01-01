@@ -8,7 +8,7 @@ const source = readFileSync(
   new URL("../public/sw.js", import.meta.url),
   "utf8",
 );
-function worker({ offline = false, cacheWriteFails = false } = {}) {
+function worker({ offline = false, cacheWriteFails = false, documentHtml } = {}) {
   const listeners = {};
   const entries = new Map();
   const names = new Set([
@@ -44,13 +44,17 @@ function worker({ offline = false, cacheWriteFails = false } = {}) {
     caches,
     URL,
     Response,
-    fetch: async () => {
+    fetch: async (url) => {
       if (offline) throw new Error("Offline");
+      if (documentHtml && url === "/game-healing") {
+        return new Response(documentHtml, { headers: { "content-type": "text/html" } });
+      }
       const response = new Response(onlineBody);
       return response;
     },
   });
   return {
+    has: (path) => entries.has(key(path)),
     seed(path, body) {
       entries.set(key(path), new Response(body));
     },
@@ -182,4 +186,28 @@ test("worker upgrades preserve unrelated caches", async () => {
     "another-app-cache",
     "permata-survival-v3",
   ]);
+});
+
+test("precache includes the game route and its own versioned JS/CSS without API data", async () => {
+  const sw = worker({
+    documentHtml: '<link rel="stylesheet" href="/_next/static/style.css"><script src="/_next/static/game.js?v=2&amp;x=3"></script><link href="/api/journal">',
+  });
+  await sw.install();
+  assert.ok(sw.has("/game-healing"));
+  assert.ok(sw.has("/_next/static/game.js?v=2&x=3"));
+  assert.ok(sw.has("/_next/static/style.css"));
+  assert.equal(sw.has("/api/journal"), false);
+});
+
+test("optimized image variants have separate cache keys and private documents are skipped", async () => {
+  const sw = worker();
+  const path = "/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fhero.png&w=640&q=75";
+  await sw.fetch(path);
+  await sw.fetch("/jurnal", { mode: "navigate" });
+  await sw.fetch("/?from=private", { mode: "navigate" });
+  assert.equal(sw.has("/jurnal"), false);
+  assert.equal(sw.has("/?from=private"), false);
+  sw.setOffline(true);
+  assert.equal((await sw.fetch(path)).status, 200);
+  assert.equal((await sw.fetch(path.replace("640", "1280"))).status, 504);
 });

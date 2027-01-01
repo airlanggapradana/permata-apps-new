@@ -332,6 +332,14 @@ Pastikan Environment Variables berikut telah diatur di pengaturan proyek Vercel 
 
 ---
 
+## SEO dan pengindeksan
+
+Hanya `/` dan `/offline-survival` yang boleh diindeks. Isi `SEO_SITE_URL=https://www.permataku.id` di environment web untuk menetapkan domain produksi, termasuk saat membangun preview. Jika kosong, aplikasi menggunakan `VERCEL_PROJECT_PRODUCTION_URL`, lalu domain produksi terverifikasi. Development lokal tanpa konfigurasi memakai `http://localhost:3000`. Konfigurasi Better Auth tetap terpisah.
+
+Preview Vercel mendapat noindex otomatis. Set `SEO_NOINDEX=true` di staging lain. Token verifikasi `GOOGLE_SITE_VERIFICATION` dan `BING_SITE_VERIFICATION` bersifat opsional. Untuk diagnostik di konsol peramban, gunakan `SEO_DEBUG_VITALS=true`. Bangun ulang setelah mengubah konfigurasi.
+
+Jalankan `pnpm --filter @permata/web test:seo` dari root. Lihat [laporan optimasi SEO](docs/SEO_OPTIMIZATION_REPORT.md) untuk pengujian HTTP lokal, hasil Lighthouse, panduan Search Console, dan daftar periksa rilis.
+
 ## Dokumentasi Terkait
 
 - [`GUIDE.md`](GUIDE.md) — Panduan penggunaan fitur antarmuka web, walkthrough game, serta modul backend.

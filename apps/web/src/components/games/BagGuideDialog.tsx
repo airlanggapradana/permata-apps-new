@@ -63,7 +63,6 @@ export default function BagGuideDialog({
   }, [letters.length, instant, reducedMotion, pageReady]);
 
   useEffect(() => {
-    setSpeaking(false);
     if (
       !pageReady ||
       !narration ||
@@ -90,6 +89,7 @@ export default function BagGuideDialog({
     };
     document.addEventListener("visibilitychange", hide);
     return () => {
+      setSpeaking(false);
       speech.onstart = null;
       speech.onend = null;
       speech.onerror = null;

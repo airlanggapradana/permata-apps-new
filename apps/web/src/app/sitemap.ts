@@ -4,11 +4,8 @@ import { getSiteUrl } from "@/lib/seo/siteUrl";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();
-  const lastModified = new Date();
-  return INDEXABLE_ROUTES.map((route) => ({
+  return INDEXABLE_ROUTES.filter((route) => route.indexable).map((route) => ({
     url: `${siteUrl}${route.path === "/" ? "" : route.path}`,
-    lastModified,
-    changeFrequency: route.changeFrequency,
-    priority: route.priority,
+    ...(route.lastModified ? { lastModified: route.lastModified } : {}),
   }));
 }

@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { OFFLINE_DESCRIPTION } from "@/lib/seo/routes";
 import { OgImage } from "@/lib/seo/OgImage";
 
 export const alt =
@@ -31,7 +32,7 @@ export default async function Image() {
   return new ImageResponse(
     <OgImage
       title="Panduan Siaga Offline"
-      description="Panduan keselamatan fisik dan pertolongan psikologis awal (PFA) saat bencana yang dapat diakses tanpa koneksi internet dan tanpa login."
+      description={OFFLINE_DESCRIPTION}
       logoSrc={logoSrc}
     />,
     {

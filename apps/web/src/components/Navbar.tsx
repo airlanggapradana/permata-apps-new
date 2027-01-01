@@ -18,7 +18,7 @@ import { useAuth } from "@/context/AuthContext";
 /*
  * Navbar tunggal untuk seluruh halaman.
  * Tautan memakai "/#id" agar tujuannya tetap valid dari halaman mana pun;
- * ThemedContent meneruskan hash tersebut ke scroll setelah halaman berganti.
+ * App Router menangani navigasi dan scroll ke bagian tujuan.
  *
  * Di landing page navbar berupa kapsul melayang di atas hero (bukan bilah putih
  * yang menabrak foto latar). Selama masih di atas hero kapsul berkaca gelap

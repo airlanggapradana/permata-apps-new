@@ -39,6 +39,12 @@ const app = express();
 
 app.set('trust proxy', 1);
 
+// Vercel Services can send requests directly here, bypassing Next headers.
+app.use((_req, res, next) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
 app.use(
   helmet({
     contentSecurityPolicy: {

@@ -1,29 +1,8 @@
 "use client";
 
-import React, { createContext, useContext } from "react";
+import React, { useContext } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import type { TransitionPhase } from "./PageTransitionOverlay";
-
-const PageReadyContext = createContext<boolean>(true);
-
-/**
- * Exposes whether the global PERMATA page transition curtain has started
- * revealing the current page (`exiting` or `idle`).
- */
-export function PageMotionProvider({
-  transitionPhase,
-  children,
-}: {
-  transitionPhase: TransitionPhase;
-  children: React.ReactNode;
-}) {
-  const ready = transitionPhase === "exiting" || transitionPhase === "idle";
-  return (
-    <PageReadyContext.Provider value={ready}>
-      {children}
-    </PageReadyContext.Provider>
-  );
-}
+import { PageReadyContext } from "./PageTransitionOverlay";
 
 export function usePageReady(): boolean {
   return useContext(PageReadyContext);

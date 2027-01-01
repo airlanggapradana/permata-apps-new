@@ -114,6 +114,7 @@ export default function RoleplayPsy() {
   const feedbackRef = useRef<HTMLDivElement>(null);
   const replay = run ? replayRoleplay(run.scenarioId, run.answers) : null;
   const completed = replay?.completed ?? false;
+  const runId = run?.id;
   const scene = replay
     ? getRoleplayScene(replay.scenario.id, replay.node.id)
     : null;
@@ -162,7 +163,7 @@ export default function RoleplayPsy() {
   }, [refreshAuth]);
 
   useEffect(() => {
-    if (!run || completed || tool) return;
+    if (!runId || completed || tool) return;
     let last = performance.now();
     const tick = () => {
       const now = performance.now();
@@ -183,15 +184,15 @@ export default function RoleplayPsy() {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [run?.id, completed, tool]);
+  }, [runId, completed, tool]);
 
   useEffect(() => {
     if (feedback) feedbackRef.current?.focus();
-    else if (run) {
+    else if (runId) {
       headingRef.current?.focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: "instant" });
     }
-  }, [run?.id, replay?.node.id, feedback]);
+  }, [runId, replay?.node.id, feedback]);
 
   const saveResult = useCallback(
     async (snapshot: RoleplayRun) => {
@@ -259,8 +260,9 @@ export default function RoleplayPsy() {
   );
 
   useEffect(() => {
-    if (run && completed && online && run.ownerId === user?.userId)
-      void saveResult(run);
+    if (!run || !completed || !online || run.ownerId !== user?.userId) return;
+    const task = window.setTimeout(() => void saveResult(run), 0);
+    return () => window.clearTimeout(task);
   }, [run, completed, online, user?.userId, saveResult]);
 
   function persist(next: RoleplayRun) {
@@ -268,8 +270,9 @@ export default function RoleplayPsy() {
     setRun(next);
     setStorageWarning(!writeRoleplayRun(next));
   }
-  function begin(scenario: RoleplayScenario) {
+  function begin(scenario: RoleplayScenario, updatedAt: number) {
     const next: RoleplayRun = {
+      updatedAt,
       id: crypto.randomUUID(),
       scenarioId: scenario.id,
       version: ROLEPLAY_VERSION,
@@ -277,7 +280,6 @@ export default function RoleplayPsy() {
       ownerId: user?.userId ?? null,
       answers: [],
       activeMs: 0,
-      updatedAt: Date.now(),
     };
     activeMsRef.current = 0;
     setSaveState("idle");
@@ -287,16 +289,16 @@ export default function RoleplayPsy() {
     setResume(null);
     persist(next);
   }
-  function continueStory() {
+  function continueStory(updatedAt: number) {
     if (!run || !replay || !feedback) return;
     persist({
       ...run,
+      updatedAt,
       answers: [
         ...run.answers,
         { nodeId: replay.node.id, optionId: feedback.id },
       ],
       activeMs: Math.floor(activeMsRef.current),
-      updatedAt: Date.now(),
     });
     setFeedback(null);
   }
@@ -736,7 +738,7 @@ export default function RoleplayPsy() {
                       </p>
                       <button
                         type="button"
-                        onClick={continueStory}
+                        onClick={() => continueStory(Date.now())}
                         className={`${primary} w-full`}
                       >
                         {feedback.next === "selesai"
@@ -1011,7 +1013,7 @@ export default function RoleplayPsy() {
             )}
             <button
               type="button"
-              onClick={() => begin(selectedStory)}
+              onClick={() => begin(selectedStory, Date.now())}
               className={`${primary} w-full`}
             >
               <Play size={18} aria-hidden="true" />
