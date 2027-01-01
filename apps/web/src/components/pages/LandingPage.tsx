@@ -301,6 +301,50 @@ const delay = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
 /* ═══ Hooks ═══════════════════════════════════════════════════════════ */
 
 /* Angka naik/turun halus menuju target; kembali ke 0 saat tidak aktif */
+/* HP: isi pendukung dilipat dulu. Mulai layar sm selalu tampil penuh. */
+function Collapse({ label, clamp, children }: { label: string; clamp?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = React.useId();
+  const closed = clamp ? "max-sm:[&>p]:line-clamp-3" : "hidden sm:block";
+  return (
+    <div>
+      <div id={id} className={open ? "" : closed}>{children}</div>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}
+        className={`sm:hidden inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-brand-800 underline underline-offset-4 ${focusRing}`}>
+        {open ? "Tutup" : label}
+      </button>
+    </div>
+  );
+}
+
+/* Footer di HP: hanya judul yang tampil, isinya dibuka dengan diketuk. */
+function FooterFold({ title, anchor, className = "", children }: { title: string; anchor?: string; className?: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = React.useId();
+  // Link ke #anchor ikut membuka isinya
+  useEffect(() => {
+    if (!anchor) return;
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as Element).closest(`a[href$="#${anchor}"]`)) setOpen(true);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [anchor]);
+  return (
+    <>
+      <h2 className={`font-semibold text-slate-900 ${className}`}>
+        <span className="hidden sm:inline">{title}</span>
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}
+          className={`sm:hidden flex w-full min-h-11 items-center justify-between rounded-sm text-left ${focusRing}`}>
+          {title}
+          <span aria-hidden="true">{open ? "−" : "+"}</span>
+        </button>
+      </h2>
+      <div id={id} className={open ? "" : "hidden sm:block"}>{children}</div>
+    </>
+  );
+}
+
 function useCountUp(target: number, active: boolean, ms = 800) {
   const [v, setV] = useState(0);
   const cur = useRef(0);
@@ -1845,6 +1889,7 @@ function donutArc(r0: number, r1: number, a0: number, a1: number) {
    - Interaktif: hover/fokus/ketuk irisan atau baris legenda menonjolkan irisan dan mengisi pusat donat;
      klik/ketuk/Enter mengunci pilihan. Hover mouse saja yang memakai pointerType "mouse", sentuhan memakai ketuk. */
 function DisasterDonut({ data, show }: { data: DisasterDataset; show: boolean }) {
+  const [allLegend, setAllLegend] = useState(false);
   const known = DISASTER_TYPE_META.reduce((s, t) => s + data.types[t.key], 0);
   const remainder = Math.max(0, data.total - known);
   const counts = [...DISASTER_TYPE_META.map((t) => data.types[t.key]), remainder];
@@ -1962,7 +2007,7 @@ function DisasterDonut({ data, show }: { data: DisasterDataset; show: boolean })
           if (m.key === "lain" && remainder === 0) return null;
           const active = focus === i;
           return (
-            <li key={m.key}>
+            <li key={m.key} className={!allLegend && i >= 3 ? "hidden sm:list-item" : undefined}>
               <button
                 type="button"
                 aria-pressed={lock === i}
@@ -1989,6 +2034,10 @@ function DisasterDonut({ data, show }: { data: DisasterDataset; show: boolean })
           );
         })}
       </ul>
+      <button type="button" aria-expanded={allLegend} onClick={() => setAllLegend((v) => !v)}
+        className={`sm:hidden inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-brand-800 underline underline-offset-4 ${focusRing}`}>
+        {allLegend ? "Tampilkan lebih sedikit" : "Lihat semua jenis bencana"}
+      </button>
     </div>
   );
 }
@@ -2588,18 +2637,20 @@ export default function LandingPage() {
                   <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-tight">
                     Aplikasi Ekosistem Resiliensi Anak
                   </h2>
-                  <p className="text-base text-slate-600 leading-relaxed">
-                    Di daerah rawan bencana, trauma pada anak kerap terlambat
-                    ditangani karena keterbatasan psikolog dan minimnya sinyal
-                    internet.{" "}
-                    <strong className="font-semibold text-slate-900">
-                      PERMATA
-                    </strong>{" "}
-                    hadir sebagai jembatan yang menghubungkan anak, keluarga, guru,
-                    dan relawan melalui panduan psikososial yang mudah dipahami,
-                    ramah anak, dan tetap berfungsi walau jaringan telekomunikasi
-                    terputus.
-                  </p>
+                  <Collapse label="Baca selengkapnya" clamp>
+                    <p className="text-base text-slate-600 leading-relaxed">
+                      Di daerah rawan bencana, trauma pada anak kerap terlambat
+                      ditangani karena keterbatasan psikolog dan minimnya sinyal
+                      internet.{" "}
+                      <strong className="font-semibold text-slate-900">
+                        PERMATA
+                      </strong>{" "}
+                      hadir sebagai jembatan yang menghubungkan anak, keluarga, guru,
+                      dan relawan melalui panduan psikososial yang mudah dipahami,
+                      ramah anak, dan tetap berfungsi walau jaringan telekomunikasi
+                      terputus.
+                    </p>
+                  </Collapse>
                   <ul className="flex flex-col gap-3 pt-2 sm:flex-row sm:gap-6">
                     {ABOUT_POINTS.map((p) => (
                       <li key={p} className="flex items-center gap-3">
@@ -2618,7 +2669,7 @@ export default function LandingPage() {
                   </ul>
                 </div>
 
-                <ul className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <ul className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   {AUDIENCES.map((a, i) => (
                     <li
                       key={a.title}
@@ -2875,26 +2926,28 @@ export default function LandingPage() {
                       <p className="relative mt-2 mb-6 flex-1 text-sm text-slate-600 leading-relaxed">
                         {p.desc}
                       </p>
-                      <ul className="relative space-y-3 border-t border-slate-100 pt-5">
-                        {p.points.map((pt) => (
-                          <li
-                            key={pt.label}
-                            className="flex items-start gap-2.5 text-sm text-slate-600 leading-relaxed"
-                          >
-                            <Icon
-                              name="check"
-                              className="mt-0.5 h-4 w-4 shrink-0 text-brand-600"
-                              strokeWidth={2.5}
-                            />
-                            <span>
-                              <strong className="font-semibold text-slate-900">
-                                {pt.label}:
-                              </strong>{" "}
-                              {pt.text}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
+                      <Collapse label="Lihat fitur fase ini">
+                        <ul className="relative space-y-3 border-t border-slate-100 pt-5">
+                          {p.points.map((pt) => (
+                            <li
+                              key={pt.label}
+                              className="flex items-start gap-2.5 text-sm text-slate-600 leading-relaxed"
+                            >
+                              <Icon
+                                name="check"
+                                className="mt-0.5 h-4 w-4 shrink-0 text-brand-600"
+                                strokeWidth={2.5}
+                              />
+                              <span>
+                                <strong className="font-semibold text-slate-900">
+                                  {pt.label}:
+                                </strong>{" "}
+                                {pt.text}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </Collapse>
                     </div>
                   </li>
                 ))}
@@ -3262,8 +3315,8 @@ export default function LandingPage() {
             aria-hidden="true"
           />
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-4 gap-y-8 sm:gap-12 pb-8 sm:pb-12">
-              <div className="pm-sim-in col-span-2 md:col-span-1 lg:col-span-4 space-y-4 sm:space-y-5" style={idx(0)}>
+            <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-4 gap-y-0 sm:gap-12 pb-3 sm:pb-12">
+              <div className="pm-sim-in col-span-2 md:col-span-1 lg:col-span-4 flex flex-col items-start space-y-4 sm:space-y-5 mb-3 sm:mb-0" style={idx(0)}>
                 <Link
                   href="/"
                   className={`inline-flex items-center gap-3 rounded-sm ${focusRing}`}
@@ -3281,7 +3334,7 @@ export default function LandingPage() {
                     PERMATA
                   </span>
                 </Link>
-                <p className="text-sm text-slate-600 max-w-sm leading-relaxed">
+                <p className="hidden sm:block text-sm text-slate-600 max-w-sm leading-relaxed">
                   Platform pendidikan resiliensi mental dan pendampingan anak
                   dalam konteks kebencanaan. Memadukan Psychological First Aid
                   (PFA), skrining DASS-21, serta kearifan budaya Aceh (Meuseuraya)
@@ -3297,61 +3350,61 @@ export default function LandingPage() {
 
               <nav
                 aria-label="Modul"
-                className="pm-sim-in lg:col-span-2 lg:col-start-6"
+                className="pm-sim-in col-span-2 sm:col-span-1 lg:col-span-2 lg:col-start-6"
                 style={idx(1)}
               >
-                <h2 className="text-sm font-semibold text-slate-900 mb-3">
-                  Modul
-                </h2>
-                <ul className="flex flex-col">
-                  {FOOTER_MODULES.map((l) => (
-                    <li key={l.label}>
-                      <FooterLink href={l.href}>{l.label}</FooterLink>
-                    </li>
-                  ))}
-                </ul>
+                <FooterFold title="Modul" className="text-sm sm:mb-3">
+                  <ul className="flex flex-col">
+                    {FOOTER_MODULES.map((l) => (
+                      <li key={l.label}>
+                        <FooterLink href={l.href}>{l.label}</FooterLink>
+                      </li>
+                    ))}
+                  </ul>
+                </FooterFold>
               </nav>
 
               <nav
                 aria-label="Layanan"
-                className="pm-sim-in lg:col-span-2"
+                className="pm-sim-in col-span-2 sm:col-span-1 lg:col-span-2"
                 style={idx(2)}
               >
-                <h2 className="text-sm font-semibold text-slate-900 mb-3">
-                  Layanan
-                </h2>
-                <ul className="flex flex-col">
-                  {FOOTER_SERVICES.map((l) => (
-                    <li key={l.label}>
-                      <FooterLink href={l.href}>{l.label}</FooterLink>
-                    </li>
-                  ))}
-                </ul>
+                <FooterFold title="Layanan" className="text-sm sm:mb-3">
+                  <ul className="flex flex-col">
+                    {FOOTER_SERVICES.map((l) => (
+                      <li key={l.label}>
+                        <FooterLink href={l.href}>{l.label}</FooterLink>
+                      </li>
+                    ))}
+                  </ul>
+                </FooterFold>
               </nav>
 
               <div
                 className="pm-sim-in col-span-2 lg:col-span-3 lg:col-start-10"
                 style={idx(3)}
               >
-                <h2 className="text-sm font-semibold text-slate-900 mb-3">
-                  Panduan untuk pendamping
-                </h2>
-                <p className="mb-4 leading-relaxed">
-                  Pelajari cara mendampingi anak dan siapkan panduan keluarga
-                  sebelum koneksi internet terputus.
-                </p>
-                <FooterLink href="/offline-survival">Buka panduan PFA dan tas siaga</FooterLink>
+                <FooterFold title="Panduan untuk pendamping" className="text-sm sm:mb-3">
+                  <p className="mb-4 leading-relaxed">
+                    Pelajari cara mendampingi anak dan siapkan panduan keluarga
+                    sebelum koneksi internet terputus.
+                  </p>
+                  <FooterLink href="/offline-survival">Buka panduan PFA dan tas siaga</FooterLink>
+                </FooterFold>
               </div>
             </div>
 
-            <div className="grid gap-6 border-t border-slate-200 py-6 leading-relaxed md:grid-cols-3">
+            <div className="grid gap-1 sm:gap-6 border-t border-slate-200 py-3 sm:py-6 leading-relaxed md:grid-cols-3">
               <section id="privacy" className="scroll-mt-28">
-                <h2 className="font-semibold text-slate-900">Privasi anak</h2>
-                <p>Hindari memasukkan identitas anak ke percakapan AI. Kartu keselamatan offline disimpan di peramban ini. Hapus kartu dan berkas unduhan setelah memakai perangkat bersama.</p>
+                <FooterFold title="Privasi anak" anchor="privacy">
+                  <p>Hindari memasukkan identitas anak ke percakapan AI. Kartu keselamatan offline disimpan di peramban ini. Hapus kartu dan berkas unduhan setelah memakai perangkat bersama.</p>
+                </FooterFold>
               </section>
               <section id="terms" className="scroll-mt-28">
-                <h2 className="font-semibold text-slate-900">Batas penggunaan</h2>
-                <p>Gunakan PERMATA untuk edukasi dan pendampingan. Hasil skrining DASS-21 bukan diagnosis. Jawaban AI dapat keliru dan tidak menggantikan bantuan tenaga profesional.</p>
+                <FooterFold title="Batas penggunaan" anchor="terms">
+                  <p>Gunakan PERMATA untuk edukasi dan pendampingan. Hasil skrining DASS-21 bukan diagnosis. Jawaban AI dapat keliru dan tidak menggantikan bantuan tenaga profesional.</p>
+                </FooterFold>
+                <p className="sm:hidden">Hasil skrining DASS-21 bukan diagnosis.</p>
               </section>
               <section id="security" className="scroll-mt-28">
                 <h2 className="font-semibold text-slate-900">Bantuan darurat</h2>
@@ -3369,19 +3422,19 @@ export default function LandingPage() {
               </p>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
                 <Link
-                  className={`inline-flex items-center min-h-11 sm:min-h-0 py-1 rounded-sm hover:text-brand-800 transition-colors duration-200 ${focusRing}`}
+                  className={`hidden sm:inline-flex items-center py-1 rounded-sm hover:text-brand-800 transition-colors duration-200 ${focusRing}`}
                   href="#privacy"
                 >
                   Perlindungan data anak
                 </Link>
                 <Link
-                  className={`inline-flex items-center min-h-11 sm:min-h-0 py-1 rounded-sm hover:text-brand-800 transition-colors duration-200 ${focusRing}`}
+                  className={`hidden sm:inline-flex items-center py-1 rounded-sm hover:text-brand-800 transition-colors duration-200 ${focusRing}`}
                   href="#terms"
                 >
                   Batas penggunaan
                 </Link>
                 <Link
-                  className={`inline-flex items-center min-h-11 sm:min-h-0 py-1 rounded-sm hover:text-brand-800 transition-colors duration-200 ${focusRing}`}
+                  className={`hidden sm:inline-flex items-center py-1 rounded-sm hover:text-brand-800 transition-colors duration-200 ${focusRing}`}
                   href="#security"
                 >
                   Bantuan darurat
