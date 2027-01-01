@@ -326,48 +326,29 @@ function useCountUp(target: number, active: boolean, ms = 800) {
   return v;
 }
 
-/* Masuk hanya saat scroll turun; keluar hanya saat scroll naik. */
-function useInView<T extends HTMLElement>(threshold = 0.2) {
+/* Animasi masuk cukup sekali. undefined = JavaScript belum siap (konten tetap terlihat),
+   false = masih di bawah layar (disembunyikan), true = sudah pernah terlihat. */
+function useInView<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  const [inView, setInView] = useState(false);
+  const [inView, setInView] = useState<boolean | undefined>(undefined);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || typeof IntersectionObserver === "undefined") return;
 
-    if (typeof IntersectionObserver === "undefined") {
-      const id = requestAnimationFrame(() => setInView(true));
-      return () => cancelAnimationFrame(id);
-    }
-
-    let lastY = window.scrollY;
-    let initialized = false;
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        const currentY = window.scrollY;
-        const direction =
-          currentY > lastY ? "down" : currentY < lastY ? "up" : "still";
-        lastY = currentY;
-
-        if (!initialized) {
-          initialized = true;
-          if (entry.isIntersecting) setInView(true);
-          return;
-        }
-
-        if (direction === "down" && entry.isIntersecting) setInView(true);
-        if (direction === "up" && !entry.isIntersecting) setInView(false);
-      },
-      {
-        threshold,
-        rootMargin: "-8% 0px -8% 0px",
-      },
-    );
+    const io = new IntersectionObserver(([entry]) => {
+      // Mulai begitu tepinya masuk layar, supaya isi sudah bergerak selagi halaman meluncur
+      if (entry.isIntersecting) {
+        setInView(true);
+        io.disconnect();
+      } else if (entry.boundingClientRect.top > 0) {
+        setInView(false);
+      }
+    });
 
     io.observe(el);
     return () => io.disconnect();
-  }, [threshold]);
+  }, []);
 
   return [ref, inView] as const;
 }
@@ -456,6 +437,163 @@ function useAuraPointer(
       if (raf) cancelAnimationFrame(raf);
     };
   }, [ref, stageSelector]);
+}
+
+/* Full-page scroll (desktop): satu gesture = satu section. Section yang lebih tinggi dari layar
+   digulir native dulu sampai mentok. HP/tablet dan prefers-reduced-motion tetap scroll biasa. */
+function useFullPageScroll() {
+  useEffect(() => {
+    const mq = window.matchMedia(
+      "(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+    );
+    let raf = 0;
+    let lastWheel = 0;
+    let locked = false;
+    let doneAt = 0; // kapan perpindahan terakhir selesai
+    let lastSize = 0; // besar delta roda sebelumnya
+
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
+    const animate = (to: number) => {
+      const from = window.scrollY;
+      const t0 = performance.now();
+      const tick = (t: number) => {
+        const p = Math.max(0, Math.min(1, (t - t0) / 750));
+        const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        window.scrollTo({ top: from + (to - from) * e, behavior: "instant" as ScrollBehavior });
+        raf = p < 1 ? requestAnimationFrame(tick) : 0;
+        if (!raf) doneAt = t;
+      };
+      raf = requestAnimationFrame(tick);
+    };
+
+    // true = event sudah ditangani (scroll native harus dicegah)
+    const move = (delta: number) => {
+      const y = window.scrollY;
+      const vh = window.innerHeight;
+      const max = document.documentElement.scrollHeight - vh;
+      // Tiap section = rentang posisi scroll [start, end]
+      const ranges = Array.from(
+        document.querySelectorAll<HTMLElement>("#home, .pm-page, .pm-end"),
+      ).map((el, i) => {
+        const r = el.getBoundingClientRect();
+        const start = i === 0 ? 0 : Math.min(max, r.top + y);
+        const end = Math.max(start, Math.min(max, r.bottom + y - vh));
+        return { start, end };
+      });
+      const down = delta > 0;
+      const inside = ranges.find((r) =>
+        down ? y >= r.start - 4 && y < r.end - 4 : y > r.start + 4 && y <= r.end + 4,
+      );
+      if (inside) {
+        const edge = down ? inside.end : inside.start;
+        if (Math.abs(delta) < Math.abs(edge - y)) return false;
+        window.scrollTo({ top: edge, behavior: "instant" as ScrollBehavior });
+        locked = true;
+        doneAt = performance.now();
+        return true;
+      }
+      const to = down
+        ? ranges.find((r) => r.start > y + 4)?.start
+        : [...ranges].reverse().find((r) => r.end < y - 4)?.end;
+      if (to === undefined) return false;
+      locked = true;
+      animate(to);
+      return true;
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (!mq.matches || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      if (document.querySelector(".pm-loc")) return e.preventDefault();
+      const now = performance.now();
+      const gap = now - lastWheel;
+      lastWheel = now;
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
+      const size = Math.abs(e.deltaY * unit);
+      const prevSize = lastSize;
+      lastSize = size;
+      // Telan momentum trackpad (delta mengecil). Buka kunci kalau roda sempat diam,
+      // delta tidak mengecil (roda mouse diputar terus), atau sudah 1,5 detik berlalu.
+      if (locked) {
+        const since = now - doneAt;
+        const newInput = since > 200 && size >= 50 && size >= prevSize;
+        if (raf || (gap < 180 && !newInput && since < 1500)) return e.preventDefault();
+      }
+      locked = false;
+      if (move(e.deltaY * unit)) e.preventDefault();
+    };
+
+    const onKey = (e: KeyboardEvent) => {
+      if (!mq.matches || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Jangan bajak tombol milik kontrol. Di link/tombol biasa hanya Spasi yang dibiarkan.
+      const target = e.target as HTMLElement;
+      if (target.closest("input, select, textarea, [contenteditable=true], [role=radiogroup], [role=listbox], [role=menu], [role=tablist], [role=slider], [role=dialog]")) return;
+      if (e.key === " " && target.closest("button, a, summary, [role=button]")) return;
+      const dir =
+        e.key === "PageDown" || e.key === "ArrowDown" || (e.key === " " && !e.shiftKey) ? 1
+          : e.key === "PageUp" || e.key === "ArrowUp" || (e.key === " " && e.shiftKey) ? -1
+            : 0;
+      if (!dir) return;
+      if (raf) return e.preventDefault();
+      const step = e.key.startsWith("Arrow") ? 60 : window.innerHeight * 0.85;
+      if (move(dir * step)) e.preventDefault();
+    };
+
+    // Batalkan animasi hanya kalau klik itu memang menggulir: batang pohon, link anchor,
+    // tombol ke atas, atau scrollbar bawaan.
+    const onPress = (e: Event) => {
+      const onScrollbar = e instanceof PointerEvent && e.clientX >= document.documentElement.clientWidth;
+      const scroller = (e.target as Element).closest('.pm-tree, a[href*="#"], [aria-label="Kembali ke atas"]');
+      if (onScrollbar || scroller) stop();
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPress);
+    window.addEventListener("click", onPress, true); // klik lewat keyboard
+    return () => {
+      stop();
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPress);
+      window.removeEventListener("click", onPress, true);
+    };
+  }, []);
+}
+
+/* Desktop: kecilkan isi section (maks. sampai 75%) agar muat di bawah navbar saat layar pendek / di-zoom.
+   Kalau tetap tidak muat, section digulir biasa. */
+function useFitSections() {
+  useEffect(() => {
+    const items = Array.from(document.querySelectorAll<HTMLElement>(".pm-page > *"));
+    let raf = 0;
+    const fit = () => {
+      raf = 0;
+      const desktop = window.matchMedia("(min-width: 1024px)").matches;
+      const avail = window.innerHeight - 120; // 104px navbar + 16px bawah
+      // Tulis semua, baca semua, tulis semua: cukup satu reflow untuk semua section
+      items.forEach((el) => (el.style.zoom = ""));
+      if (!desktop) return;
+      const heights = items.map((el) => el.getBoundingClientRect().height);
+      items.forEach((el, i) => {
+        if (heights[i] > avail) el.style.zoom = String(Math.max(0.75, avail / heights[i]));
+      });
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(fit);
+    };
+    const ro = new ResizeObserver(schedule); // konten dinamis: font, pohon, ganti lokasi
+    items.forEach((el) => ro.observe(el));
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
 }
 
 /* ═══ Data konten ═══════════════════════════════════════════════════════════ */
@@ -1067,6 +1205,10 @@ html { scrollbar-gutter: stable; }
 
 /* Teks utama dapat dibaca sejak respons HTML pertama. */
 #home[data-hero="init"] :is(.pm-enter, .pm-fade) { animation: none; opacity: 1; }
+/* Sebelum JavaScript siap (reload): tampilkan isi apa adanya, jangan kotak kosong */
+.pm-flow:not([data-show]) :is(.pm-flow-head > *, .pm-step, .pm-mod, .pm-game-in, .pm-sim-in, .pm-sim-card, .pm-pop, .pm-badge, .pm-seg-fill) {
+  opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important;
+}
 @media (scripting: none) {
   .pm-flow :is(.pm-flow-head > *, .pm-step, .pm-mod, .pm-game-in, .pm-sim-in, .pm-sim-card, .pm-pop) {
     opacity: 1 !important; transform: none !important; filter: none !important;
@@ -1098,10 +1240,27 @@ html { scrollbar-gutter: stable; }
 .pm-hero-text    { font-size: clamp(.9rem, 2.2svh, 1.125rem); margin-top: clamp(.75rem, 2.6svh, 1.5rem); }
 .pm-hero-actions { margin-top: clamp(1.5rem, 6svh, 3rem); }
 .pm-hero-stats   { margin-top: clamp(2rem, 9svh, 5rem); padding-top: clamp(1rem, 4svh, 2rem); }
-/* Jarak antar section seragam: tiap section setinggi isinya, dengan padding atas-bawah yang sama (--pm-gap).
-   Jarak antar dua section = 2 x --pm-gap, jadi ritmenya sama di semua section. */
+/* Jarak antar section seragam: dengan padding atas-bawah yang sama (--pm-gap), dan tinggi minimal penuh layar laptop (>= 1024px). */
 .pm-page { --pm-gap: clamp(3.5rem, 9svh, 6rem); box-sizing: border-box; display: flex; align-items: center; padding-top: var(--pm-gap) !important; padding-bottom: var(--pm-gap) !important; }
+@media (min-width: 1024px) {
+  .pm-page { min-height: 100svh; }
+}
 .pm-page > * { width: 100%; }
+.pm-cta { padding-block: 2rem; }
+@media (min-width: 1024px) {
+  .pm-page { padding-top: 6.5rem !important; padding-bottom: 1rem !important; } /* ruang navbar melayang */
+}
+@media (min-width: 1024px) {
+  .pm-end { min-height: 100svh; display: flex; flex-direction: column; }
+  /* padding atas memberi ruang untuk navbar melayang */
+  .pm-cta { flex: 1; display: flex; align-items: center; padding: 6rem 0 1.5rem; }
+  .pm-cta > * { width: 100%; }
+  .pm-end .pm-hz { padding: 2rem 3.5rem; }
+  .pm-end .pm-foot .pb-12 { padding-bottom: 2rem; }
+}
+@media (min-width: 1024px) and (max-width: 1359px) {
+  .pm-cta { padding-inline: 2.5rem; }
+}
 /* Batang Pohon Harapan (>= 1024px) menempel di tepi kanan layar. Pada 1024-1359px margin wadah (max-w-7xl) lebih sempit dari batang,
    jadi section dan footer diberi ruang kiri-kanan agar konten dan tombol tidak tertimpa. */
 @media (min-width: 1024px) and (max-width: 1359px) {
@@ -1847,7 +2006,7 @@ function ModuleItem({
   style?: React.CSSProperties;
   children: React.ReactNode;
 }) {
-  const [ref, show] = useInView<HTMLLIElement>(0.15);
+  const [ref, show] = useInView<HTMLLIElement>();
   return (
     <li ref={ref} data-show={show} className={`pm-flow ${className}`} style={{ ...delay(d), ...style }}>
       <div className="pm-mod h-full">{children}</div>
@@ -2073,6 +2232,8 @@ const locationLabel = (key: string) =>
 
 export default function LandingPage() {
   const { culture } = useCulture();
+  useFullPageScroll();
+  useFitSections();
   const cultureKey = String(culture);
 
   // Ganti lokasi: layar transisi menutup -> tema diganti di baliknya -> layar terbuka.
@@ -2173,7 +2334,7 @@ export default function LandingPage() {
     return cleanup;
   }, [cultureKey]);
   const [aboutRef, aboutShow] = useInView<HTMLDivElement>();
-  const [statRef, statShow] = useInView<HTMLDivElement>(0.15);
+  const [statRef, statShow] = useInView<HTMLDivElement>();
   const [statLoc, setStatLoc] = useState<string>("indonesia");
   const statLocIdx = Math.max(
     0,
@@ -2181,7 +2342,7 @@ export default function LandingPage() {
   );
   const statLocation = DISASTER_LOCATIONS[statLocIdx];
   const statData = DISASTER_DATA[statLocation.key] ?? null;
-  const [flowRef, flowShow] = useInView<HTMLDivElement>(0.1);
+  const [flowRef, flowShow] = useInView<HTMLDivElement>();
   const [modHeadRef, modHeadShow] = useInView<HTMLDivElement>();
 
   // Alat praktis: satu kartu terbuka pada satu waktu (null = semua ringkas). Escape menutup; di desktop klik di luar grid juga menutup.
@@ -2204,8 +2365,8 @@ export default function LandingPage() {
       document.removeEventListener("pointerdown", onDown);
     };
   }, [openTool]);
-  const [ctaInRef, ctaShow] = useInView<HTMLDivElement>(0.15);
-  const [footRef, footShow] = useInView<HTMLElement>(0.15);
+  const [ctaInRef, ctaShow] = useInView<HTMLDivElement>();
+  const [footRef, footShow] = useInView<HTMLElement>();
 
   const heroRef = useRef<HTMLElement>(null);
   const play = !heroReset;
@@ -2258,8 +2419,8 @@ export default function LandingPage() {
   const [simSpecies, setSimSpecies] = useState<TreeSpecies>("sakura");
   const [simLevel, setSimLevel] = useState<number>(3);
 
-  const [simRef, simShow] = useInView<HTMLDivElement>(0.15);
-  const [gameRef, gameShow] = useInView<HTMLDivElement>(0.15);
+  const [simRef, simShow] = useInView<HTMLDivElement>();
+  const [gameRef, gameShow] = useInView<HTMLDivElement>();
 
 
   // Mouse-track kartu aura (CTA): isi --mx/--my (0-1) di stage, lihat useAuraPointer
@@ -2297,713 +2458,721 @@ export default function LandingPage() {
       <HopeScrollbar visible />
       <main>
 
-      {/* BEGIN: Hero */}
-      <section
-        id="home"
-        ref={heroRef}
-        data-hero={heroPhase}
-        className="pm-hero relative min-h-[100svh] flex items-center justify-center overflow-hidden bg-slate-900"
-      >
-        {/* Background Image */}
-        {/* eslint-disable-next-line @next/next/no-img-element -- Pre-encoded WebP variants on Vercel Services. */}
-        <img
-          className="pm-hero-bg absolute inset-0 h-full w-full object-cover object-center"
-          data-play={play}
-          alt={heroTheme.alt}
-          fetchPriority="high"
-          {...heroTheme.image}
-        />
-        {/* Scrim / Overlay Gradient */}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/60 to-slate-900/75" />
-
-        {/* Partikel melayang pelan (kunang-kunang) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[1]"
+        {/* BEGIN: Hero */}
+        <section
+          id="home"
+          ref={heroRef}
+          data-hero={heroPhase}
+          className="pm-hero relative min-h-[100svh] flex items-center justify-center overflow-hidden bg-slate-900"
         >
-          {PARTICLES.map((pt, i) => (
-            <span
-              key={i}
-              className={`pm-particle absolute rounded-full ${pt.tint}`}
-              data-play={play}
-              style={
-                {
-                  left: pt.left,
-                  top: pt.top,
-                  width: pt.size,
-                  height: pt.size,
-                  "--dur": `${pt.dur}s`,
-                  "--d": `${1800 + pt.del}ms`,
-                  "--dx": `${pt.dx}px`,
-                  "--o": pt.o,
-                } as React.CSSProperties
-              }
-            />
-          ))}
-        </div>
-
-        <div className="pm-hero-content relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-16 sm:py-24 text-center text-white">
-          <h1 className="pm-hero-title text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] text-balance">
-            {HERO_TITLE_WORDS.map((w, i) => (
-              <React.Fragment key={`${w}-${i}`}>
-                <span
-                  className="pm-enter inline-block"
-                  data-play={play}
-                  style={delay(550 + i * 70)}
-                >
-                  {w}
-                </span>{" "}
-              </React.Fragment>
-            ))}
-          </h1>
-
-          <p
-            className="pm-enter pm-hero-text mt-4 max-w-none mx-auto text-base sm:text-lg text-white/80 leading-relaxed"
+          {/* Background Image */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- Pre-encoded WebP variants on Vercel Services. */}
+          <img
+            className="pm-hero-bg absolute inset-0 h-full w-full object-cover object-center"
             data-play={play}
-            style={delay(1000)}
-          >
-            Dukungan psikososial pascabencana dan edukasi kesiapsiagaan untuk anak
-            dan keluarga, dengan kearifan lokal Aceh dan Kalimantan.
-          </p>
+            alt={heroTheme.alt}
+            fetchPriority="high"
+            {...heroTheme.image}
+          />
+          {/* Scrim / Overlay Gradient */}
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/60 to-slate-900/75" />
 
+          {/* Partikel melayang pelan (kunang-kunang) */}
           <div
-            className="pm-enter pm-hero-actions flex flex-wrap justify-center gap-3"
-            data-play={play}
-            style={delay(1150)}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[1]"
           >
-            {[
-              { href: "/offline-survival", label: "Panduan Keselamatan Offline" },
-              { href: "/tele-screening", label: "Tele-Screening & Triase" },
-              { href: "/ai-companion", label: "Sahabat AI Pendamping" },
-            ].map((b) => (
-              <GlowLink
-                key={b.href}
-                href={b.href}
-                variant="ghost"
-                arrow={false}
-                className="text-sm sm:text-base transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
-              >
-                {b.label}
-              </GlowLink>
+            {PARTICLES.map((pt, i) => (
+              <span
+                key={i}
+                className={`pm-particle absolute rounded-full ${pt.tint}`}
+                data-play={play}
+                style={
+                  {
+                    left: pt.left,
+                    top: pt.top,
+                    width: pt.size,
+                    height: pt.size,
+                    "--dur": `${pt.dur}s`,
+                    "--d": `${1800 + pt.del}ms`,
+                    "--dx": `${pt.dx}px`,
+                    "--o": pt.o,
+                  } as React.CSSProperties
+                }
+              />
             ))}
           </div>
 
-          <ul
-            className="pm-fade pm-hero-stats mt-12 pt-8 border-t border-white/20 grid grid-cols-3 gap-2 sm:gap-6"
-            data-play={play}
-            style={delay(1250)}
-          >
-            {HERO_STATS.map((st, i) => (
-              <li
-                key={st.label}
-                className="pm-enter min-w-0"
-                data-play={play}
-                style={delay(1300 + i * 90)}
-              >
-                <p className="flex items-center justify-center gap-1 sm:gap-1.5 text-sm sm:text-lg font-semibold">
-                  <Icon name={st.icon} className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                  <span className="truncate">{st.value}</span>
-                </p>
-                <p className="text-[11px] sm:text-sm text-white/75 leading-snug mt-0.5">{st.label}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
+          <div className="pm-hero-content relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-16 sm:py-24 text-center text-white">
+            <h1 className="pm-hero-title text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] text-balance">
+              {HERO_TITLE_WORDS.map((w, i) => (
+                <React.Fragment key={`${w}-${i}`}>
+                  <span
+                    className="pm-enter inline-block"
+                    data-play={play}
+                    style={delay(550 + i * 70)}
+                  >
+                    {w}
+                  </span>{" "}
+                </React.Fragment>
+              ))}
+            </h1>
 
-      </section>
-      {/* END: Hero */}
-
-      {/* Semua section setelah hero: naik menimpa hero seperti halaman baru */}
-      <div>
-        {/* BEGIN: Tentang */}
-        <section className="pm-page bg-white border-b border-slate-100" id="about">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div
-              ref={aboutRef}
-              data-show={aboutShow}
-              className="pm-flow grid grid-cols-1 lg:grid-cols-12 gap-10 items-center"
+            <p
+              className="pm-enter pm-hero-text mt-4 max-w-none mx-auto text-base sm:text-lg text-white/80 leading-relaxed"
+              data-play={play}
+              style={delay(1000)}
             >
-              <div className="pm-flow-head lg:col-span-6 space-y-4">
-                <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-tight">
-                  Aplikasi Ekosistem Resiliensi Anak
-                </h2>
-                <p className="text-base text-slate-600 leading-relaxed">
-                  Di daerah rawan bencana, trauma pada anak kerap terlambat
-                  ditangani karena keterbatasan psikolog dan minimnya sinyal
-                  internet.{" "}
-                  <strong className="font-semibold text-slate-900">
-                    PERMATA
-                  </strong>{" "}
-                  hadir sebagai jembatan yang menghubungkan anak, keluarga, guru,
-                  dan relawan melalui panduan psikososial yang mudah dipahami,
-                  ramah anak, dan tetap berfungsi walau jaringan telekomunikasi
-                  terputus.
-                </p>
-                <ul className="flex flex-col gap-3 pt-2 sm:flex-row sm:gap-6">
-                  {ABOUT_POINTS.map((p) => (
-                    <li key={p} className="flex items-center gap-3">
-                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100">
-                        <Icon
-                          name="check"
-                          className="h-4 w-4"
-                          strokeWidth={2.5}
-                        />
-                      </span>
-                      <span className="text-sm font-medium text-slate-700">
-                        {p}
-                      </span>
+              Dukungan psikososial pascabencana dan edukasi kesiapsiagaan untuk anak
+              dan keluarga, dengan kearifan lokal Aceh dan Kalimantan.
+            </p>
+
+            <div
+              className="pm-enter pm-hero-actions mx-auto flex w-full max-w-xs flex-col justify-center gap-3 sm:max-w-none sm:flex-row sm:flex-wrap"
+              data-play={play}
+              style={delay(1150)}
+            >
+              {[
+                { href: "/offline-survival", label: "Panduan Keselamatan Offline" },
+                { href: "/tele-screening", label: "Tele-Screening & Triase" },
+                { href: "/ai-companion", label: "Sahabat AI Pendamping" },
+              ].map((b) => (
+                <GlowLink
+                  key={b.href}
+                  href={b.href}
+                  variant="ghost"
+                  arrow={false}
+                  className="text-sm sm:text-base transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+                >
+                  {b.label}
+                </GlowLink>
+              ))}
+            </div>
+
+            <ul
+              className="pm-fade pm-hero-stats mt-12 pt-8 border-t border-white/20 grid grid-cols-3 gap-2 sm:gap-6"
+              data-play={play}
+              style={delay(1250)}
+            >
+              {HERO_STATS.map((st, i) => (
+                <li
+                  key={st.label}
+                  className="pm-enter min-w-0"
+                  data-play={play}
+                  style={delay(1300 + i * 90)}
+                >
+                  <p className="flex items-center justify-center gap-1 sm:gap-1.5 text-sm sm:text-lg font-semibold">
+                    <Icon name={st.icon} className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    <span className="truncate">{st.value}</span>
+                  </p>
+                  <p className="text-[11px] sm:text-sm text-white/75 leading-snug mt-0.5">{st.label}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+        </section>
+        {/* END: Hero */}
+
+        {/* Semua section setelah hero: naik menimpa hero seperti halaman baru */}
+        <div>
+          {/* BEGIN: Tentang */}
+          <section className="pm-page bg-white border-b border-slate-100" id="about">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6">
+              <div
+                ref={aboutRef}
+                data-show={aboutShow}
+                className="pm-flow grid grid-cols-1 lg:grid-cols-12 gap-10 items-center"
+              >
+                <div className="pm-flow-head lg:col-span-6 space-y-4">
+                  <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-tight">
+                    Aplikasi Ekosistem Resiliensi Anak
+                  </h2>
+                  <p className="text-base text-slate-600 leading-relaxed">
+                    Di daerah rawan bencana, trauma pada anak kerap terlambat
+                    ditangani karena keterbatasan psikolog dan minimnya sinyal
+                    internet.{" "}
+                    <strong className="font-semibold text-slate-900">
+                      PERMATA
+                    </strong>{" "}
+                    hadir sebagai jembatan yang menghubungkan anak, keluarga, guru,
+                    dan relawan melalui panduan psikososial yang mudah dipahami,
+                    ramah anak, dan tetap berfungsi walau jaringan telekomunikasi
+                    terputus.
+                  </p>
+                  <ul className="flex flex-col gap-3 pt-2 sm:flex-row sm:gap-6">
+                    {ABOUT_POINTS.map((p) => (
+                      <li key={p} className="flex items-center gap-3">
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100">
+                          <Icon
+                            name="check"
+                            className="h-4 w-4"
+                            strokeWidth={2.5}
+                          />
+                        </span>
+                        <span className="text-sm font-medium text-slate-700">
+                          {p}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <ul className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {AUDIENCES.map((a, i) => (
+                    <li
+                      key={a.title}
+                      className="pm-step"
+                      style={delay(200 + i * 150)}
+                    >
+                      <div className="group relative h-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 flex gap-3 sm:block sm:p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_18px_36px_-16px_rgba(15,45,33,0.3)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                        <span className="pm-tile relative shrink-0 sm:mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700 transition-colors duration-300 group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white">
+                          <Icon name={a.icon} className="pm-ico w-5 h-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="relative text-base sm:text-lg font-semibold text-slate-900">
+                            {a.title}
+                          </h3>
+                          <p className="relative mt-1 sm:mt-2 text-sm text-slate-600 leading-relaxed">
+                            {a.desc}
+                          </p>
+                        </div>
+                      </div>
                     </li>
                   ))}
                 </ul>
               </div>
-
-              <ul className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {AUDIENCES.map((a, i) => (
-                  <li
-                    key={a.title}
-                    className="pm-step"
-                    style={delay(200 + i * 150)}
-                  >
-                    <div className="group relative h-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_18px_36px_-16px_rgba(15,45,33,0.3)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-                      <span className="pm-tile relative mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700 transition-colors duration-300 group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white">
-                        <Icon name={a.icon} className="pm-ico w-5 h-5" />
-                      </span>
-                      <h3 className="relative text-lg font-semibold text-slate-900">
-                        {a.title}
-                      </h3>
-                      <p className="relative mt-2 text-sm text-slate-600 leading-relaxed">
-                        {a.desc}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
             </div>
-          </div>
-        </section>
-        {/* END: Tentang */}
+          </section>
+          {/* END: Tentang */}
 
-        {/* BEGIN: Statistik bencana */}
-        <section
-          className="pm-page overflow-x-clip bg-white border-b border-slate-100"
-          id="statistik-bencana"
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div
-              ref={statRef}
-              data-show={statShow}
-              className="pm-flow grid grid-cols-1 lg:grid-cols-12 gap-10 items-center"
-            >
-              <div className="lg:col-span-5 space-y-6">
-                <div className="pm-flow-head space-y-5">
-                  <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-tight">
-                    Statistik kejadian bencana{" "}
-                    {statLocation.key === "indonesia" ? "Indonesia" : statLocation.label}{" "}
-                    2025
-                  </h2>
-
-                  <fieldset>
-                    <legend className="mb-1.5 block text-sm font-medium text-slate-900">
-                      Lokasi
-                    </legend>
-                    <div
-                      className="relative grid rounded-xl border border-slate-200 bg-slate-50 p-1"
-                      style={{
-                        gridTemplateColumns: `repeat(${DISASTER_LOCATIONS.length}, minmax(0, 1fr))`,
-                      }}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-y-1 left-1 rounded-lg bg-brand-900 shadow-sm transition-transform duration-300 ease-[cubic-bezier(.34,1.3,.64,1)] motion-reduce:transition-none"
-                        style={{
-                          width: `calc((100% - 0.5rem) / ${DISASTER_LOCATIONS.length})`,
-                          transform: `translateX(${statLocIdx * 100}%)`,
-                        }}
-                      />
-                      {DISASTER_LOCATIONS.map((l) => (
-                        <label key={l.key} className="relative z-10 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="statistik-lokasi"
-                            value={l.key}
-                            checked={statLoc === l.key}
-                            onChange={() => setStatLoc(l.key)}
-                            className="peer sr-only"
-                          />
-                          <span
-                            className={`flex min-h-11 items-center justify-center rounded-lg px-1.5 sm:px-2 py-2 text-center text-xs sm:text-sm leading-tight font-semibold transition-colors duration-300 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600 ${statLoc === l.key
-                              ? "text-white"
-                              : "text-slate-600 hover:text-slate-900"
-                              }`}
-                          >
-                            {l.label}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                    <p className="mt-2 text-sm text-slate-500" aria-live="polite">
-                      {statLocation.scope}
-                    </p>
-                  </fieldset>
-                </div>
-
-                {statData && (
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {buildDisasterStats(statData).map((s, i) => (
-                      <li
-                        key={s.label}
-                        className="pm-step"
-                        style={delay(200 + i * 150)}
-                      >
-                        <div className="group relative h-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_18px_36px_-16px_rgba(15,45,33,0.3)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-                          <span className="pm-tile relative mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700 transition-colors duration-300 group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white">
-                            <Icon name={s.icon} className="pm-ico w-5 h-5" />
-                          </span>
-                          <p className="relative text-3xl font-semibold tabular-nums tracking-tight text-brand-900">
-                            <StatNumber
-                              value={s.value}
-                              kind={s.kind}
-                              active={statShow}
-                            />
-                          </p>
-                          <h3 className="relative mt-1 text-base font-semibold text-slate-900">
-                            {s.label}
-                          </h3>
-                          <p className="relative mt-1 text-sm text-slate-600 leading-relaxed">
-                            {s.note}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {statData && (
-                  <p className="pm-sim-in text-sm text-slate-500" style={idx(5)}>
-                    Sumber:{" "}
-                    <a
-                      href={statData.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`rounded-sm font-medium text-brand-700 underline underline-offset-2 transition-colors duration-200 hover:text-brand-800 ${focusRing}`}
-                    >
-                      BNPB
-                    </a>
-                    , periode 1 Januari–31 Desember 2025. Data sementara dan masih
-                    diverifikasi.
-                  </p>
-                )}
-              </div>
-
-              <div className="pm-sim-card lg:col-span-7">
-                {statData ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_18px_40px_-24px_rgba(15,45,33,0.35)] sm:p-8">
-                    <div className="border-b border-slate-100 pb-5">
-                      <h3 className="text-lg font-semibold text-slate-900">
-                        Kejadian per jenis bencana
-                      </h3>
-                      <p className="mt-1 text-sm text-slate-500">
-                        Dari total {statData.total.toLocaleString("id-ID")} kejadian
-                        sepanjang 2025. Arahkan kursor atau ketuk irisan untuk
-                        melihat rincian.
-                      </p>
-                    </div>
-
-                    <DisasterDonut data={statData} show={statShow} />
-
-                    <p className="mt-6 border-t border-slate-100 pt-5 text-sm text-slate-600 leading-relaxed">
-                      {(() => {
-                        const hydro = DISASTER_TYPE_META.reduce(
-                          (s, t) => (t.key === "geologi" ? s : s + statData.types[t.key]),
-                          0,
-                        );
-                        const partial = hydro + statData.types.geologi < statData.total;
-                        return (
-                          <>
-                            {partial ? "Setidaknya " : ""}
-                            <strong className="font-semibold text-slate-900">
-                              {sharePct(hydro, statData.total)}%
-                            </strong>{" "}
-                            kejadian adalah bencana hidrometeorologi, yaitu bencana yang
-                            dipicu cuaca dan air seperti banjir, cuaca ekstrem, tanah
-                            longsor, karhutla, kekeringan, dan gelombang pasang.
-                          </>
-                        );
-                      })()}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center sm:p-12">
-                    <span className="pm-tile relative mx-auto mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700">
-                      <Icon name="pin" className="w-5 h-5" />
-                    </span>
-                    <h3 className="text-lg font-semibold text-slate-900">
-                      Data {statLocation.label} belum tersedia
-                    </h3>
-                    <p className="mx-auto mt-2 max-w-sm text-sm text-slate-600 leading-relaxed">
-                      Rekap BNPB 2025 untuk wilayah ini belum ditambahkan. Pilih
-                      “Semua lokasi” untuk melihat statistik nasional.
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-        {/* END: Statistik bencana */}
-
-        {/* BEGIN: Fase bencana */}
-        <section className="pm-page bg-white" id="fase-bencana">
-          <div
-            ref={flowRef}
-            data-show={flowShow}
-            className="pm-flow max-w-7xl mx-auto px-4 sm:px-6"
+          {/* BEGIN: Statistik bencana */}
+          <section
+            className="pm-page overflow-x-clip bg-white border-b border-slate-100"
+            id="statistik-bencana"
           >
-            <div className="pm-flow-head max-w-3xl space-y-4 mb-14">
-              <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-tight">
-                Mendampingi di setiap tahap bencana
-              </h2>
-              <p className="text-base text-slate-600 leading-relaxed">
-                Penanganan bencana tidak dimulai saat sirine berbunyi, dan tidak
-                selesai ketika air surut. PERMATA membagi perlindungan ke dalam
-                tiga fase utama.
-              </p>
-            </div>
+            <div className="max-w-7xl mx-auto px-4 sm:px-6">
+              <div
+                ref={statRef}
+                data-show={statShow}
+                className="pm-flow grid grid-cols-1 lg:grid-cols-12 gap-10 items-center"
+              >
+                <div className="lg:col-span-5 space-y-6">
+                  <div className="pm-flow-head space-y-5">
+                    <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-tight">
+                      Statistik kejadian bencana{" "}
+                      {statLocation.key === "indonesia" ? "Indonesia" : statLocation.label}{" "}
+                      2025
+                    </h2>
 
-            <ol className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-6 md:pt-4">
-              {PHASES.map((p, i) => (
-                <li
-                  key={p.title}
-                  className="pm-step relative pl-12 md:pl-0 md:pt-8"
-                  style={delay(200 + i * 350)}
-                >
-                  {i < PHASES.length - 1 && (
-                    <span className="pm-seg" aria-hidden="true">
-                      <span className="pm-seg-fill" />
-                      <span className="pm-seg-dot" />
-                    </span>
-                  )}
-                  <span className="pm-badge absolute left-0 top-0 md:-top-4 inline-flex w-8 h-8 items-center justify-center rounded-full bg-brand-700 text-white text-sm font-semibold ring-4 ring-white">
-                    {i + 1}
-                  </span>
-                  <div
-                    className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-white p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_18px_36px_-16px_rgba(15,45,33,0.3)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${p.badge ? "border-brand-300" : "border-slate-200"}`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="pm-ghost pointer-events-none absolute right-4 top-2 select-none text-6xl font-bold leading-none text-brand-100/70"
-                    >
-                      0{i + 1}
-                    </span>
-                    <span className="pm-tile relative mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700 transition-colors duration-300 group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white">
-                      <Icon name={p.icon} className="pm-ico w-5 h-5" />
-                    </span>
-                    <p className="relative flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-brand-700">
-                      {p.tag}
-                      {p.badge && (
-                        <span className="rounded-full bg-brand-700 px-2.5 py-0.5 text-xs font-semibold text-white">
-                          {p.badge}
-                        </span>
-                      )}
-                    </p>
-                    <h3 className="relative mt-1 text-lg font-semibold text-slate-900">
-                      {p.title}
-                    </h3>
-                    <p className="relative mt-2 mb-6 flex-1 text-sm text-slate-600 leading-relaxed">
-                      {p.desc}
-                    </p>
-                    <ul className="relative space-y-3 border-t border-slate-100 pt-5">
-                      {p.points.map((pt) => (
+                    <fieldset>
+                      <legend className="mb-1.5 block text-sm font-medium text-slate-900">
+                        Lokasi
+                      </legend>
+                      <div
+                        className="relative grid rounded-xl border border-slate-200 bg-slate-50 p-1"
+                        style={{
+                          gridTemplateColumns: `repeat(${DISASTER_LOCATIONS.length}, minmax(0, 1fr))`,
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-y-1 left-1 rounded-lg bg-brand-900 shadow-sm transition-transform duration-300 ease-[cubic-bezier(.34,1.3,.64,1)] motion-reduce:transition-none"
+                          style={{
+                            width: `calc((100% - 0.5rem) / ${DISASTER_LOCATIONS.length})`,
+                            transform: `translateX(${statLocIdx * 100}%)`,
+                          }}
+                        />
+                        {DISASTER_LOCATIONS.map((l) => (
+                          <label key={l.key} className="relative z-10 cursor-pointer">
+                            <input
+                              type="radio"
+                              name="statistik-lokasi"
+                              value={l.key}
+                              checked={statLoc === l.key}
+                              onChange={() => setStatLoc(l.key)}
+                              className="peer sr-only"
+                            />
+                            <span
+                              className={`flex min-h-11 items-center justify-center rounded-lg px-1.5 sm:px-2 py-2 text-center text-xs sm:text-sm leading-tight font-semibold transition-colors duration-300 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600 ${statLoc === l.key
+                                ? "text-white"
+                                : "text-slate-600 hover:text-slate-900"
+                                }`}
+                            >
+                              {l.label}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-sm text-slate-500" aria-live="polite">
+                        {statLocation.scope}
+                      </p>
+                    </fieldset>
+                  </div>
+
+                  {statData && (
+                    <ul className="grid grid-cols-2 gap-3 sm:gap-4">
+                      {buildDisasterStats(statData).map((s, i) => (
                         <li
-                          key={pt.label}
-                          className="flex items-start gap-2.5 text-sm text-slate-600 leading-relaxed"
+                          key={s.label}
+                          className="pm-step"
+                          style={delay(200 + i * 150)}
                         >
-                          <Icon
-                            name="check"
-                            className="mt-0.5 h-4 w-4 shrink-0 text-brand-600"
-                            strokeWidth={2.5}
-                          />
-                          <span>
-                            <strong className="font-semibold text-slate-900">
-                              {pt.label}:
-                            </strong>{" "}
-                            {pt.text}
-                          </span>
+                          <div className="group relative h-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_18px_36px_-16px_rgba(15,45,33,0.3)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                            <span className="pm-tile relative mb-3 sm:mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700 transition-colors duration-300 group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white">
+                              <Icon name={s.icon} className="pm-ico w-5 h-5" />
+                            </span>
+                            <p className="relative text-2xl sm:text-3xl font-semibold tabular-nums tracking-tight text-brand-900">
+                              <StatNumber
+                                value={s.value}
+                                kind={s.kind}
+                                active={!!statShow}
+                              />
+                            </p>
+                            <h3 className="relative mt-1 text-sm sm:text-base font-semibold text-slate-900">
+                              {s.label}
+                            </h3>
+                            <p className="relative mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                              {s.note}
+                            </p>
+                          </div>
                         </li>
                       ))}
                     </ul>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-        {/* END: Fase bencana */}
+                  )}
 
-        {/* BEGIN: Modul */}
-        <section
-          className="pm-page bg-white border-t border-slate-100"
-          id="programs"
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div
-              ref={modHeadRef}
-              data-show={modHeadShow}
-              className="pm-flow max-w-3xl mb-6 sm:mb-8 lg:mb-10"
-            >
-              <div className="pm-flow-head">
-                <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight">
-                  Alat praktis untuk keseharian dan situasi kritis
-                </h2>
-                <p className="mt-3 text-base text-slate-600 leading-relaxed">
-                  Dirancang dengan tampilan sederhana yang mudah dipahami
-                  anak-anak, tetapi memiliki fondasi psikologis dan keamanan data
-                  yang kuat untuk para profesional.
-                </p>
-              </div>
-            </div>
-
-            {/* Mobile/tablet: daftar ringkas 1 kolom (akordeon). Desktop: kartu diposisikan absolut (toolRect); wadah memesan tinggi
-                kartu terbuka + baris mini (TOOL_RESERVED_H = 18.75rem) supaya tinggi section tetap. */}
-            <ul
-              ref={toolsRef}
-              className="pm-tools flex flex-col gap-2 lg:relative lg:block lg:h-[18.75rem]"
-            >
-              {MODULES.map((m, i) => (
-                <ModuleItem
-                  key={m.title}
-                  d={i * 120}
-                  className="pm-tool-cell min-h-0 min-w-0"
-                  style={toolRect(i, openTool, lastTool, MODULES.length)}
-                >
-                  <ToolCard
-                    m={m}
-                    open={openTool === i}
-                    mini={openTool !== null && openTool !== i}
-                    onToggle={() => {
-                      setLastTool(i);
-                      setOpenTool((cur) => (cur === i ? null : i));
-                    }}
-                  />
-                </ModuleItem>
-              ))}
-            </ul>
-          </div>
-        </section>
-        {/* END: Modul */}
-
-        {/* BEGIN: Simulator Hope Tree */}
-        <section
-          className="pm-page overflow-x-clip bg-white border-t border-slate-100"
-          id="calculator"
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div
-              ref={simRef}
-              data-show={simShow}
-              className="pm-flow relative overflow-hidden rounded-2xl border border-brand-100 bg-cover bg-center p-4 sm:p-8 lg:p-12"
-              style={simShow ? { backgroundImage: `url(${hutanPinus.src})` } : undefined}
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-brand-950/70 via-brand-950/45 to-brand-950/25"
-              />
-              {/* Partikel WebGL (React Bits) di atas hutan; disembunyikan di mobile (< sm) untuk hemat baterai & GPU */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 hidden sm:block"
-                style={{
-                  opacity: simShow ? 1 : 0,
-                  transition: "opacity 900ms ease",
-                }}
-              >
-                {simShow && showEffects && <Particles
-                  particleCount={140}
-                  particleSpread={10}
-                  speed={0.08}
-                  particleColors={["#ffffff", "#bfe9d2"]}
-                  particleBaseSize={90}
-                  sizeRandomness={1}
-                  glow={0.6}
-                  twinkle={0.4}
-                  hoverEffect="repel"
-                  particleHoverFactor={1}
-                  clickBurst={false}
-                  intro={false}
-                  opacity={0.9}
-                />}
-              </div>
-              <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-                <div className="lg:col-span-6 space-y-6">
-                  <div className="pm-sim-in" style={idx(0)}>
-                    <h2 className="text-3xl sm:text-4xl font-semibold text-white tracking-tight">
-                      Pilih pohon harapanmu
-                    </h2>
-                    <p className="mt-3 text-base text-white/80 leading-relaxed">
-                      Setiap anak dapat memilih jenis pohon yang ingin dirawat
-                      bersama melalui aktivitas harian, latihan napas, dan
-                      refleksi.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="hope-tree-species"
-                      className="mb-2 block text-sm font-medium text-white"
-                    >
-                      Pilih jenis pohon
-                    </label>
-                    <select
-                      id="hope-tree-species"
-                      value={simSpecies}
-                      onChange={(e) => setSimSpecies(e.target.value as TreeSpecies)}
-                      className={`w-full [color-scheme:dark] rounded-xl border border-white/30 bg-white/10 px-4 py-3 text-base text-white backdrop-blur-sm transition-shadow hover:border-white/60 ${focusRing}`}
-                    >
-                      {TREE_SPECIES.map((sp) => (
-                        <option key={sp.id} value={sp.id}>
-                          {sp.name} — {sp.description}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="pm-sim-card lg:col-span-6">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_18px_40px_-24px_rgba(15,45,33,0.35)] sm:p-8">
-                    <div className="flex flex-col items-center text-center">
-                      <div className="w-full max-w-72 min-h-64">
-                        {simShow && <HopeTree level={simLevel} species={simSpecies} />}
-                      </div>
-                    </div>
-
-                    <div className="mt-6 border-t border-slate-100 pt-5">
-                      <p className="mb-3 text-xs font-medium uppercase tracking-wider text-slate-500">
-                        Pratinjau level pertumbuhan
-                      </p>
-                      <div
-                        className="grid grid-cols-5 gap-1.5 sm:gap-2"
-                        role="radiogroup"
-                        aria-label="Pilih level pohon"
+                  {statData && (
+                    <p className="pm-sim-in text-sm text-slate-500" style={idx(5)}>
+                      Sumber:{" "}
+                      <a
+                        href={statData.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`rounded-sm font-medium text-brand-700 underline underline-offset-2 transition-colors duration-200 hover:text-brand-800 ${focusRing}`}
                       >
-                        {TREE_STAGES.map((stage, i) => {
-                          const lv = i + 1;
-                          const active = simLevel === lv;
-                          return (
-                            <button
-                              key={stage}
-                              type="button"
-                              role="radio"
-                              aria-checked={active}
-                              onClick={() => setSimLevel(lv)}
-                              className={`min-h-11 rounded-xl border px-1 py-2 text-center sm:px-2 transition-all duration-200 ${focusRing} ${active
-                                ? "border-brand-700 bg-brand-50 text-brand-900 shadow-sm"
-                                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-                                }`}
-                            >
-                              <span className="block text-xs font-semibold">
-                                Lv {lv}
-                              </span>
-                              <span className="mt-0.5 hidden truncate text-[11px] text-slate-500 min-[480px]:block">
-                                {stage}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <p className="mt-5 text-sm text-slate-500">
-                      Berdasarkan prinsip PFA: tanpa sistem penalti, pemulihan
-                      bertahap tanpa paksaan emosional.
+                        BNPB
+                      </a>
+                      , periode 1 Januari–31 Desember 2025. Data sementara dan masih
+                      diverifikasi.
                     </p>
-                  </div>
+                  )}
+                </div>
+
+                <div className="pm-sim-card lg:col-span-7">
+                  {statData ? (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_18px_40px_-24px_rgba(15,45,33,0.35)] sm:p-8">
+                      <div className="border-b border-slate-100 pb-5">
+                        <h3 className="text-lg font-semibold text-slate-900">
+                          Kejadian per jenis bencana
+                        </h3>
+                        <p className="mt-1 text-sm text-slate-500">
+                          Dari total {statData.total.toLocaleString("id-ID")} kejadian
+                          sepanjang 2025. Arahkan kursor atau ketuk irisan untuk
+                          melihat rincian.
+                        </p>
+                      </div>
+
+                      <DisasterDonut data={statData} show={!!statShow} />
+
+                      <p className="mt-6 border-t border-slate-100 pt-5 text-sm text-slate-600 leading-relaxed">
+                        {(() => {
+                          const hydro = DISASTER_TYPE_META.reduce(
+                            (s, t) => (t.key === "geologi" ? s : s + statData.types[t.key]),
+                            0,
+                          );
+                          const partial = hydro + statData.types.geologi < statData.total;
+                          return (
+                            <>
+                              {partial ? "Setidaknya " : ""}
+                              <strong className="font-semibold text-slate-900">
+                                {sharePct(hydro, statData.total)}%
+                              </strong>{" "}
+                              kejadian adalah bencana hidrometeorologi, yaitu bencana yang
+                              dipicu cuaca dan air seperti banjir, cuaca ekstrem, tanah
+                              longsor, karhutla, kekeringan, dan gelombang pasang.
+                            </>
+                          );
+                        })()}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center sm:p-12">
+                      <span className="pm-tile relative mx-auto mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700">
+                        <Icon name="pin" className="w-5 h-5" />
+                      </span>
+                      <h3 className="text-lg font-semibold text-slate-900">
+                        Data {statLocation.label} belum tersedia
+                      </h3>
+                      <p className="mx-auto mt-2 max-w-sm text-sm text-slate-600 leading-relaxed">
+                        Rekap BNPB 2025 untuk wilayah ini belum ditambahkan. Pilih
+                        “Semua lokasi” untuk melihat statistik nasional.
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-        {/* END: Simulator Hope Tree */}
+          </section>
+          {/* END: Statistik bencana */}
 
-        {/* BEGIN: Game */}
-        <section className="pm-page bg-white" id="game-showcase">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          {/* BEGIN: Fase bencana */}
+          <section className="pm-page bg-white" id="fase-bencana">
             <div
-              ref={gameRef}
-              data-show={gameShow}
-              className="pm-flow grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10"
+              ref={flowRef}
+              data-show={flowShow}
+              className="pm-flow max-w-7xl mx-auto px-4 sm:px-6"
             >
-              <div className="space-y-5 lg:col-span-4">
-                <div className="pm-sim-in" style={idx(0)}>
-                  <h2 className="text-3xl font-semibold leading-tight tracking-tight text-balance text-slate-900 sm:text-4xl lg:text-3xl xl:text-4xl">
-                    Belajar siap siaga bencana lewat permainan interaktif
-                  </h2>
-                  <p className="mt-4 text-base leading-relaxed text-slate-600">
-                    Menggunakan pendekatan <em>serious gaming</em> ramah anak.
-                    Anak belajar mengenali bahaya gempa, rute evakuasi, dan
-                    menstabilkan pernapasan tanpa merasa ditakut-takuti.
-                  </p>
-                </div>
-                <p
-                  className="pm-sim-in flex items-center gap-2 border-t border-slate-200 pt-4 text-sm font-medium text-brand-800"
-                  style={idx(1)}
-                >
-                  <Icon name="gamepad" className="pm-ico h-4 w-4" />
-                  {GAMES.length} modul edukasi
+              <div className="pm-flow-head max-w-3xl space-y-4 mb-14">
+                <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-tight">
+                  Mendampingi di setiap tahap bencana
+                </h2>
+                <p className="text-base text-slate-600 leading-relaxed">
+                  Penanganan bencana tidak dimulai saat sirine berbunyi, dan tidak
+                  selesai ketika air surut. PERMATA membagi perlindungan ke dalam
+                  tiga fase utama.
                 </p>
               </div>
 
-              {/* Semua permainan tampil sekaligus dalam satu daftar ringkas; satu baris = satu permainan */}
-              <ul className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_18px_40px_-26px_rgba(15,45,33,0.35)] lg:col-span-8">
-                {GAMES.map((g, i) => (
+              <ol className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-6 md:pt-4">
+                {PHASES.map((p, i) => (
                   <li
-                    key={g.href}
-                    data-g={g.icon}
-                    className="pm-game-in"
-                    style={{ "--i": i } as React.CSSProperties}
+                    key={p.title}
+                    className="pm-step relative pl-12 md:pl-0 md:pt-8"
+                    style={delay(200 + i * 350)}
                   >
-                    <Link
-                      href={g.href}
-                      className="group flex items-center gap-4 px-4 py-3.5 transition-colors duration-200 hover:bg-brand-50/70 focus-visible:bg-brand-50/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 sm:gap-5 sm:px-6 sm:py-4"
+                    {i < PHASES.length - 1 && (
+                      <span className="pm-seg" aria-hidden="true">
+                        <span className="pm-seg-fill" />
+                        <span className="pm-seg-dot" />
+                      </span>
+                    )}
+                    <span className="pm-badge absolute left-0 top-0 md:-top-4 inline-flex w-8 h-8 items-center justify-center rounded-full bg-brand-700 text-white text-sm font-semibold ring-4 ring-white">
+                      {i + 1}
+                    </span>
+                    <div
+                      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-white p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_18px_36px_-16px_rgba(15,45,33,0.3)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${p.badge ? "border-brand-300" : "border-slate-200"}`}
                     >
-                      <span className="pm-tile relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700 transition-colors duration-300 group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white sm:h-12 sm:w-12">
-                        <Icon name={g.icon} className="pm-gico h-5 w-5 sm:h-6 sm:w-6" />
-                      </span>
-
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline justify-between gap-3">
-                          <span className="text-base font-semibold text-slate-900">
-                            {g.title}
-                          </span>
-                        </span>
-                        <span className="mt-0.5 block text-sm text-slate-500">
-                          {g.tag}
-                        </span>
-                        <span className="mt-1 hidden text-sm leading-relaxed text-slate-600 sm:line-clamp-3">
-                          {g.desc}
-                        </span>
-                      </span>
-
                       <span
                         aria-hidden="true"
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-colors duration-300 group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white"
+                        className="pm-ghost pointer-events-none absolute right-4 top-2 select-none text-6xl font-bold leading-none text-brand-100/70"
                       >
-                        <Icon
-                          name="arrow"
-                          className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none"
-                        />
+                        0{i + 1}
                       </span>
-                    </Link>
+                      <span className="pm-tile relative mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700 transition-colors duration-300 group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white">
+                        <Icon name={p.icon} className="pm-ico w-5 h-5" />
+                      </span>
+                      <p className="relative flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-brand-700">
+                        {p.tag}
+                        {p.badge && (
+                          <span className="rounded-full bg-brand-700 px-2.5 py-0.5 text-xs font-semibold text-white">
+                            {p.badge}
+                          </span>
+                        )}
+                      </p>
+                      <h3 className="relative mt-1 text-lg font-semibold text-slate-900">
+                        {p.title}
+                      </h3>
+                      <p className="relative mt-2 mb-6 flex-1 text-sm text-slate-600 leading-relaxed">
+                        {p.desc}
+                      </p>
+                      <ul className="relative space-y-3 border-t border-slate-100 pt-5">
+                        {p.points.map((pt) => (
+                          <li
+                            key={pt.label}
+                            className="flex items-start gap-2.5 text-sm text-slate-600 leading-relaxed"
+                          >
+                            <Icon
+                              name="check"
+                              className="mt-0.5 h-4 w-4 shrink-0 text-brand-600"
+                              strokeWidth={2.5}
+                            />
+                            <span>
+                              <strong className="font-semibold text-slate-900">
+                                {pt.label}:
+                              </strong>{" "}
+                              {pt.text}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+          {/* END: Fase bencana */}
+
+          {/* BEGIN: Modul */}
+          <section
+            className="pm-page bg-white border-t border-slate-100"
+            id="programs"
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6">
+              <div
+                ref={modHeadRef}
+                data-show={modHeadShow}
+                className="pm-flow max-w-3xl mb-6 sm:mb-8 lg:mb-10"
+              >
+                <div className="pm-flow-head">
+                  <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight">
+                    Alat praktis untuk keseharian dan situasi kritis
+                  </h2>
+                  <p className="mt-3 text-base text-slate-600 leading-relaxed">
+                    Dirancang dengan tampilan sederhana yang mudah dipahami
+                    anak-anak, tetapi memiliki fondasi psikologis dan keamanan data
+                    yang kuat untuk para profesional.
+                  </p>
+                </div>
+              </div>
+
+              {/* Mobile/tablet: daftar ringkas 1 kolom (akordeon). Desktop: kartu diposisikan absolut (toolRect); wadah memesan tinggi
+                kartu terbuka + baris mini (TOOL_RESERVED_H = 18.75rem) supaya tinggi section tetap. */}
+              <ul
+                ref={toolsRef}
+                className="pm-tools flex flex-col gap-2 lg:relative lg:block lg:h-[18.75rem]"
+              >
+                {MODULES.map((m, i) => (
+                  <ModuleItem
+                    key={m.title}
+                    d={i * 120}
+                    className="pm-tool-cell min-h-0 min-w-0"
+                    style={toolRect(i, openTool, lastTool, MODULES.length)}
+                  >
+                    <ToolCard
+                      m={m}
+                      open={openTool === i}
+                      mini={openTool !== null && openTool !== i}
+                      onToggle={() => {
+                        setLastTool(i);
+                        setOpenTool((cur) => (cur === i ? null : i));
+                      }}
+                    />
+                  </ModuleItem>
                 ))}
               </ul>
             </div>
-          </div>
-        </section>
-        {/* END: Game */}
+          </section>
+          {/* END: Modul */}
+
+          {/* BEGIN: Simulator Hope Tree */}
+          <section
+            className="pm-page overflow-x-clip bg-white border-t border-slate-100"
+            id="calculator"
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6">
+              <div
+                ref={simRef}
+                data-show={simShow}
+                className="pm-flow relative overflow-hidden rounded-2xl border border-brand-100 bg-brand-950 bg-cover bg-center p-4 sm:p-8 lg:p-12"
+                style={{ backgroundImage: `url(${hutanPinus.src})` }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-brand-950/70 via-brand-950/45 to-brand-950/25"
+                />
+                {/* Partikel WebGL (React Bits) di atas hutan; disembunyikan di mobile (< sm) untuk hemat baterai & GPU */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 hidden sm:block"
+                  style={{
+                    opacity: simShow ? 1 : 0,
+                    transition: "opacity 900ms ease",
+                  }}
+                >
+                  {simShow && showEffects && <Particles
+                    particleCount={140}
+                    particleSpread={10}
+                    speed={0.08}
+                    particleColors={["#ffffff", "#bfe9d2"]}
+                    particleBaseSize={90}
+                    sizeRandomness={1}
+                    glow={0.6}
+                    twinkle={0.4}
+                    hoverEffect="repel"
+                    particleHoverFactor={1}
+                    clickBurst={false}
+                    intro={false}
+                    opacity={0.9}
+                  />}
+                </div>
+                <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                  <div className="lg:col-span-6 space-y-6">
+                    <div className="pm-sim-in" style={idx(0)}>
+                      <h2 className="text-3xl sm:text-4xl font-semibold text-white tracking-tight">
+                        Pilih pohon harapanmu
+                      </h2>
+                      <p className="mt-3 text-base text-white/80 leading-relaxed">
+                        Setiap anak dapat memilih jenis pohon yang ingin dirawat
+                        bersama melalui aktivitas harian, latihan napas, dan
+                        refleksi.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="hope-tree-species"
+                        className="mb-2 block text-sm font-medium text-white"
+                      >
+                        Pilih jenis pohon
+                      </label>
+                      <select
+                        id="hope-tree-species"
+                        value={simSpecies}
+                        onChange={(e) => setSimSpecies(e.target.value as TreeSpecies)}
+                        className={`w-full [color-scheme:dark] rounded-xl border border-white/30 bg-white/10 px-4 py-3 text-base text-white backdrop-blur-sm transition-shadow hover:border-white/60 ${focusRing}`}
+                      >
+                        {TREE_SPECIES.map((sp) => (
+                          <option key={sp.id} value={sp.id}>
+                            {sp.name} — {sp.description}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="pm-sim-card lg:col-span-6">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_18px_40px_-24px_rgba(15,45,33,0.35)] sm:p-8">
+                      <div className="flex flex-col items-center text-center">
+                        <div className="w-full max-w-72 min-h-64">
+                          {simShow && <HopeTree level={simLevel} species={simSpecies} />}
+                        </div>
+                      </div>
+
+                      <div className="mt-6 border-t border-slate-100 pt-5">
+                        <p className="mb-3 text-xs font-medium uppercase tracking-wider text-slate-500">
+                          Pratinjau level pertumbuhan
+                        </p>
+                        <div
+                          className="grid grid-cols-5 gap-1.5 sm:gap-2"
+                          role="radiogroup"
+                          aria-label="Pilih level pohon"
+                        >
+                          {TREE_STAGES.map((stage, i) => {
+                            const lv = i + 1;
+                            const active = simLevel === lv;
+                            return (
+                              <button
+                                key={stage}
+                                type="button"
+                                role="radio"
+                                aria-checked={active}
+                                onClick={() => setSimLevel(lv)}
+                                className={`min-h-11 rounded-xl border px-1 py-2 text-center sm:px-2 transition-all duration-200 ${focusRing} ${active
+                                  ? "border-brand-700 bg-brand-50 text-brand-900 shadow-sm"
+                                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
+                                  }`}
+                              >
+                                <span className="block text-xs font-semibold">
+                                  Lv {lv}
+                                </span>
+                                <span className="mt-0.5 hidden truncate text-[11px] text-slate-500 min-[480px]:block">
+                                  {stage}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <p className="mt-5 text-sm text-slate-500">
+                        Berdasarkan prinsip PFA: tanpa sistem penalti, pemulihan
+                        bertahap tanpa paksaan emosional.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+          {/* END: Simulator Hope Tree */}
+
+          {/* BEGIN: Game */}
+          <section className="pm-page bg-white" id="game-showcase">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6">
+              <div
+                ref={gameRef}
+                data-show={gameShow}
+                className="pm-flow grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10"
+              >
+                <div className="space-y-5 lg:col-span-4">
+                  <div className="pm-sim-in" style={idx(0)}>
+                    <h2 className="text-3xl font-semibold leading-tight tracking-tight text-balance text-slate-900 sm:text-4xl lg:text-3xl xl:text-4xl">
+                      Belajar siap siaga bencana lewat permainan interaktif
+                    </h2>
+                    <p className="mt-4 text-base leading-relaxed text-slate-600">
+                      Menggunakan pendekatan <em>serious gaming</em> ramah anak.
+                      Anak belajar mengenali bahaya gempa, rute evakuasi, dan
+                      menstabilkan pernapasan tanpa merasa ditakut-takuti.
+                    </p>
+                  </div>
+                  <p
+                    className="pm-sim-in flex items-center gap-2 border-t border-slate-200 pt-4 text-sm font-medium text-brand-800"
+                    style={idx(1)}
+                  >
+                    <Icon name="gamepad" className="pm-ico h-4 w-4" />
+                    {GAMES.length} modul edukasi
+                  </p>
+                </div>
+
+                {/* Semua permainan tampil sekaligus dalam satu daftar ringkas; satu baris = satu permainan */}
+                <ul className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_18px_40px_-26px_rgba(15,45,33,0.35)] lg:col-span-8">
+                  {GAMES.map((g, i) => (
+                    <li
+                      key={g.href}
+                      data-g={g.icon}
+                      className="pm-game-in"
+                      style={{ "--i": i } as React.CSSProperties}
+                    >
+                      <Link
+                        href={g.href}
+                        className="group flex items-center gap-4 px-4 py-3.5 transition-colors duration-200 hover:bg-brand-50/70 focus-visible:bg-brand-50/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 sm:gap-5 sm:px-6 sm:py-4"
+                      >
+                        <span className="pm-tile relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700 transition-colors duration-300 group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white sm:h-12 sm:w-12">
+                          <Icon name={g.icon} className="pm-gico h-5 w-5 sm:h-6 sm:w-6" />
+                        </span>
+
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-3">
+                            <span className="text-base font-semibold text-slate-900">
+                              {g.title}
+                            </span>
+                          </span>
+                          <span className="mt-0.5 block text-sm text-slate-500">
+                            {g.tag}
+                          </span>
+                          <span className="mt-1 hidden text-sm leading-relaxed text-slate-600 sm:line-clamp-3">
+                            {g.desc}
+                          </span>
+                        </span>
+
+                        <span
+                          aria-hidden="true"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-colors duration-300 group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white"
+                        >
+                          <Icon
+                            name="arrow"
+                            className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                          />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
+          {/* END: Game */}
 
 
+
+        </div>
+      </main>
+
+      {/* CTA + footer: satu layar */}
+      <div className="pm-end">
         {/* BEGIN: CTA */}
-        <section className="pm-page bg-white">
+        <section className="pm-cta bg-white">
           <div
             ref={ctaInRef}
             data-show={ctaShow}
@@ -3082,9 +3251,6 @@ export default function LandingPage() {
         </section>
         {/* END: CTA */}
 
-      </div>
-      </main>
-
         {/* BEGIN: Footer */}
         <footer
           ref={footRef}
@@ -3096,8 +3262,8 @@ export default function LandingPage() {
             aria-hidden="true"
           />
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 pb-12">
-              <div className="pm-sim-in lg:col-span-4 space-y-5" style={idx(0)}>
+            <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-4 gap-y-8 sm:gap-12 pb-8 sm:pb-12">
+              <div className="pm-sim-in col-span-2 md:col-span-1 lg:col-span-4 space-y-4 sm:space-y-5" style={idx(0)}>
                 <Link
                   href="/"
                   className={`inline-flex items-center gap-3 rounded-sm ${focusRing}`}
@@ -3164,7 +3330,7 @@ export default function LandingPage() {
               </nav>
 
               <div
-                className="pm-sim-in md:col-span-2 lg:col-span-3 lg:col-start-10"
+                className="pm-sim-in col-span-2 lg:col-span-3 lg:col-start-10"
                 style={idx(3)}
               >
                 <h2 className="text-sm font-semibold text-slate-900 mb-3">
@@ -3246,6 +3412,7 @@ export default function LandingPage() {
           </div>
         </footer>
         {/* END: Footer */}
+      </div>
 
       {
         (swapPhase === "cover" || swapPhase === "reveal") && (
