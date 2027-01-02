@@ -1,5 +1,8 @@
 <div align="center">
-  <img src="apps/web/public/permata-logo.webp" alt="Logo PERMATA" width="110" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/permata-dark.png" />
+    <img src="apps/web/public/permata.png" alt="Logo PERMATA" width="110" />
+  </picture>
   <h1>PERMATA</h1>
   <p>
     <strong>Platform Integrasi Pendidikan Resiliensi Mental &amp; Pendampingan Anak dalam Konteks Kebencanaan</strong>

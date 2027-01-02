@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import PermataLogo from "@/components/PermataLogo";
 import Link from "next/link";
 import { useCulture } from "@/context/CultureContext";
 import { CultureOrnamentLayer } from "@/components/CultureOrnamentLayer";
@@ -1410,14 +1411,7 @@ export default function Journal() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
             <div className="md:col-span-5 flex flex-col gap-3">
               <div className="flex items-center gap-2.5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/permata.png"
-                  alt="Logo PERMATA"
-                  width={36}
-                  height={36}
-                  className="w-9 h-9 object-contain shrink-0"
-                />
+                <PermataLogo tone="light" size={36} loading="lazy" className="w-9 h-9" />
                 <span className="font-headline-md text-headline-md text-[#012d1d]">
                   PERMATA Nusantara
                 </span>

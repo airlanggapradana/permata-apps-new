@@ -139,6 +139,25 @@ test("cached images remain available immediately", async () => {
   sw.seed("/permata.png", "saved-image");
   assert.equal(await (await sw.fetch("/permata.png")).text(), "saved-image");
 });
+test("both logo themes, favicons and install icons are available offline", async () => {
+  const sw = worker();
+  await sw.install();
+  sw.setOffline(true);
+  const manifest = JSON.parse(readFileSync(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
+  const icons = [
+    ...manifest.icons,
+    { src: "/apple-icon.png", sizes: "180x180" },
+    { src: "/icon-light.png", sizes: "64x64" },
+    { src: "/icon-dark.png", sizes: "64x64" },
+    { src: "/permata.png" },
+    { src: "/permata-dark.png" },
+  ];
+  for (const { src, sizes } of icons) {
+    const png = readFileSync(new URL("../public" + src, import.meta.url));
+    if (sizes) assert.equal(png.readUInt32BE(16) + "x" + png.readUInt32BE(20), sizes, src);
+    assert.equal((await sw.fetch(src)).status, 200, src);
+  }
+});
 test("failed cache writes do not replace successful network responses", async () => {
   const sw = worker({ cacheWriteFails: true });
   sw.seed("/app.js", "old-version");

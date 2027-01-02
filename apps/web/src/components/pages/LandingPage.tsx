@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import PermataLogo from "@/components/PermataLogo";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useCulture } from "@/context/CultureContext";
@@ -1464,7 +1465,7 @@ html { scrollbar-gutter: stable; }
 .pm-loc[data-phase="reveal"] { animation: pm-loc-out var(--pm-loc-out, 700ms) cubic-bezier(.4,0,.2,1) forwards; pointer-events: none; }
 .pm-loc-stack { display: flex; flex-direction: column; align-items: center; gap: .85rem; padding: 1.5rem; text-align: center; }
 .pm-loc-logo { position: relative; display: flex; align-items: center; justify-content: center; width: 7rem; height: 7rem; }
-.pm-loc-logo img { position: relative; width: 4.5rem; height: 4.5rem; object-fit: contain; filter: brightness(0) invert(1); }
+.pm-loc-logo img { position: relative; width: 4.5rem; height: 4.5rem; object-fit: contain; }
 .pm-loc-ring { position: absolute; inset: 0; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.04);
   animation: pm-loc-breathe 3.4s ease-in-out infinite; }
 .pm-loc-brand { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; letter-spacing: .18em; padding-left: .18em; line-height: 1; }
@@ -2277,8 +2278,7 @@ function LocationTransition({
       <div className="pm-loc-stack">
         <div className="pm-loc-item pm-loc-logo" style={idx(0)}>
           <span className="pm-loc-ring" aria-hidden="true" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/permata.png" alt="" width={72} height={72} />
+          <PermataLogo tone="dark" size={72} />
         </div>
         <p className="pm-loc-item pm-loc-brand" style={idx(1)}>
           PERMATA
@@ -3383,15 +3383,7 @@ export default function LandingPage() {
                   href="/"
                   className={`inline-flex items-center gap-3 rounded-sm ${focusRing}`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/permata.png"
-                    loading="lazy"
-                    alt=""
-                    width={40}
-                    height={40}
-                    className="w-10 h-10 object-contain shrink-0"
-                  />
+                  <PermataLogo tone="light" size={40} loading="lazy" className="w-10 h-10" />
                   <span className="text-xl font-extrabold tracking-tight text-slate-900">
                     PERMATA
                   </span>

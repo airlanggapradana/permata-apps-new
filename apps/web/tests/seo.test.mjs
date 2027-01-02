@@ -255,7 +255,7 @@ if (process.env.SEO_TEST_URL) {
         assert.equal(data["@context"], "https://schema.org");
         assert.deepEqual(data["@graph"].map((item) => item["@type"]), ["Organization", "WebSite", "WebApplication"]);
         assert.ok(data["@graph"].every((item) => item.url === origin));
-        assert.equal(data["@graph"][0].logo, origin + "/permata-logo.webp");
+        assert.equal(data["@graph"][0].logo, origin + "/permata.png");
       } else {
         for (const topic of ["Gempa Bumi", "Psychological First Aid", "tas siaga", "kontak darurat"]) assert.ok(body.includes(topic));
       }

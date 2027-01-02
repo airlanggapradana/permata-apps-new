@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import PermataLogo from "@/components/PermataLogo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -187,13 +188,10 @@ export default function RegisterPage() {
             href="/"
             className={`inline-flex items-center gap-3 min-h-11 group ${focusRing}`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/permata.png"
-              alt="Logo PERMATA"
-              width={40}
-              height={40}
-              className="w-10 h-10 object-contain shrink-0 brightness-0 invert drop-shadow-[0_2px_12px_rgba(255,255,255,0.2)] transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3"
+            <PermataLogo
+              tone="dark"
+              size={40}
+              className="w-10 h-10 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3"
             />
             <span className="flex flex-col">
               <span className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-white leading-none">

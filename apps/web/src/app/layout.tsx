@@ -49,15 +49,19 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/permata.png",
+        url: "/icon-light.png",
+        type: "image/png",
+        sizes: "64x64",
         media: "(prefers-color-scheme: light)",
       },
       {
         url: "/icon-dark.png",
+        type: "image/png",
+        sizes: "64x64",
         media: "(prefers-color-scheme: dark)",
       },
     ],
-    apple: "/permata.png",
+    apple: { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
   },
   robots: { index: false, follow: false },
   referrer: "no-referrer",

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import PermataLogo from "@/components/PermataLogo";
 
 export const PageReadyContext = React.createContext(true);
 
@@ -24,13 +25,10 @@ export default function PageTransitionOverlay({ exiting }: { exiting: boolean })
             className="pm-ring absolute inset-0 rounded-full border border-white/40"
             aria-hidden="true"
           />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/permata.png"
-            alt=""
-            width={128}
-            height={128}
-            className="relative w-28 h-28 sm:w-32 sm:h-32 brightness-0 invert object-contain drop-shadow-[0_2px_12px_rgba(255,255,255,0.2)]"
+          <PermataLogo
+            tone="dark"
+            size={128}
+            className="relative w-28 h-28 sm:w-32 sm:h-32"
           />
         </div>
 

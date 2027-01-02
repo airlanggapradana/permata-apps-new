@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import PermataLogo from "@/components/PermataLogo";
 import Link from "next/link";
 import {
   BookOpen,
@@ -526,14 +527,10 @@ export default function Navbar({
             onClick={closeMenu}
             className={`group flex items-center gap-2 sm:gap-3 min-w-0 shrink-0 min-h-11 rounded-sm ${ring}`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/permata.png"
-              alt="Logo PERMATA"
-              width={40}
-              height={40}
-              className={`w-8 h-8 sm:w-10 sm:h-10 object-contain shrink-0 transition-[transform,filter] duration-500 ${ease} group-hover:scale-105 group-hover:-rotate-3 ${dark ? "brightness-0 invert" : ""
-                }`}
+            <PermataLogo
+              tone={tone}
+              size={40}
+              className={`w-8 h-8 sm:w-10 sm:h-10 transition-transform duration-500 ${ease} group-hover:scale-105 group-hover:-rotate-3`}
             />
             <div className="flex flex-col min-w-0">
               <span

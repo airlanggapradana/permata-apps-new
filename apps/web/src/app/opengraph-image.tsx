@@ -25,7 +25,7 @@ export default async function Image() {
     join(process.cwd(), "src/assets/fonts/seo/PlusJakartaSans-ExtraBold.ttf"),
   );
   const logoBase64 = await readFile(
-    join(process.cwd(), "src/app/icon.png"),
+    join(process.cwd(), "public/permata-dark.png"),
     "base64",
   );
   const logoSrc = `data:image/png;base64,${logoBase64}`;
